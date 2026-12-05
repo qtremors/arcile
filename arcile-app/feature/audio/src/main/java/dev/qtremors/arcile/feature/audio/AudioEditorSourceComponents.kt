@@ -51,12 +51,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RangeSlider
@@ -97,6 +95,9 @@ import java.io.File
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToLong
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 
 @Composable
@@ -152,7 +153,7 @@ internal fun AudioEditorSourceCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onMoveUp, enabled = index > 0, modifier = Modifier.size(38.dp)) {
+                IconButton(onClick = onMoveUp, enabled = index > 0, modifier = Modifier.size(38.dp), shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         Icons.Default.ArrowUpward,
                         stringResource(R.string.audio_editor_move_up),
@@ -162,7 +163,8 @@ internal fun AudioEditorSourceCard(
                 IconButton(
                     onClick = onMoveDown,
                     enabled = index < count - 1,
-                    modifier = Modifier.size(38.dp)
+                    modifier = Modifier.size(38.dp),
+                    shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(
                         Icons.Default.ArrowDownward,
@@ -170,7 +172,7 @@ internal fun AudioEditorSourceCard(
                         Modifier.size(20.dp)
                     )
                 }
-                IconButton(onClick = onRemove, modifier = Modifier.size(38.dp)) {
+                IconButton(onClick = onRemove, modifier = Modifier.size(38.dp), shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         Icons.Default.DeleteOutline,
                         stringResource(R.string.audio_editor_remove_audio),
@@ -183,7 +185,7 @@ internal fun AudioEditorSourceCard(
                 contentAlignment = Alignment.Center
             ) {
                 if (waveformLoading) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
                 } else {
                     MiniWaveform(waveform)
                 }
@@ -221,12 +223,12 @@ private fun MiniWaveform(waveform: AudioWaveform?) {
 internal fun ExportProgress(state: AudioEditorState, onCancelExport: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (state.progress != null) {
-            LinearProgressIndicator(
+            LinearWavyProgressIndicator(
                 progress = { state.progress / 100f },
                 modifier = Modifier.fillMaxWidth()
             )
         } else {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
         Text(
             if (state.isPreservingMetadata) {
@@ -237,7 +239,7 @@ internal fun ExportProgress(state: AudioEditorState, onCancelExport: () -> Unit)
                 stringResource(R.string.audio_editor_exporting)
             }
         )
-        OutlinedButton(onClick = onCancelExport, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = onCancelExport, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.audio_editor_cancel_export))
         }
     }

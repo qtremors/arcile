@@ -83,6 +83,7 @@ import dev.qtremors.arcile.core.ui.lists.FileList
 import dev.qtremors.arcile.core.ui.rememberDateFormatter
 import kotlinx.coroutines.delay
 import java.util.Date
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -207,7 +208,8 @@ internal fun RecentFilesScreen(
                             navigationIcon = {
                                 IconButton(
                                     onClick = onNavigateBack,
-                                    modifier = Modifier.clip(CircleShape)
+                                    modifier = Modifier.clip(CircleShape),
+                                    shapes = IconButtonDefaults.shapes()
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                                 }

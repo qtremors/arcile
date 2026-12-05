@@ -114,6 +114,7 @@ import kotlin.math.abs
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 
@@ -186,7 +187,8 @@ internal fun MetadataSheet(
             ) {
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier.clip(CircleShape)
+                    modifier = Modifier.clip(CircleShape),
+                    shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -213,7 +215,8 @@ internal fun MetadataSheet(
                             revisionAtEditStart = metadataRevision
                             isEditing = true
                         },
-                        modifier = Modifier.clip(CircleShape)
+                        modifier = Modifier.clip(CircleShape),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
@@ -226,7 +229,8 @@ internal fun MetadataSheet(
                 if (!isEditing && hasExif && canEdit) {
                     IconButton(
                         onClick = onEraseMetadata,
-                        modifier = Modifier.clip(CircleShape)
+                        modifier = Modifier.clip(CircleShape),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,

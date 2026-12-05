@@ -8,8 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +60,7 @@ import dev.qtremors.arcile.core.ui.theme.titleLargeBold
 import dev.qtremors.arcile.core.ui.theme.bounceCombinedClickable
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.ui.theme.getCategoryColor
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -141,7 +140,7 @@ private fun MountedStorageSummaryCard(
                     onLongClick = { onOpenStorageDashboard(primaryVolume?.id) }
                 )
                 .animateContentSize(
-                    animationSpec = spring(
+                    animationSpec = ArcileMotion.spring(
                         dampingRatio = Spring.DampingRatioNoBouncy,
                         stiffness = Spring.StiffnessLow
                     )
@@ -285,7 +284,7 @@ internal fun MultiColorStorageBar(
         if (hasData && hasBreakdown || showLoading) {
             AnimatedContent(
                 targetState = showLoading,
-                transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(500)) },
+                transitionSpec = { fadeIn(ArcileMotion.tween(500)) togetherWith fadeOut(ArcileMotion.tween(500)) },
                 modifier = Modifier.fillMaxSize(),
                 label = "storageBarContentTransition"
             ) { loading ->
@@ -369,7 +368,7 @@ private data class AnimatedStorageBarSegment(val fraction: State<Float>, val col
 private fun animatedStorageFraction(target: Float, revealed: Boolean, label: String): State<Float> =
     animateFloatAsState(
         targetValue = if (revealed) target else 0f,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),

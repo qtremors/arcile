@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.feature.onlyfiles
 
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +27,8 @@ import dev.qtremors.arcile.core.vault.domain.VaultRecoveryKind
 import dev.qtremors.arcile.core.vault.domain.VaultRecoveryQueue
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 
 @Composable
 internal fun OnlyFilesRecoveryDialog(
@@ -40,7 +43,7 @@ internal fun OnlyFilesRecoveryDialog(
         title = { Text(stringResource(R.string.onlyfiles_interrupted_transfers)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (panel.loading) CircularProgressIndicator()
+                if (panel.loading) LoadingIndicator()
                 panel.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error) }
                 if (!panel.loading && panel.error == null && panel.queues.isEmpty()) {
                     Text(stringResource(R.string.onlyfiles_recovery_empty))
@@ -59,7 +62,7 @@ internal fun OnlyFilesRecoveryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.onlyfiles_recovery_close)) }
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_recovery_close)) }
         }
     )
     discard?.let { queue ->
@@ -68,12 +71,12 @@ internal fun OnlyFilesRecoveryDialog(
             title = { Text(stringResource(R.string.onlyfiles_recovery_discard)) },
             text = { Text(stringResource(R.string.onlyfiles_recovery_discard_description)) },
             confirmButton = {
-                TextButton(onClick = { discard = null; onDiscard(queue) }) {
+                TextButton(onClick = { discard = null; onDiscard(queue) }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.onlyfiles_recovery_discard))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { discard = null }) { Text(stringResource(android.R.string.cancel)) }
+                TextButton(onClick = { discard = null }, shapes = ButtonDefaults.shapes()) { Text(stringResource(android.R.string.cancel)) }
             }
         )
     }
@@ -108,11 +111,11 @@ private fun RecoveryQueueRow(
         if (queue.wasMove && queue.remainingItems > 0) Text(stringResource(R.string.onlyfiles_recovery_move))
         if (queue.lockedSourceVaults.isNotEmpty()) Text(stringResource(R.string.onlyfiles_recovery_unlock_source))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(enabled = enabled, onClick = onDiscard) {
+            TextButton(enabled = enabled, onClick = onDiscard, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.onlyfiles_recovery_discard))
             }
             if (queue.remainingItems > 0) {
-                TextButton(enabled = enabled && queue.lockedSourceVaults.isEmpty(), onClick = onResume) {
+                TextButton(enabled = enabled && queue.lockedSourceVaults.isEmpty(), onClick = onResume, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(if (queue.wasMove) R.string.onlyfiles_recovery_resume_copy else R.string.onlyfiles_recovery_resume))
                 }
             }

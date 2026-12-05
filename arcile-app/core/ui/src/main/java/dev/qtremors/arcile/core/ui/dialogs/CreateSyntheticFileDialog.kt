@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.Check
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,7 +52,7 @@ fun CreateSyntheticFileDialog(
                         )
                     },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth().keyboardInputField()
                 )
                 OutlinedTextField(
@@ -66,7 +67,7 @@ fun CreateSyntheticFileDialog(
                         )
                     },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth().keyboardInputField()
                 )
                 Row(
@@ -90,7 +91,7 @@ fun CreateSyntheticFileDialog(
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
-                        shape = ExpressiveShapes.medium,
+                        shape = FieldShape,
                         modifier = Modifier.weight(1f).keyboardInputField()
                     )
 
@@ -107,7 +108,7 @@ fun CreateSyntheticFileDialog(
                             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
                             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                             label = { Text(stringResource(R.string.label_synthetic_file_unit)) },
-                            shape = ExpressiveShapes.medium
+                            shape = FieldShape
                         )
                         ArcileCardExposedDropdownMenu(
                             expanded = expanded,

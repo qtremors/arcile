@@ -86,6 +86,7 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -158,7 +159,7 @@ internal fun CleanerSectionSettingsDialog(
                         label = { Text(stringResource(R.string.cleaner_large_threshold_mb)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
-                        shape = ExpressiveShapes.medium,
+                        shape = FieldShape,
                         modifier = Modifier.fillMaxWidth().keyboardInputField()
                     )
                 }
@@ -169,7 +170,7 @@ internal fun CleanerSectionSettingsDialog(
                         label = { Text(stringResource(R.string.cleaner_old_download_age_days)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
-                        shape = ExpressiveShapes.medium,
+                        shape = FieldShape,
                         modifier = Modifier.fillMaxWidth().keyboardInputField()
                     )
                 }
@@ -296,7 +297,7 @@ private fun PatternEditor(
                 onValueChange = onInputChange,
                 label = { Text(stringResource(R.string.cleaner_patterns_hint)) },
                 singleLine = true,
-                shape = ExpressiveShapes.medium,
+                shape = FieldShape,
                 modifier = Modifier.weight(1f).keyboardInputField()
             )
             Spacer(modifier = Modifier.width(8.dp))

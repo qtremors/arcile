@@ -31,6 +31,7 @@ import dev.qtremors.arcile.core.ui.keyboardInputField
 import dev.qtremors.arcile.core.ui.menus.ExpandableFabMenu
 import dev.qtremors.arcile.core.ui.menus.FabMenuItem
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
 @Composable
 internal fun QuickAccessCustomPathDialog(
@@ -52,7 +53,7 @@ internal fun QuickAccessCustomPathDialog(
                     onValueChange = onLabelChange,
                     label = { Text(stringResource(R.string.quick_access_label_hint)) },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth().keyboardInputField()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -61,7 +62,7 @@ internal fun QuickAccessCustomPathDialog(
                     onValueChange = onPathChange,
                     label = { Text(stringResource(R.string.quick_access_path_hint)) },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth().keyboardInputField()
                 )
             }

@@ -50,6 +50,8 @@ import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -110,7 +112,7 @@ internal fun MetadataEditor(
                 value = description,
                 onValueChange = { description = it },
                 label = { Text(stringResource(R.string.image_gallery_metadata_description)) },
-                shape = ExpressiveShapes.medium,
+                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isSaving
             )
@@ -120,7 +122,7 @@ internal fun MetadataEditor(
                 value = comment,
                 onValueChange = { comment = it },
                 label = { Text(stringResource(R.string.image_gallery_metadata_comment)) },
-                shape = ExpressiveShapes.medium,
+                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isSaving
             )
@@ -130,7 +132,7 @@ internal fun MetadataEditor(
                 value = artist,
                 onValueChange = { artist = it },
                 label = { Text(stringResource(R.string.image_gallery_metadata_artist)) },
-                shape = ExpressiveShapes.medium,
+                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isSaving
             )
@@ -140,7 +142,7 @@ internal fun MetadataEditor(
                 value = copyright,
                 onValueChange = { copyright = it },
                 label = { Text(stringResource(R.string.image_gallery_metadata_copyright)) },
-                shape = ExpressiveShapes.medium,
+                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isSaving
             )
@@ -151,7 +153,7 @@ internal fun MetadataEditor(
                     value = cameraMake,
                     onValueChange = { cameraMake = it },
                     label = { Text(stringResource(R.string.image_gallery_metadata_camera_make)) },
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f),
                     enabled = !isSaving
                 )
@@ -159,7 +161,7 @@ internal fun MetadataEditor(
                     value = cameraModel,
                     onValueChange = { cameraModel = it },
                     label = { Text(stringResource(R.string.image_gallery_metadata_camera_model)) },
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f),
                     enabled = !isSaving
                 )
@@ -211,7 +213,8 @@ internal fun MetadataEditor(
                         IconButton(
                             onClick = onClearDateClick,
                             enabled = !isSaving,
-                            modifier = Modifier.bounceClickable(enabled = !isSaving, onClick = onClearDateClick)
+                            modifier = Modifier.bounceClickable(enabled = !isSaving, onClick = onClearDateClick),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
@@ -231,7 +234,7 @@ internal fun MetadataEditor(
                     label = { Text(stringResource(R.string.image_gallery_metadata_latitude)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = !coordinatesValid,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f),
                     enabled = !isSaving
                 )
@@ -241,7 +244,7 @@ internal fun MetadataEditor(
                     label = { Text(stringResource(R.string.image_gallery_metadata_longitude)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = !coordinatesValid,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f),
                     enabled = !isSaving
                 )

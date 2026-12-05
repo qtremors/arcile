@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.plugin.android.PluginFileResolution
 import dev.qtremors.arcile.core.plugin.android.PluginManager
 import dev.qtremors.arcile.core.ui.R
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun AppPluginPromptDialog(
@@ -30,13 +31,14 @@ internal fun AppPluginPromptDialog(
                     onClick = {
                         onDismiss()
                         uriHandler.openUri(PluginManager.RELEASES_URL)
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text(stringResource(R.string.install))
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -53,13 +55,14 @@ internal fun AppPluginPromptDialog(
                     onClick = {
                         onDismiss()
                         uriHandler.openUri(PluginManager.RELEASES_URL)
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text(stringResource(R.string.view_releases))
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.cancel))
                 }
             }

@@ -1,10 +1,42 @@
 # Arcile Changelog
 
 > **Project:** Arcile
-> **Version:** 2.5.0
-> **Last Updated:** 2026-11-08
+> **Version:** 2.5.1
+> **Last Updated:** 2026-12-05
 
 ---
+
+## [2.5.1] - 2026-12-05
+
+### Changed
+- New pages slide in a short way and settle without bouncing.
+- The page underneath recedes, dims and blurs while another page covers it.
+- Closing Settings and other utility pages slides them fully away instead of fading over Home.
+- Swiping between Home and Browse settles without wobbling.
+- Presses bounce slightly and quickly; everything that moves settles calmly.
+- Every button and icon button changes shape when pressed.
+- Activity log, Quick Access, the cleaner, the storage dashboard, the audio editor, the archive viewer, and the OnlyFiles picker have a large top bar that collapses on scroll.
+- Material components use expressive motion.
+- Reduce Motion now applies to nearly every animation in the app.
+- Loading shows the expressive loading indicator, and progress bars are wavy.
+- Taps give a light click instead of a long-press buzz.
+- Switches, stepped sliders, pull to refresh, and the fast scrollbar respond to touch.
+- Menus have their own tone, and the selected item no longer matches the storage card.
+- Category circles on Home take their category's color.
+- Icon circles and empty thumbnails take the tint of what they sit on.
+- Batch rename shows the new names first, with how many change and how many need fixing.
+- Batch rename options, scope, and case are connected buttons.
+- The sleep timer is a row of durations, and extracting an archive marks the choice with a check.
+- Opening a Quick Access folder from Home loads it while the page slides in.
+- Changing folders no longer fades the old list out and the new one in from blank.
+- Scrolling a file list no longer redraws every visible row.
+- Android Gradle Plugin 9.5.3, KSP 2.3.15, Hilt 2.61, Lifecycle 2.11.1, DataStore 1.3.0, Material 3 1.5.0, and Bouncy Castle 1.87.
+
+### Fixed
+- Opening Settings from Home animates instead of cutting.
+
+### Removed
+- The network state permission: Arcile asks for no network access at all.
 
 ## [2.5.0] - 2026-11-08
 

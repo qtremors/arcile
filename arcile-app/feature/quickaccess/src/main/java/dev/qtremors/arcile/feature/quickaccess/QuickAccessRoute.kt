@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.storage.domain.QuickAccessItem
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 
 internal data class QuickAccessActions(
     val navigateBack: () -> Unit,
@@ -93,7 +94,7 @@ internal fun QuickAccessRoute(
             title = { Text(stringResource(R.string.quick_access_error_title)) },
             text = { Text(message) },
             confirmButton = {
-                Button(onClick = viewModel::dismissError) {
+                Button(onClick = viewModel::dismissError, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.ok))
                 }
             }

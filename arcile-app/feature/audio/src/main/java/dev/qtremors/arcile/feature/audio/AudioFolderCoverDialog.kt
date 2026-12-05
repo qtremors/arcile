@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun AudioFolderCoverDialog(
@@ -108,7 +109,8 @@ internal fun AudioFolderCoverDialog(
                 }
                 TextButton(
                     onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.End)
+                    modifier = Modifier.align(Alignment.End),
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
                 }

@@ -13,12 +13,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.qtremors.arcile.navigation.AppRoutes
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.video.GlobalVideoPlaybackSessions
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 fun NavGraphBuilder.registerVideoViewerRoute(
     navController: NavHostController,
@@ -30,7 +30,7 @@ fun NavGraphBuilder.registerVideoViewerRoute(
     onShareFile: (FileModel, Boolean) -> Unit,
     onOpenFileWith: (FileModel, Boolean) -> Unit
 ) {
-    composable<AppRoutes.VideoViewer>(
+    depthComposable<AppRoutes.VideoViewer>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,

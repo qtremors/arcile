@@ -198,8 +198,13 @@ fun BrowserRoute(
         }
     }
 
+    // A request made while this page is already composed (Home opening a folder while the pager
+    // slides over) loads right away, so the slide shows the requested folder instead of the old one.
+    // Restored and idle pages still wait until they are visible.
+    val firstSeenRequestId = remember { entryRequest?.id }
     LaunchedEffect(isVisible, renderContent, entryRequest?.id) {
-        if (isVisible || !renderContent) viewModel.initialize(entryRequest)
+        val requestedWhileComposed = entryRequest != null && entryRequest.id != firstSeenRequestId
+        if (isVisible || !renderContent || requestedWhileComposed) viewModel.initialize(entryRequest)
     }
 
     if (!renderContent) return

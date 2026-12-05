@@ -70,6 +70,7 @@ import dev.qtremors.arcile.core.ui.scrollbar.ArcileFastScrollbar
 import dev.qtremors.arcile.core.ui.scrollbar.LazyGridScrollbarState
 import dev.qtremors.arcile.core.ui.scrollbar.LazyListScrollbarState
 import dev.qtremors.arcile.core.ui.scrollbar.ScrollbarState
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun AudioLibraryPage(
@@ -541,7 +542,7 @@ private fun AudioSongFilterBar(
         if (selected == AudioSongFilter.RECENTLY_PLAYED ||
             selected == AudioSongFilter.MOST_PLAYED
         ) {
-            TextButton(onClick = { confirmClear = true }) {
+            TextButton(onClick = { confirmClear = true }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.audio_clear_listening_history))
             }
         }
@@ -555,10 +556,11 @@ private fun AudioSongFilterBar(
                 TextButton(onClick = {
                     onClearListeningHistory()
                     confirmClear = false
-                }) { Text(stringResource(R.string.audio_clear)) }
+                },
+                    shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.audio_clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClear = false }) {
+                TextButton(onClick = { confirmClear = false }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.audio_cancel))
                 }
             }

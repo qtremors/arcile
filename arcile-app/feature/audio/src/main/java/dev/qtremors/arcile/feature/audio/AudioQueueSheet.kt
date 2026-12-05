@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
+import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,11 +53,12 @@ internal fun AudioQueueSheet(
                         onSaveQueue(name.trim(), queue.map { it.file.reference })
                         showSaveDialog = false
                     },
-                    enabled = name.isNotBlank()
+                    enabled = name.isNotBlank(),
+                    shapes = ButtonDefaults.shapes()
                 ) { Text(stringResource(R.string.audio_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showSaveDialog = false }) {
+                TextButton(onClick = { showSaveDialog = false }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
                 }
             }

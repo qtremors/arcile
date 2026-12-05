@@ -62,7 +62,6 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.getFileIconVector
 import dev.qtremors.arcile.core.ui.image.ArchiveEntryThumbnailData
 import dev.qtremors.arcile.core.ui.image.ThumbnailPolicy
-import dev.qtremors.arcile.core.ui.image.ThumbnailPolicyInput
 import dev.qtremors.arcile.core.ui.image.ThumbnailTargetSize
 import dev.qtremors.arcile.core.ui.image.buildThumbnailImageRequest
 import dev.qtremors.arcile.core.ui.rememberDateTimeFormatter
@@ -72,6 +71,7 @@ import dev.qtremors.arcile.core.ui.theme.LocalSpecialFolderIconsEnabled
 import dev.qtremors.arcile.core.ui.theme.LocalFileDetailVisibility
 import dev.qtremors.arcile.core.ui.theme.LocalMarqueeFilenames
 import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
+import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
 
 @Composable
 fun FileItemRow(
@@ -124,7 +124,7 @@ fun FileItemRow(
     onToggleSelectionDirectly: () -> Unit = {},
     presentation: FileItemPresentation = FileItemPresentation(),
     itemIndex: Int = 0,
-    visibleRange: IntRange? = null,
+    visibleRange: () -> IntRange? = NoVisibleRange,
     thumbnailPolicy: ThumbnailPolicy = remember { ThumbnailPolicy() }
 ) {
     val file = row.file
@@ -164,10 +164,7 @@ fun FileItemRow(
     val reducedMotion = LocalReducedMotionEnabled.current
     val scale by animateFloatAsState(
         targetValue = if (isPressed && !reducedMotion) 0.98f else 1f,
-        animationSpec = ArcileMotion.rememberSpring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = ArcileMotion.rememberPressSpring(),
         label = "fileItemScale"
     )
     val itemShape = if (isSelected || isHighlighted) MaterialTheme.shapes.large else MaterialTheme.shapes.extraLarge
@@ -321,7 +318,7 @@ private fun FileListThumbnail(
     isSelected: Boolean,
     presentation: FileItemPresentation,
     itemIndex: Int,
-    visibleRange: IntRange?,
+    visibleRange: () -> IntRange?,
     thumbnailPolicy: ThumbnailPolicy,
     iconSize: androidx.compose.ui.unit.Dp,
     shouldOpenDirectly: Boolean,
@@ -332,7 +329,7 @@ private fun FileListThumbnail(
     val context = LocalContext.current
     Box(
         modifier = Modifier.size(iconSize)
-            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+            .background(ArcileSurfaces.placeholder, CircleShape)
             .then(
                 if (shouldOpenDirectly) {
                     Modifier.semantics { contentDescription = openImageDescription }
@@ -343,16 +340,13 @@ private fun FileListThumbnail(
             ),
         contentAlignment = Alignment.Center
     ) {
-        val shouldLoadThumbnail = row.canShowThumbnail && thumbnailPolicy.shouldLoad(
-            ThumbnailPolicyInput(
-                userEnabled = presentation.showThumbnails,
-                viewMode = FileViewMode.LIST,
-                thumbnailSizePx = row.thumbnailSizePx,
-                itemIndex = itemIndex,
-                visibleRange = visibleRange,
-                isOperationActive = presentation.thumbnailLoadingPaused,
-                key = row.thumbnailKey
-            )
+        val shouldLoadThumbnail = rememberShouldLoadThumbnail(
+            row = row,
+            viewMode = FileViewMode.LIST,
+            presentation = presentation,
+            itemIndex = itemIndex,
+            visibleRange = visibleRange,
+            thumbnailPolicy = thumbnailPolicy
         )
         if (shouldLoadThumbnail) {
             val archiveData = ArchiveEntryThumbnailData.fromVirtualPath(

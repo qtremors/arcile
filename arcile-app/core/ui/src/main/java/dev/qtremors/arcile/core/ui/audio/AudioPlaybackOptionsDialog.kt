@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +38,10 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.primaryLocale
 import java.util.Locale
 import kotlin.math.roundToInt
+import dev.qtremors.arcile.core.ui.SliderStepHaptics
+import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.settings.SettingsConnectedChoices
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,6 +87,7 @@ internal fun AudioPlaybackSettingsDialog(
                     Text(stringResource(R.string.audio_speed_and_pitch), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.audio_playback_speed_value,
                         String.format(Locale.ROOT, "%.2f", draftSpeed)))
+                    SliderStepHaptics(value = draftSpeed, valueRange = 0.5f..2f, steps = 29)
                     Slider(
                         value = draftSpeed,
                         onValueChange = { draftSpeed = it },
@@ -92,6 +96,7 @@ internal fun AudioPlaybackSettingsDialog(
                     )
                     Text(stringResource(R.string.audio_playback_pitch_value,
                         String.format(Locale.ROOT, "%.2f", draftPitch)))
+                    SliderStepHaptics(value = draftPitch, valueRange = 0.5f..2f, steps = 29)
                     Slider(
                         value = draftPitch,
                         onValueChange = { draftPitch = it },
@@ -110,16 +115,17 @@ internal fun AudioPlaybackSettingsDialog(
                     TextButton(onClick = {
                         draftSpeed = 1f
                         draftPitch = 1f
-                    }) {
+                    },
+                        shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.audio_reset_playback))
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
                 }
-                FilledTonalButton(onClick = { onSave(draftSpeed, draftPitch); onDismiss() }) {
+                FilledTonalButton(onClick = { onSave(draftSpeed, draftPitch); onDismiss() }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.audio_save))
                 }
             }
@@ -138,30 +144,28 @@ internal fun AudioSleepTimerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.audio_sleep_timer)) },
         text = {
-            Column {
-                listOf(5, 15, 30, 45, 60).forEach { minutes ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .clickable { selectedMinutes = minutes }
-                            .padding(vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = selectedMinutes == minutes,
-                            onClick = { selectedMinutes = minutes }
-                        )
-                        Text(stringResource(R.string.audio_sleep_minutes, minutes))
+            // A few short durations: connected buttons instead of a radio list.
+            val choices = listOf(5, 15, 30, 45, 60)
+            val haptics = rememberArcileHaptics()
+            SettingsConnectedChoices(
+                options = choices.map { stringResource(R.string.audio_sleep_minutes_short, it) },
+                isSelected = { choices[it] == selectedMinutes },
+                onSelectionChanged = { index, checked ->
+                    if (checked) {
+                        haptics.selectionChanged()
+                        selectedMinutes = choices[index]
                     }
-                }
-            }
+                },
+                dynamicExpand = true
+            )
         },
         confirmButton = {
-            TextButton(onClick = { onSet(selectedMinutes); onDismiss() }) {
+            TextButton(onClick = { onSet(selectedMinutes); onDismiss() }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.audio_set_timer))
             }
         },
         dismissButton = {
-            TextButton(onClick = { if (active) onSet(null); onDismiss() }) {
+            TextButton(onClick = { if (active) onSet(null); onDismiss() }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(if (active) R.string.audio_cancel_timer
                     else dev.qtremors.arcile.core.ui.R.string.cancel))
             }

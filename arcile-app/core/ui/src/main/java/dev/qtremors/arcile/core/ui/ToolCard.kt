@@ -2,7 +2,6 @@ package dev.qtremors.arcile.core.ui
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -28,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 data class ToolItem(val name: String, val icon: ImageVector)
 
@@ -39,7 +39,7 @@ fun ToolCard(item: ToolItem, onClick: () -> Unit = {}) {
     
     val scale by animateFloatAsState(
         targetValue = if (isPressed && !reducedMotion) 0.98f else 1f,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             dampingRatio = 0.8f,
             stiffness = Spring.StiffnessMediumLow),
         label = "toolCardScale"

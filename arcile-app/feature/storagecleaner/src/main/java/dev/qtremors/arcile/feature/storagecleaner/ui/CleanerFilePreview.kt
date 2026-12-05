@@ -35,6 +35,7 @@ import java.io.File
 
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Color
+import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
 
 @Composable
 internal fun CleanerFilePreview(
@@ -50,7 +51,7 @@ internal fun CleanerFilePreview(
     Box(
         modifier = modifier
             .size(size)
-            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+            .background(ArcileSurfaces.placeholder, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         if (requestData != null) {

@@ -95,6 +95,7 @@ import java.io.File
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import androidx.compose.material3.ButtonDefaults
 
 private const val DOUBLE_TAP_SEEK_MILLIS = 10_000L
 private const val VIDEO_LOADING_INDICATOR_DELAY_MILLIS = 350L
@@ -414,7 +415,8 @@ internal fun VideoPlayerItemView(
                         onClick = {
                             player.prepare()
                             player.play()
-                        }
+                        },
+                        shapes = ButtonDefaults.shapes()
                     ) {
                         Icon(Icons.Default.Replay, contentDescription = null, tint = Color.White)
                         Text(

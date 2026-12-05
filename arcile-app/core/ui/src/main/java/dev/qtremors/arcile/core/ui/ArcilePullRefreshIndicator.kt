@@ -16,6 +16,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Spring
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -29,6 +31,15 @@ fun BoxScope.ArcilePullRefreshIndicator(
     state: PullToRefreshState
 ) {
     val pullDistance = state.distanceFraction
+
+    // One tick when the pull crosses the point where letting go refreshes.
+    val haptics = rememberArcileHaptics()
+    val armed = !isRefreshing && pullDistance >= 1f
+    val wasArmed = remember { booleanArrayOf(false) }
+    LaunchedEffect(armed) {
+        if (armed && !wasArmed[0]) haptics.threshold()
+        wasArmed[0] = armed
+    }
     val yOffset = (-40.dp + (80.dp * pullDistance)).coerceIn(-40.dp, 40.dp)
     val animatedYOffset = animateDpAsState(
         targetValue = if (isRefreshing) 40.dp else yOffset,

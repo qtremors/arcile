@@ -17,7 +17,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +37,11 @@ import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.keyboardInputField
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.heightIn
 
 enum class ArchiveExtractionChoice { NAMED_FOLDER, SAME_FOLDER, CUSTOM_FOLDER }
 
@@ -75,13 +79,18 @@ fun ExtractArchiveDialog(
                             shape = MaterialTheme.shapes.large,
                             color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                                 else MaterialTheme.colorScheme.surfaceContainerHighest,
-                            modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).bounceClickable { target = option }
+                            modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                                .bounceClickable(role = Role.RadioButton) { target = option }
+                                .semantics { this.selected = selected }
                         ) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            // A list of rows with a check on the chosen one, instead of radio buttons.
+                            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                RadioButton(selected = selected, onClick = { target = option })
-                                Text(label, style = MaterialTheme.typography.bodyLarge,
+                                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
                                     color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+                                if (selected) {
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                                }
                             }
                         }
                     }
@@ -93,7 +102,7 @@ fun ExtractArchiveDialog(
                         modifier = Modifier.fillMaxWidth().keyboardInputField(), singleLine = true,
                         label = { Text(stringResource(R.string.archive_destination_folder)) },
                         leadingIcon = { Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                        shape = ExpressiveShapes.medium
+                        shape = FieldShape
                     )
                 }
                 extraContent(target)

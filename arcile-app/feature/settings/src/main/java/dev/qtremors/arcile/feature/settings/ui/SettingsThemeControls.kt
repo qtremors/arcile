@@ -36,10 +36,11 @@ import dev.qtremors.arcile.core.ui.keyboardInputField
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.settings.SettingsChoiceHeader
 import dev.qtremors.arcile.core.ui.settings.SettingsConnectedChoices
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.ThemePreset
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
 import dev.qtremors.arcile.core.ui.theme.titleMediumBold
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -102,18 +103,12 @@ internal fun CustomThemeCreatorPanel(
     var isBackgroundFocused by remember { mutableStateOf(false) }
     val primaryScale by animateFloatAsState(
         targetValue = if (isPrimaryFocused) 1.03f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = ArcileMotion.spatialSpring(),
         label = "primaryScale"
     )
     val backgroundScale by animateFloatAsState(
         targetValue = if (isBackgroundFocused) 1.03f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = ArcileMotion.spatialSpring(),
         label = "backgroundScale"
     )
     val primaryParsed = remember(primaryInput) { primaryInput.parseColorOrNull() }
@@ -194,7 +189,7 @@ private fun ThemeColorInput(
                 )
             }
         },
-        shape = ExpressiveShapes.medium,
+        shape = FieldShape,
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { onFocusChange(it.isFocused) }

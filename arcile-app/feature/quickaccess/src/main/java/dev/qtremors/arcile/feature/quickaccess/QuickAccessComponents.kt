@@ -71,7 +71,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -106,6 +105,7 @@ import dev.qtremors.arcile.core.ui.QuickAccessAppIcon
 import dev.qtremors.arcile.core.ui.reorder.ReorderControls
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 internal fun SectionHeader(title: String) {
@@ -133,7 +133,6 @@ internal fun QuickAccessListItem(
     onMoveUp: () -> Unit = {},
     onMoveDown: () -> Unit = {}
 ) {
-    val haptics = rememberArcileHaptics()
     var showRemoveDialog by remember { mutableStateOf(false) }
     val fallbackIcon = iconForQuickAccessItem(item)
 
@@ -235,7 +234,6 @@ internal fun QuickAccessListItem(
                     ExpressiveSwitch(
                         checked = item.isPinned,
                         onCheckedChange = {
-                            haptics.selectionChanged()
                             onTogglePin()
                         },
                         modifier = Modifier.semantics {
@@ -249,7 +247,8 @@ internal fun QuickAccessListItem(
                             onClick = removeClick,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .bounceClickable(onClick = removeClick)
+                                .bounceClickable(onClick = removeClick),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,

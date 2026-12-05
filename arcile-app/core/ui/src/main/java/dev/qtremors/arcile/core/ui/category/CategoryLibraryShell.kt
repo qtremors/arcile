@@ -3,7 +3,6 @@ package dev.qtremors.arcile.core.ui.category
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +26,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 object CategoryShellDefaults {
     val TopContentClearance: Dp = 72.dp
@@ -86,12 +86,12 @@ fun CategoryLibraryShell(
     val topBarVisible = state.isChromeVisible || searchVisible || selectionMode
     val topBarOffset by animateDpAsState(
         targetValue = if (topBarVisible) 0.dp else CategoryShellDefaults.HiddenTopOffset,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow),
         label = "categoryShellTopOffset"
     )
     val topBarAlpha by animateFloatAsState(
         targetValue = if (topBarVisible) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow),
         label = "categoryShellTopAlpha"
     )
     val contentPadding = PaddingValues(

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.presentation.ui.apk
 
 import androidx.compose.foundation.Image
@@ -39,7 +41,9 @@ import dev.qtremors.arcile.core.operation.android.apk.ApkPackageDetails
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 
 /* ============================================================================
  * APK INSTALLER DIALOG
@@ -80,7 +84,7 @@ fun ApkInstallerDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (details == null) {
-                    CircularProgressIndicator(modifier = Modifier.size(36.dp))
+                    LoadingIndicator(modifier = Modifier.size(36.dp))
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = stringResource(R.string.apk_analyzing),
@@ -334,7 +338,7 @@ fun ApkInstallerDialog(
                         is ApkInstallState.Installing -> {
                             val animatedProgress by animateFloatAsState(
                                 targetValue = installState.progress,
-                                animationSpec = tween(durationMillis = 300),
+                                animationSpec = ArcileMotion.tween(durationMillis = 300),
                                 label = "ApkInstallProgress"
                             )
                             Column(
@@ -423,7 +427,8 @@ fun ApkInstallerDialog(
                     ) {
                         OutlinedButton(
                             onClick = { onOpenApp(details.packageName) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -444,7 +449,8 @@ fun ApkInstallerDialog(
                         }
                         Button(
                             onClick = onInstall,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -465,7 +471,8 @@ fun ApkInstallerDialog(
                         ApkInstallState.UnknownAppSourcesPermissionRequired -> {
                             Button(
                                 onClick = onGrantPermission,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                shapes = ButtonDefaults.shapes()
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -486,7 +493,8 @@ fun ApkInstallerDialog(
                                     if (isSelfUpdate) onDismiss()
                                     else onOpenApp(installState.packageName)
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                shapes = ButtonDefaults.shapes()
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -507,7 +515,8 @@ fun ApkInstallerDialog(
                             if (isDowngrade) {
                                 Button(
                                     onClick = { onOpenApp(details.packageName) },
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shapes = ButtonDefaults.shapes()
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -525,7 +534,8 @@ fun ApkInstallerDialog(
                                 Button(
                                     onClick = onInstall,
                                     enabled = details != null,
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shapes = ButtonDefaults.shapes()
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,

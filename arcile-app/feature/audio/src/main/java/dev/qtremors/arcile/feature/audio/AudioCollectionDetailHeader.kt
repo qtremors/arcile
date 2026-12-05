@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun AudioCollectionDetailHeader(
@@ -115,12 +116,12 @@ internal fun AudioCollectionDetailHeader(
             }
             if (tracks.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onPlayAll) {
+                    Button(onClick = onPlayAll, shapes = ButtonDefaults.shapes()) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.audio_play_collection))
                     }
-                    OutlinedButton(onClick = onSelectAll) {
+                    OutlinedButton(onClick = onSelectAll, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.audio_select_collection_songs))
                     }
                 }
@@ -157,12 +158,12 @@ private fun AudioAlbumDetailHeader(
             }.joinToString(" • "), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onPlayAll, enabled = album.tracks.isNotEmpty()) {
+                Button(onClick = onPlayAll, enabled = album.tracks.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
                     Icon(Icons.Default.PlayArrow, null)
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.audio_play_collection))
                 }
-                OutlinedButton(onClick = onSelectAll, enabled = album.tracks.isNotEmpty()) {
+                OutlinedButton(onClick = onSelectAll, enabled = album.tracks.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.audio_select_collection_songs))
                 }
             }

@@ -286,7 +286,7 @@ internal fun HomeRecentCarouselLimit(
                     onValueChange = { changed ->
                         val rounded = changed.toInt()
                         if (rounded != value) {
-                            haptics.selectionChanged()
+                            haptics.tick()
                             onValueChange(rounded)
                         }
                     },

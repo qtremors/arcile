@@ -9,11 +9,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.qtremors.arcile.feature.storageusage.ui.StorageDashboardScreen
 import dev.qtremors.arcile.feature.storageusage.ui.StorageManagementScreen
 import dev.qtremors.arcile.navigation.AppRoutes
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 sealed interface StorageDashboardDestination {
     data class Category(val name: String, val volumeId: String?) : StorageDashboardDestination
@@ -29,7 +29,7 @@ fun NavGraphBuilder.registerStorageDashboardRoute(
     onNavigateBack: () -> Unit,
     onDestination: (StorageDashboardDestination) -> Unit
 ) {
-    composable<AppRoutes.StorageDashboard>(
+    depthComposable<AppRoutes.StorageDashboard>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,
@@ -73,7 +73,7 @@ fun NavGraphBuilder.registerStorageManagementRoute(
     popExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition,
     onNavigateBack: () -> Unit
 ) {
-    composable<AppRoutes.StorageManagement>(
+    depthComposable<AppRoutes.StorageManagement>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,

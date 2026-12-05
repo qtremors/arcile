@@ -10,7 +10,6 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -76,6 +75,7 @@ import dev.qtremors.arcile.core.ui.viewer.rememberViewerActionController
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.image.ArchiveEntryThumbnailData
 import kotlin.math.abs
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 internal enum class ViewerBackAction {
     DismissDelete,
@@ -325,9 +325,9 @@ internal fun ImageViewerScreen(
                         if (isCurrentPage) {
                             val shouldShowMetadata = state.viewerMetadataPath == file.reference
                             if (shouldShowMetadata && verticalPagerState.currentPage == 0) {
-                                verticalPagerState.animateScrollToPage(1, animationSpec = spring(stiffness = Spring.StiffnessLow))
+                                verticalPagerState.animateScrollToPage(1, animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow))
                             } else if (!shouldShowMetadata && verticalPagerState.currentPage == 1) {
-                                verticalPagerState.animateScrollToPage(0, animationSpec = spring(stiffness = Spring.StiffnessLow))
+                                verticalPagerState.animateScrollToPage(0, animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow))
                             }
                         }
                     }

@@ -80,6 +80,7 @@ import androidx.compose.foundation.layout.Row
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.operation.android.apk.ApkUpdateCandidate
 import dev.qtremors.arcile.core.operation.android.apk.OnDeviceApkDiscovery
+import androidx.compose.material3.IconButtonDefaults
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -149,7 +150,8 @@ fun AboutScreen(
                         onClick = onNavigateBack,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .bounceClickable(onClick = onNavigateBack)
+                            .bounceClickable(onClick = onNavigateBack),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
@@ -240,7 +242,8 @@ fun AboutScreen(
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
+                                ),
+                                shapes = ButtonDefaults.shapes()
                             ) {
                                 Text(stringResource(R.string.arcile_update_action))
                             }

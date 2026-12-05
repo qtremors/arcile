@@ -58,7 +58,7 @@ internal fun PdfSearchChrome(
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    IconButton(onClick = onClose) {
+                    IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             Icons.Default.Close,
                             stringResource(R.string.action_close_search)
@@ -121,7 +121,8 @@ internal fun PdfSearchChrome(
                         IconButton(
                             onClick = onPrevious,
                             enabled = resultCount > 0,
-                            colors = pdfSearchArrowColors()
+                            colors = pdfSearchArrowColors(),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.pdf_search_previous))
                         }
@@ -130,7 +131,8 @@ internal fun PdfSearchChrome(
                         IconButton(
                             onClick = onNext,
                             enabled = resultCount > 0,
-                            colors = pdfSearchArrowColors()
+                            colors = pdfSearchArrowColors(),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.pdf_search_next))
                         }

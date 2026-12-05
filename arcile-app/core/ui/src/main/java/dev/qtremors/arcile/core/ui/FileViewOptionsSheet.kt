@@ -68,6 +68,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
 data class FileViewFilterOptions(
     val minDateMillis: Long? = null,
@@ -215,6 +216,11 @@ fun FileViewOptionsSheet(
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
+                                SliderStepHaptics(
+                                    value = draftPreferences.listZoom,
+                                    valueRange = FileListingPreferences.MIN_LIST_ZOOM..FileListingPreferences.MAX_LIST_ZOOM,
+                                    steps = 7
+                                )
                                 Slider(
                                     value = draftPreferences.listZoom,
                                     onValueChange = {
@@ -246,6 +252,11 @@ fun FileViewOptionsSheet(
                                     )
                                 }
                                 val maxIndex = max(1, gridOptions.size - 1).toFloat()
+                                SliderStepHaptics(
+                                    value = selectedOptionIndex.toFloat().coerceIn(0f, maxIndex),
+                                    valueRange = 0f..maxIndex,
+                                    steps = gridSteps
+                                )
                                 Slider(
                                     value = selectedOptionIndex.toFloat().coerceIn(0f, maxIndex),
                                     onValueChange = { indexFloat ->
@@ -408,7 +419,7 @@ fun FileViewOptionsSheet(
                                 label = { Text(stringResource(R.string.filter_min_size)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
-                                shape = ExpressiveShapes.medium,
+                                shape = FieldShape,
                                 modifier = Modifier.weight(1f)
                             )
                             OutlinedTextField(
@@ -421,7 +432,7 @@ fun FileViewOptionsSheet(
                                 label = { Text(stringResource(R.string.filter_max_size)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
-                                shape = ExpressiveShapes.medium,
+                                shape = FieldShape,
                                 modifier = Modifier.weight(1f)
                             )
                         }

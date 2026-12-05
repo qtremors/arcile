@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.feature.audio
 
 import android.graphics.BitmapFactory
@@ -51,12 +53,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RangeSlider
@@ -64,7 +64,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -97,6 +96,13 @@ import java.io.File
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToLong
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -139,18 +145,20 @@ internal fun AudioEditorScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showExportInfo = false }) {
+                TextButton(onClick = { showExportInfo = false }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(android.R.string.ok))
                 }
             }
         )
     }
+    val topBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
+        modifier = Modifier.arcileTopAppBarNestedScroll(topBarScrollBehavior),
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = { Text(stringResource(R.string.audio_editor_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.audio_editor_back)
@@ -160,12 +168,12 @@ internal fun AudioEditorScreen(
                 actions = {
                     IconButton(
                         onClick = { addAudioLauncher.launch(arrayOf("audio/*")) },
-                        enabled = !state.isExporting && !state.isAddingSources
+                        enabled = !state.isExporting && !state.isAddingSources,
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         if (state.isAddingSources) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.dp
+                            LoadingIndicator(
+                                modifier = Modifier.size(22.dp)
                             )
                         } else {
                             Icon(
@@ -174,13 +182,14 @@ internal fun AudioEditorScreen(
                             )
                         }
                     }
-                    IconButton(onClick = { showExportInfo = true }) {
+                    IconButton(onClick = { showExportInfo = true }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             Icons.Default.Info,
                             contentDescription = stringResource(R.string.audio_editor_export_details)
                         )
                     }
-                }
+                },
+                scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior)
             )
         }
     ) { contentPadding ->
@@ -190,7 +199,7 @@ internal fun AudioEditorScreen(
                     .fillMaxSize()
                     .padding(contentPadding),
                 contentAlignment = Alignment.Center
-            ) { CircularProgressIndicator() }
+            ) { LoadingIndicator() }
             state.sources.isEmpty() -> AudioEditorMessage(
                 title = stringResource(R.string.audio_editor_unavailable),
                 message = state.error ?: stringResource(R.string.audio_editor_no_files),
@@ -489,7 +498,8 @@ private fun AudioEditorContent(
                                 context.resources.getString(R.string.audio_editor_invalid_range)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Icon(
                         if (isCombine) Icons.Default.LibraryAdd else Icons.Default.Save,

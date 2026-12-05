@@ -74,7 +74,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -141,6 +140,8 @@ import dev.qtremors.arcile.core.vault.domain.VaultSortField
 import dev.qtremors.arcile.core.vault.domain.VaultSummary
 import java.text.DateFormat
 import kotlinx.coroutines.flow.collect
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 internal enum class CreateItemKind { FOLDER, FILE, SYNTHETIC }
 internal enum class ExternalAction { SHARE, OPEN_WITH }
@@ -367,7 +368,7 @@ private fun OnlyFilesScreen(
                             },
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        if (scopeLabel != null) TextButton(onClick = viewModel::clearSearchScope) {
+                        if (scopeLabel != null) TextButton(onClick = viewModel::clearSearchScope, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(R.string.onlyfiles_clear_scope))
                         }
                     }
@@ -608,9 +609,9 @@ private fun OnlyFilesScreen(
         AlertDialog(
             onDismissRequest = viewModel::cancelSelection,
             title = { Text(stringResource(R.string.onlyfiles_selecting_rows)) },
-            text = { LinearProgressIndicator(Modifier.fillMaxWidth()) },
+            text = { LinearWavyProgressIndicator(Modifier.fillMaxWidth()) },
             confirmButton = {
-                TextButton(onClick = viewModel::cancelSelection) {
+                TextButton(onClick = viewModel::cancelSelection, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.onlyfiles_cancel))
                 }
             }

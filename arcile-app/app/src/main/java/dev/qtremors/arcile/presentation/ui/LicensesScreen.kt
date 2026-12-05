@@ -43,6 +43,7 @@ import dev.qtremors.arcile.core.ui.settings.SettingsSection
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import dev.qtremors.arcile.core.ui.theme.spacing
+import androidx.compose.material3.IconButtonDefaults
 
 private data class LibraryInfo(
     val name: String,
@@ -97,7 +98,8 @@ fun LicensesScreen(
                         onClick = onNavigateBack,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .bounceClickable(onClick = onNavigateBack)
+                            .bounceClickable(onClick = onNavigateBack),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,

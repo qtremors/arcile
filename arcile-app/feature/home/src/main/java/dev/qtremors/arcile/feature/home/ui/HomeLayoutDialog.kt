@@ -178,7 +178,6 @@ internal fun HomeLayoutDialog(
                                 ExpressiveSwitch(
                                     checked = draft.enabled,
                                     onCheckedChange = { enabled ->
-                                        haptics.toggleMenu()
                                         draftEnabledIds = ArrayList(draftEnabledIds).apply {
                                             if (enabled) {
                                                 if (draft.definition.id !in this) add(draft.definition.id)

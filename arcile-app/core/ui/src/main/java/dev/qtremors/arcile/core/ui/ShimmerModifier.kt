@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 /**
  * A modifier that adds a shimmer effect to a component.
@@ -32,7 +33,7 @@ fun Modifier.shimmer(
 ): Modifier = composed {
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(600),
+        animationSpec = ArcileMotion.tween(600),
         label = "shimmerAlpha"
     )
 

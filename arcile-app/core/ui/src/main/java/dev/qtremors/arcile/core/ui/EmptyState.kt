@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 enum class EmptyStateVariant {
     Generic,
@@ -170,7 +171,7 @@ fun EmptyState(
                 if (reduceMotion) {
                     EmptyStateIcon(icon ?: visuals.icon, visuals.containerColor, visuals.iconTint)
                 } else {
-                    AnimatedVisibility(visible = true, enter = fadeIn(tween(durationMillis = 180))) {
+                    AnimatedVisibility(visible = true, enter = fadeIn(ArcileMotion.tween(durationMillis = 180))) {
                         EmptyStateIcon(icon ?: visuals.icon, visuals.containerColor, visuals.iconTint)
                     }
                 }
@@ -242,9 +243,9 @@ private fun EmptyStateIcon(
             }
         }
         coroutineScope {
-            launch { scale.animateTo(1f, tween(EMPTY_ICON_SETTLE_MILLIS)) }
-            launch { rotation.animateTo(0f, tween(EMPTY_ICON_SETTLE_MILLIS)) }
-            launch { morph.animateTo(0f, tween(EMPTY_ICON_SETTLE_MILLIS)) }
+            launch { scale.animateTo(1f, ArcileMotion.tween(EMPTY_ICON_SETTLE_MILLIS)) }
+            launch { rotation.animateTo(0f, ArcileMotion.tween(EMPTY_ICON_SETTLE_MILLIS)) }
+            launch { morph.animateTo(0f, ArcileMotion.tween(EMPTY_ICON_SETTLE_MILLIS)) }
         }
     }
     val morphProgress = morph.value

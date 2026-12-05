@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.R as UiR
+import androidx.compose.material3.ButtonDefaults
 
 /** Explains which plaintext an Undo writes or removes before it crosses the vault boundary. */
 @Composable
@@ -32,7 +33,7 @@ internal fun OnlyFilesUndoConfirmationDialog(
         icon = { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null) },
         title = { Text(stringResource(R.string.onlyfiles_undo_confirm_title)) },
         text = { Text(stringResource(message)) },
-        confirmButton = { FilledTonalButton(onClick = onConfirm) { Text(stringResource(UiR.string.undo)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } }
+        confirmButton = { FilledTonalButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.undo)) } },
+        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.cancel)) } }
     )
 }

@@ -130,6 +130,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
+import dev.qtremors.arcile.core.ui.SliderStepHaptics
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -372,6 +373,11 @@ private fun CategorySizeSection(
             )
         }
         if (isList) {
+            SliderStepHaptics(
+                value = preferences.listZoom,
+                valueRange = FileListingPreferences.MIN_LIST_ZOOM..FileListingPreferences.MAX_LIST_ZOOM,
+                steps = 7
+            )
             Slider(
                 value = preferences.listZoom,
                 onValueChange = {
@@ -381,6 +387,11 @@ private fun CategorySizeSection(
                 steps = 7
             )
         } else {
+            SliderStepHaptics(
+                value = selectedOptionIndex.toFloat().coerceIn(0f, maxGridIndex),
+                valueRange = 0f..maxGridIndex,
+                steps = max(0, gridOptions.size - 2)
+            )
             Slider(
                 value = selectedOptionIndex.toFloat().coerceIn(0f, maxGridIndex),
                 onValueChange = { indexFloat ->

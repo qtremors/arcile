@@ -92,6 +92,8 @@ import dev.qtremors.arcile.core.ui.theme.LocalCategoryColors
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import dev.qtremors.arcile.core.ui.theme.getCategoryColor
 import dev.qtremors.arcile.core.ui.theme.sheet
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.IconButtonDefaults
 
 private data class ExtensionGroup(
     val id: String,
@@ -231,7 +233,7 @@ internal fun SettingsFileOpeningSection(
                                             label = { Text(stringResource(R.string.settings_file_opening_extension)) },
                                             prefix = { Text(".") },
                                             leadingIcon = { Icon(Icons.Outlined.Extension, null) },
-                                            shape = ExpressiveShapes.medium,
+                                            shape = FieldShape,
                                             singleLine = true,
                                             keyboardOptions = KeyboardOptions(
                                                 keyboardType = KeyboardType.Ascii,
@@ -437,7 +439,8 @@ private fun ExtensionGroupCard(
                                             },
                                             modifier = Modifier
                                                 .size(40.dp)
-                                                .testTag("remove_file_extension_$extension")
+                                                .testTag("remove_file_extension_$extension"),
+                                            shapes = IconButtonDefaults.shapes()
                                         ) {
                                             Icon(
                                                 Icons.Outlined.DeleteOutline,

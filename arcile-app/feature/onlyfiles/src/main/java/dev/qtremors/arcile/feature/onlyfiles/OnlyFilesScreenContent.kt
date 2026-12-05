@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -62,6 +61,8 @@ import dev.qtremors.arcile.core.vault.domain.VaultNodeMetadata
 import dev.qtremors.arcile.core.storage.domain.FileOpenBehavior
 import dev.qtremors.arcile.core.vault.domain.VaultSummary
 import dev.qtremors.arcile.core.vault.domain.VaultTransferAction
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -199,11 +200,13 @@ internal fun OnlyFilesMainContent(
                         ) {
                             Button(
                                 onClick = onShowCreateVault,
-                                modifier = Modifier.bounceClickable(onClick = onShowCreateVault)
+                                modifier = Modifier.bounceClickable(onClick = onShowCreateVault),
+                                shapes = ButtonDefaults.shapes()
                             ) { Text(stringResource(R.string.onlyfiles_create)) }
                             TextButton(
                                 onClick = viewModel::beginAttachVault,
-                                modifier = Modifier.bounceClickable(onClick = viewModel::beginAttachVault)
+                                modifier = Modifier.bounceClickable(onClick = viewModel::beginAttachVault),
+                                shapes = ButtonDefaults.shapes()
                             ) { Text(stringResource(R.string.onlyfiles_add_existing)) }
                         }
                     }
@@ -285,7 +288,7 @@ internal fun OnlyFilesMainContent(
                         ) {
                             LoadingIndicator()
                             state.batchProgress?.let { progress ->
-                                LinearProgressIndicator(
+                                LinearWavyProgressIndicator(
                                     progress = {
                                         progress.completedItems.toFloat() /
                                             progress.totalItems.coerceAtLeast(1).toFloat()

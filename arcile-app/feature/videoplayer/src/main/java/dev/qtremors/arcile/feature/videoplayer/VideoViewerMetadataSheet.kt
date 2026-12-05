@@ -82,6 +82,7 @@ import coil3.request.ImageRequest
 import java.io.File
 import kotlin.math.max
 import kotlin.math.min
+import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 internal fun VideoMetadataSheet(
@@ -135,7 +136,7 @@ internal fun VideoMetadataSheet(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.action_close),

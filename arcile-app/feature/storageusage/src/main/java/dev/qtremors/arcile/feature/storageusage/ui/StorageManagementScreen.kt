@@ -44,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import dev.qtremors.arcile.feature.storageusage.StorageOverviewState
 import dev.qtremors.arcile.core.ui.EmptyState
 import dev.qtremors.arcile.core.ui.EmptyStateVariant
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -76,7 +77,8 @@ internal fun StorageManagementScreen(
                         onClick = onNavigateBack,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .bounceClickable(onClick = onNavigateBack)
+                            .bounceClickable(onClick = onNavigateBack),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }

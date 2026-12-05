@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +44,13 @@ import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.SaveDestinationDirectory
 import dev.qtremors.arcile.core.ui.lists.StorageLocationRow
 import dev.qtremors.arcile.core.ui.R as UiR
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.WavyProgressIndicatorDefaults
+import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
 internal enum class OnlyFilesLocalPickerMode {
     IMPORT_FILES, MOVE_FILES_IN, IMPORT_FOLDER, EXPORT, MOVE_OUT, BACKUP_DESTINATION, BACKUP_SOURCE;
@@ -126,10 +131,11 @@ internal fun OnlyFilesStoragePicker(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.fillMaxSize().systemBarsPadding()) {
-                TopAppBar(
+            val topBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+            Column(Modifier.fillMaxSize().systemBarsPadding().arcileTopAppBarNestedScroll(topBarScrollBehavior)) {
+                LargeTopAppBar(
                     navigationIcon = {
-                        IconButton(onClick = if (atRoots) onDismiss else onUp) {
+                        IconButton(onClick = if (atRoots) onDismiss else onUp, shapes = IconButtonDefaults.shapes()) {
                             Icon(
                                 if (atRoots) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
                                 stringResource(if (atRoots) UiR.string.cancel else UiR.string.back)
@@ -154,11 +160,12 @@ internal fun OnlyFilesStoragePicker(
                             }
                         }
                     },
-                    windowInsets = WindowInsets(0)
+                    windowInsets = WindowInsets(0),
+                    scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior)
                 )
                 // Space is reserved so the list below never moves when loading starts or stops.
-                Box(Modifier.fillMaxWidth().height(4.dp)) {
-                    if (loading && files.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Box(Modifier.fillMaxWidth().height(WavyProgressIndicatorDefaults.LinearContainerHeight)) {
+                    if (loading && files.isNotEmpty()) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when {

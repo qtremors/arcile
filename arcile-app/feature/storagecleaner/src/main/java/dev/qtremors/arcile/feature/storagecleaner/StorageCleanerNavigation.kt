@@ -13,7 +13,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
 import dev.qtremors.arcile.core.storage.domain.CleanerGroupType
@@ -22,6 +21,7 @@ import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.feature.storagecleaner.ui.StorageCleanerGroupScreen
 import dev.qtremors.arcile.feature.storagecleaner.ui.StorageCleanerScreen
 import dev.qtremors.arcile.navigation.AppRoutes
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 sealed interface StorageCleanerDestination {
     data class OpenFile(val path: String) : StorageCleanerDestination
@@ -42,7 +42,7 @@ fun NavGraphBuilder.registerStorageCleanerRoute(
     onFeedback: (ArcileFeedbackEvent) -> Unit = {}
 ) {
     navigation<AppRoutes.StorageCleaner>(startDestination = AppRoutes.StorageCleanerOverview) {
-        composable<AppRoutes.StorageCleanerOverview>(
+        depthComposable<AppRoutes.StorageCleanerOverview>(
             enterTransition = enterTransition,
             exitTransition = exitTransition,
             popEnterTransition = popEnterTransition,
@@ -67,7 +67,7 @@ fun NavGraphBuilder.registerStorageCleanerRoute(
             )
         }
 
-        composable<AppRoutes.StorageCleanerGroup>(
+        depthComposable<AppRoutes.StorageCleanerGroup>(
             enterTransition = enterTransition,
             exitTransition = exitTransition,
             popEnterTransition = popEnterTransition,
@@ -77,7 +77,7 @@ fun NavGraphBuilder.registerStorageCleanerRoute(
             val type = CleanerGroupType.entries.firstOrNull { it.name == route.type }
             if (type == null) {
                 LaunchedEffect(route.type) { navController.popBackStack() }
-                return@composable
+                return@depthComposable
             }
             val viewModel = sharedStorageCleanerViewModel(navController, entry)
             val state by viewModel.state.collectAsStateWithLifecycle()

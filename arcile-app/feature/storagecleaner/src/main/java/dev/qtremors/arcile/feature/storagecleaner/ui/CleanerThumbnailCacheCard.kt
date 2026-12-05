@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun CleanerThumbnailCacheCard(
@@ -99,7 +100,8 @@ internal fun CleanerThumbnailCacheCard(
                     haptics.selectionChanged()
                     onClear()
                 },
-                enabled = !state.isLoading && !state.isClearing
+                enabled = !state.isLoading && !state.isClearing,
+                shapes = ButtonDefaults.shapes()
             ) {
                 Text(stringResource(R.string.settings_clear_thumbnail_cache))
             }

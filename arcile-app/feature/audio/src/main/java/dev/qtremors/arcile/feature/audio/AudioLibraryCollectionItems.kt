@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -122,7 +123,7 @@ internal fun AudioCollectionListItem(
             }
         }
         if (canPaste && !isSelected) {
-            IconButton(onClick = onPaste) {
+            IconButton(onClick = onPaste, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     Icons.Default.ContentPaste,
                     contentDescription = stringResource(R.string.audio_paste_here),
@@ -141,7 +142,7 @@ internal fun AudioCollectionListItem(
         }
         if (collection.isDirectory && !isSelected) {
             Box {
-                IconButton(onClick = { showMenu = true }) {
+                IconButton(onClick = { showMenu = true }, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         Icons.Default.MoreVert,
                         contentDescription = stringResource(R.string.audio_folder_options)
@@ -159,7 +160,7 @@ internal fun AudioCollectionListItem(
         }
         if (collection.kind == AudioCollectionType.Playlist && !isSelected) {
             Box {
-                IconButton(onClick = { showMenu = true }) {
+                IconButton(onClick = { showMenu = true }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Default.MoreVert,
                         contentDescription = stringResource(R.string.audio_playlist_options))
                 }
@@ -243,7 +244,7 @@ internal fun AudioCollectionGridItem(
         }
         if (collection.kind == AudioCollectionType.Playlist && !isSelected) {
             Box(modifier = Modifier.align(Alignment.TopEnd)) {
-                IconButton(onClick = { showPlaylistMenu = true }) {
+                IconButton(onClick = { showPlaylistMenu = true }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Default.MoreVert,
                         contentDescription = stringResource(R.string.audio_playlist_options))
                 }
@@ -258,7 +259,7 @@ internal fun AudioCollectionGridItem(
         }
         if (collection.isDirectory && !isSelected && !canPaste) {
             Box(modifier = Modifier.align(Alignment.TopEnd)) {
-                IconButton(onClick = { showFolderMenu = true }) {
+                IconButton(onClick = { showFolderMenu = true }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Default.MoreVert,
                         contentDescription = stringResource(R.string.audio_folder_options))
                 }

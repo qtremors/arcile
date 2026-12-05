@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.storage.domain.FileOpenAsType
 import dev.qtremors.arcile.core.ui.R
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 fun OpenAsDialog(
@@ -29,7 +30,8 @@ fun OpenAsDialog(
                 FileOpenAsType.entries.forEach { type ->
                     TextButton(
                         onClick = { onSelect(type) },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes()
                     ) {
                         Text(stringResource(type.labelResource()))
                     }
@@ -37,7 +39,7 @@ fun OpenAsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.cancel)) }
         }
     )
 }

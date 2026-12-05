@@ -47,6 +47,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.IconButtonDefaults
 
 private data class VaultPasswordKeyboard(val numeric: Boolean, val setNumeric: (Boolean) -> Unit)
 private val LocalVaultPasswordKeyboard = staticCompositionLocalOf { VaultPasswordKeyboard(false, {}) }
@@ -86,7 +88,7 @@ internal fun PasswordField(
             label = { Text(stringResource(label)) },
             visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = vaultPasswordKeyboardOptions(allowKeyboardSwitch && keyboard.numeric),
-            trailingIcon = { IconButton(onClick = onReveal) {
+            trailingIcon = { IconButton(onClick = onReveal, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     if (reveal) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                     stringResource(if (reveal) R.string.onlyfiles_hide_password else R.string.onlyfiles_show_password)
@@ -94,7 +96,7 @@ internal fun PasswordField(
             } },
             isError = isError,
             singleLine = true,
-            shape = ExpressiveShapes.medium,
+            shape = FieldShape,
             modifier = Modifier.fillMaxWidth()
         )
         if (allowKeyboardSwitch && showKeyboardSwitch) {

@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -77,6 +76,7 @@ import kotlinx.coroutines.launch
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
 import dev.qtremors.arcile.core.ui.image.buildThumbnailImageRequest
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 data class ImageViewerChromeActions(
     val onPageSelected: suspend (Int) -> Unit,
@@ -105,8 +105,8 @@ fun ImageViewerTopChrome(
     val isLandscape = windowSize.width > windowSize.height
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-        exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)),
+        enter = fadeIn(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+        exit = fadeOut(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
         modifier = modifier.fillMaxWidth()
     ) {
         Box(
@@ -184,8 +184,8 @@ fun ImageViewerBottomChrome(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-        exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)),
+        enter = fadeIn(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+        exit = fadeOut(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
         modifier = if (isLandscape) modifier.fillMaxSize() else modifier.fillMaxWidth()
     ) {
         Box(
@@ -409,7 +409,7 @@ private fun ImageViewerStripThumbnail(
 ) {
     val animElevation by animateDpAsState(
         targetValue = if (selected) 6.dp else 0.dp,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium
         ),
@@ -417,10 +417,7 @@ private fun ImageViewerStripThumbnail(
     )
     val animScale by animateFloatAsState(
         targetValue = if (selected) 1f else 0.82f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = ArcileMotion.spatialSpring(),
         label = "thumbnailScale"
     )
     Box(

@@ -1,6 +1,5 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,6 +18,8 @@ import dev.qtremors.arcile.core.vault.domain.VaultNodeMetadata
 import dev.qtremors.arcile.core.vault.domain.VaultRenameItem
 import dev.qtremors.arcile.core.ui.asString
 import dev.qtremors.arcile.core.ui.R as UiR
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 @Composable
 internal fun OnlyFilesBatchRenameDialog(
@@ -40,10 +41,10 @@ internal fun OnlyFilesBatchRenameDialog(
             title = { Text(stringResource(UiR.string.activity_log_operation_batch_rename)) },
             text = {
                 val error = siblingNames?.exceptionOrNull()
-                if (error == null) LinearProgressIndicator()
+                if (error == null) LinearWavyProgressIndicator()
                 else Text(vaultOperationErrorText(error, R.string.onlyfiles_batch_rename_unavailable).asString())
             },
-            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } }
+            confirmButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.cancel)) } }
         )
         return
     }

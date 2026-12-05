@@ -48,6 +48,8 @@ import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import java.text.SimpleDateFormat
 import java.util.Locale
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,7 +82,7 @@ internal fun ArchivePasswordDialog(
                     modifier = Modifier.fillMaxWidth().keyboardInputField(),
                     label = { Text(stringResource(R.string.archive_password)) },
                     supportingText = { Text(stringResource(R.string.archive_password_description)) },
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     visualTransformation = if (passwordVisible) {
                         VisualTransformation.None
                     } else {
@@ -98,7 +100,8 @@ internal fun ArchivePasswordDialog(
                         val togglePasswordVisibility = { passwordVisible = !passwordVisible }
                         IconButton(
                             onClick = togglePasswordVisibility,
-                            modifier = Modifier.bounceClickable(onClick = togglePasswordVisibility)
+                            modifier = Modifier.bounceClickable(onClick = togglePasswordVisibility),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(icon, contentDescription = label)
                         }

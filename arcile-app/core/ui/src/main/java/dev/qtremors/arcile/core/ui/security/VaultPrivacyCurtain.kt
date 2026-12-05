@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
+import androidx.compose.material3.ButtonDefaults
 
 /** Keeps navigation mounted while background/expired private content is inaccessible. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -45,7 +46,7 @@ fun VaultPrivacyCurtain(blocked: Boolean, failed: Boolean, onRetry: () -> Unit, 
                 ) {
                     if (failed) {
                         Text(stringResource(R.string.onlyfiles_lock_failed))
-                        Button(onClick = onRetry) { Text(stringResource(R.string.onlyfiles_retry_lock)) }
+                        Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_retry_lock)) }
                     } else {
                         LoadingIndicator()
                         Text(stringResource(R.string.onlyfiles_locking))

@@ -46,6 +46,7 @@ import dev.qtremors.arcile.core.ui.theme.menuGroupFirst
 import dev.qtremors.arcile.core.ui.theme.menuGroupLast
 import dev.qtremors.arcile.core.ui.theme.menuGroupMiddle
 import dev.qtremors.arcile.core.ui.theme.menuGroupSingle
+import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 internal fun RecentSelectionTopBar(
@@ -71,7 +72,8 @@ internal fun RecentSelectionTopBar(
         navigationIcon = {
             IconButton(
                 onClick = onClearSelection,
-                modifier = Modifier.clip(CircleShape)
+                modifier = Modifier.clip(CircleShape),
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.clear_selection))
             }

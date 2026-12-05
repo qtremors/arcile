@@ -3,7 +3,6 @@ package dev.qtremors.arcile.core.ui.viewer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
@@ -66,6 +65,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 
@@ -108,10 +109,7 @@ fun ZoomableImageViewer(
     // Visual rotation degree transition
     val animatedRotation by animateFloatAsState(
         targetValue = rotation,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = ArcileMotion.spatialSpring(),
         label = "rotation"
     )
 
@@ -290,9 +288,9 @@ fun ZoomableImageViewer(
                         if (timeDiff < doubleTapTimeout && distDiff < touchSlop * 2) {
                             coroutineScope.launch {
                                 if (abs(scale.value - 1f) > 0.05f) {
-                                    launch { scale.animateTo(1f, spring(stiffness = Spring.StiffnessMedium)) }
-                                    launch { offsetX.animateTo(0f, spring(stiffness = Spring.StiffnessMedium)) }
-                                    launch { offsetY.animateTo(0f, spring(stiffness = Spring.StiffnessMedium)) }
+                                    launch { scale.animateTo(1f, ArcileMotion.spring(stiffness = Spring.StiffnessMedium)) }
+                                    launch { offsetX.animateTo(0f, ArcileMotion.spring(stiffness = Spring.StiffnessMedium)) }
+                                    launch { offsetY.animateTo(0f, ArcileMotion.spring(stiffness = Spring.StiffnessMedium)) }
                                     latestOnScaleChanged(1f)
                                 } else {
                                     val targetScale = 2.5f
@@ -306,17 +304,17 @@ fun ZoomableImageViewer(
                                     val contentSize = fittedContentSize()
                                     val maxX = viewerPanLimit(targetScale, contentSize.width, size.width.toFloat())
                                     val maxY = viewerPanLimit(targetScale, contentSize.height, size.height.toFloat())
-                                    launch { scale.animateTo(targetScale, spring(stiffness = Spring.StiffnessMedium)) }
+                                    launch { scale.animateTo(targetScale, ArcileMotion.spring(stiffness = Spring.StiffnessMedium)) }
                                     launch {
                                         offsetX.animateTo(
                                             targetOffset.x.coerceIn(-maxX, maxX),
-                                            spring(stiffness = Spring.StiffnessMedium)
+                                            ArcileMotion.spring(stiffness = Spring.StiffnessMedium)
                                         )
                                     }
                                     launch {
                                         offsetY.animateTo(
                                             targetOffset.y.coerceIn(-maxY, maxY),
-                                            spring(stiffness = Spring.StiffnessMedium)
+                                            ArcileMotion.spring(stiffness = Spring.StiffnessMedium)
                                         )
                                     }
                                     latestOnScaleChanged(targetScale)
@@ -340,7 +338,7 @@ fun ZoomableImageViewer(
                         coroutineScope.launch {
                             val targetScale = viewerReleaseScale(gestureScale)
                             if (scale.value != targetScale) {
-                                launch { scale.animateTo(targetScale, spring(stiffness = Spring.StiffnessMedium)) }
+                                launch { scale.animateTo(targetScale, ArcileMotion.spring(stiffness = Spring.StiffnessMedium)) }
                                 latestOnScaleChanged(targetScale)
                             }
                             
@@ -351,10 +349,10 @@ fun ZoomableImageViewer(
                             val targetY = offsetY.value.coerceIn(-maxY, maxY)
                             
                             if (offsetX.value != targetX) {
-                                launch { offsetX.animateTo(targetX, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
+                                launch { offsetX.animateTo(targetX, ArcileMotion.spatialSpring()) }
                             }
                             if (offsetY.value != targetY) {
-                                launch { offsetY.animateTo(targetY, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
+                                launch { offsetY.animateTo(targetY, ArcileMotion.spatialSpring()) }
                             }
                         }
                     } else if (dragStarted && dragDirection == ArcileGestureAxis.Vertical) {
@@ -376,21 +374,21 @@ fun ZoomableImageViewer(
                             )
                         ) {
                             ArcileSwipeDirection.Down -> coroutineScope.launch {
-                                offsetY.animateTo(screenHeightPx, spring(stiffness = Spring.StiffnessMedium))
+                                offsetY.animateTo(screenHeightPx, ArcileMotion.spring(stiffness = Spring.StiffnessMedium))
                                 latestOnDismiss()
                             }
                             ArcileSwipeDirection.Up -> {
                                 coroutineScope.launch {
-                                    launch { offsetY.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
-                                    launch { offsetX.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
+                                    launch { offsetY.animateTo(0f, ArcileMotion.spatialSpring()) }
+                                    launch { offsetX.animateTo(0f, ArcileMotion.spatialSpring()) }
                                 }
                                 latestOnSwipeUp()
                             }
                             ArcileSwipeDirection.Left,
                             ArcileSwipeDirection.Right,
                             null -> coroutineScope.launch {
-                                launch { offsetY.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
-                                launch { offsetX.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
+                                launch { offsetY.animateTo(0f, ArcileMotion.spatialSpring()) }
+                                launch { offsetX.animateTo(0f, ArcileMotion.spatialSpring()) }
                             }
                         }
                     }
@@ -456,7 +454,7 @@ fun ZoomableImageViewer(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Button(onClick = onOpenWith) {
+                Button(onClick = onOpenWith, shapes = ButtonDefaults.shapes()) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.viewer_open_with))

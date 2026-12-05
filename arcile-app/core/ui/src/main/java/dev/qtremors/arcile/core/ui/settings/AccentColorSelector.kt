@@ -9,7 +9,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -57,6 +56,9 @@ import dev.qtremors.arcile.core.ui.theme.buildMonochromeScheme
 import dev.qtremors.arcile.core.ui.theme.buildScheme
 import dev.qtremors.arcile.core.ui.theme.sheet
 import dev.qtremors.arcile.core.ui.theme.titleMediumBold
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 
 // ============================================================================
 // ACCENT COLOR DATA HELPERS
@@ -187,7 +189,8 @@ fun AccentColorSelector(
             // Open Full Sheet Icon Button
             IconButton(
                 onClick = { showPicker = true },
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(36.dp),
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     imageVector = Icons.Default.Palette,
@@ -215,14 +218,14 @@ fun AccentColorSelector(
                 // Expressive morphing corner radius
                 val animatedCornerRadius by animateDpAsState(
                     targetValue = if (isSelected) 14.dp else 26.dp,
-                    animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+                    animationSpec = ArcileMotion.spring(dampingRatio = 0.7f, stiffness = 400f),
                     label = "inlineCornerRadius"
                 )
 
                 // Expressive scale on selection
                 val animatedScale by animateFloatAsState(
                     targetValue = if (isSelected) 1.08f else 1f,
-                    animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+                    animationSpec = ArcileMotion.spring(dampingRatio = 0.7f, stiffness = 400f),
                     label = "inlineScale"
                 )
 
@@ -238,7 +241,7 @@ fun AccentColorSelector(
                     } else {
                         displayColor.copy(alpha = 0.15f)
                     },
-                    animationSpec = spring(stiffness = 300f),
+                    animationSpec = ArcileMotion.spring(stiffness = 300f),
                     label = "inlineBorder"
                 )
 
@@ -356,7 +359,7 @@ fun AccentColorPickerSheet(
                     text = stringResource(R.string.select_accent_color),
                     style = MaterialTheme.typography.titleLarge
                 )
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.done), style = MaterialTheme.typography.labelLarge)
                 }
             }
@@ -466,15 +469,15 @@ fun LiveAccentPreviewCard(
 ) {
     val scheme = resolvePreviewColorScheme(accent = accent, currentAccent = currentAccent)
 
-    val primary by animateColorAsState(scheme.primary, spring(stiffness = 300f), label = "prevPrimary")
-    val onPrimary by animateColorAsState(scheme.onPrimary, spring(stiffness = 300f), label = "prevOnPrimary")
-    val primaryContainer by animateColorAsState(scheme.primaryContainer, spring(stiffness = 300f), label = "prevPrimaryContainer")
-    val onPrimaryContainer by animateColorAsState(scheme.onPrimaryContainer, spring(stiffness = 300f), label = "prevOnPrimaryContainer")
-    val secondaryContainer by animateColorAsState(scheme.secondaryContainer, spring(stiffness = 300f), label = "prevSecondaryContainer")
-    val surfaceContainer by animateColorAsState(scheme.surfaceContainer, spring(stiffness = 300f), label = "prevSurfaceContainer")
-    val surfaceContainerHigh by animateColorAsState(scheme.surfaceContainerHigh, spring(stiffness = 300f), label = "prevSurfaceContainerHigh")
-    val onSurface by animateColorAsState(scheme.onSurface, spring(stiffness = 300f), label = "prevOnSurface")
-    val onSurfaceVariant by animateColorAsState(scheme.onSurfaceVariant, spring(stiffness = 300f), label = "prevOnSurfaceVariant")
+    val primary by animateColorAsState(scheme.primary, ArcileMotion.spring(stiffness = 300f), label = "prevPrimary")
+    val onPrimary by animateColorAsState(scheme.onPrimary, ArcileMotion.spring(stiffness = 300f), label = "prevOnPrimary")
+    val primaryContainer by animateColorAsState(scheme.primaryContainer, ArcileMotion.spring(stiffness = 300f), label = "prevPrimaryContainer")
+    val onPrimaryContainer by animateColorAsState(scheme.onPrimaryContainer, ArcileMotion.spring(stiffness = 300f), label = "prevOnPrimaryContainer")
+    val secondaryContainer by animateColorAsState(scheme.secondaryContainer, ArcileMotion.spring(stiffness = 300f), label = "prevSecondaryContainer")
+    val surfaceContainer by animateColorAsState(scheme.surfaceContainer, ArcileMotion.spring(stiffness = 300f), label = "prevSurfaceContainer")
+    val surfaceContainerHigh by animateColorAsState(scheme.surfaceContainerHigh, ArcileMotion.spring(stiffness = 300f), label = "prevSurfaceContainerHigh")
+    val onSurface by animateColorAsState(scheme.onSurface, ArcileMotion.spring(stiffness = 300f), label = "prevOnSurface")
+    val onSurfaceVariant by animateColorAsState(scheme.onSurfaceVariant, ArcileMotion.spring(stiffness = 300f), label = "prevOnSurfaceVariant")
 
     Card(
         shape = ExpressiveShapes.medium,
@@ -661,14 +664,14 @@ fun ExpressiveColorSwatch(
     // Expressive morphing corner radius animation (Circle -> Rounded Squircle)
     val cornerRadius by animateDpAsState(
         targetValue = if (isSelected) 14.dp else 24.dp,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+        animationSpec = ArcileMotion.spring(dampingRatio = 0.7f, stiffness = 400f),
         label = "swatchCornerRadius"
     )
 
     // Animated scale on selection
     val scale by animateFloatAsState(
         targetValue = if (isSelected) 1.08f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+        animationSpec = ArcileMotion.spring(dampingRatio = 0.7f, stiffness = 400f),
         label = "swatchScale"
     )
 
@@ -683,7 +686,7 @@ fun ExpressiveColorSwatch(
         } else {
             displayColor.copy(alpha = 0.2f)
         },
-        animationSpec = spring(stiffness = 300f),
+        animationSpec = ArcileMotion.spring(stiffness = 300f),
         label = "swatchBorder"
     )
 
@@ -709,7 +712,7 @@ fun ExpressiveColorSwatch(
     ) {
         androidx.compose.animation.AnimatedVisibility(
             visible = isSelected,
-            enter = scaleIn(spring(dampingRatio = 0.6f, stiffness = 500f)) + fadeIn(),
+            enter = scaleIn(ArcileMotion.spring(dampingRatio = 0.6f, stiffness = 500f)) + fadeIn(),
             exit = scaleOut() + fadeOut()
         ) {
             val iconTint = if (displayColor.luminance() > 0.5f) Color.Black else Color.White
@@ -745,7 +748,7 @@ fun SpecialAccentItem(
 ) {
     val animatedBg by animateColorAsState(
         targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        animationSpec = spring(stiffness = 300f),
+        animationSpec = ArcileMotion.spring(stiffness = 300f),
         label = "specialBg"
     )
 

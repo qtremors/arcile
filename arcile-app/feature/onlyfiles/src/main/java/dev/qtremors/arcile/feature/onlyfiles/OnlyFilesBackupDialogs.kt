@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -19,6 +18,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 @Composable
 internal fun OnlyFilesBackupDialogs(state: OnlyFilesUiState, viewModel: OnlyFilesViewModel) {
@@ -33,9 +35,9 @@ internal fun OnlyFilesBackupDialogs(state: OnlyFilesUiState, viewModel: OnlyFile
                     R.string.onlyfiles_creating_backup
                 } else R.string.onlyfiles_restoring_backup))
             },
-            text = { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) },
+            text = { LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth()) },
             confirmButton = {
-                TextButton(onClick = viewModel::cancelBackup) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                TextButton(onClick = viewModel::cancelBackup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) }
             }
         )
     }
@@ -69,7 +71,7 @@ private fun VaultBackupCredentialsDialog(
                     onValueChange = { label = it },
                     label = { Text(stringResource(R.string.onlyfiles_name)) },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth()
                 )
                 PasswordField(password, { password = it }, reveal, { reveal = !reveal })

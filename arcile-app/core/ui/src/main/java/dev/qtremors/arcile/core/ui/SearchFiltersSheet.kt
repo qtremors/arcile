@@ -60,6 +60,8 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Check
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.IconButtonDefaults
 
 
 
@@ -240,7 +242,7 @@ fun SearchFiltersSheet(
                     label = { Text(stringResource(R.string.filter_min_size)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f).keyboardInputField()
                 )
                 OutlinedTextField(
@@ -249,7 +251,7 @@ fun SearchFiltersSheet(
                     label = { Text(stringResource(R.string.filter_max_size)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f).keyboardInputField()
                 )
             }
@@ -313,7 +315,8 @@ fun SearchFiltersSheet(
                             minDateMillis = null
                             maxDateMillis = null
                         },
-                        modifier = Modifier.clip(CircleShape)
+                        modifier = Modifier.clip(CircleShape),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -345,7 +348,7 @@ fun SearchFiltersSheet(
                         )
                     },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth().keyboardInputField()
                 )
                 ListItem(
@@ -384,7 +387,7 @@ fun SearchFiltersSheet(
                             )
                         },
                         singleLine = true,
-                        shape = ExpressiveShapes.medium,
+                        shape = FieldShape,
                         modifier = Modifier.fillMaxWidth().keyboardInputField()
                     )
                     OutlinedTextField(
@@ -399,7 +402,7 @@ fun SearchFiltersSheet(
                             )
                         },
                         singleLine = true,
-                        shape = ExpressiveShapes.medium,
+                        shape = FieldShape,
                         modifier = Modifier.fillMaxWidth().keyboardInputField()
                     )
                 }
@@ -415,7 +418,7 @@ fun SearchFiltersSheet(
                         )
                     },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth().keyboardInputField()
                 )
 
@@ -432,7 +435,7 @@ fun SearchFiltersSheet(
                             )
                         },
                         singleLine = true,
-                        shape = ExpressiveShapes.medium,
+                        shape = FieldShape,
                         modifier = Modifier.fillMaxWidth().keyboardInputField()
                     )
                 }

@@ -39,7 +39,6 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -91,6 +90,9 @@ import dev.qtremors.arcile.core.vault.domain.VaultLocationKind
 import dev.qtremors.arcile.core.vault.domain.VaultNodeMetadata
 import dev.qtremors.arcile.core.vault.domain.VaultSummary
 import java.text.DateFormat
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -211,11 +213,13 @@ internal fun VaultBrowser(
                         ) {
                             FilledTonalButton(
                                 onClick = onImportFiles,
-                                modifier = Modifier.bounceClickable { onImportFiles() }
+                                modifier = Modifier.bounceClickable { onImportFiles() },
+                                shapes = ButtonDefaults.shapes()
                             ) { Text(stringResource(R.string.onlyfiles_import_files)) }
                             TextButton(
                                 onClick = onImportFolder,
-                                modifier = Modifier.bounceClickable { onImportFolder() }
+                                modifier = Modifier.bounceClickable { onImportFolder() },
+                                shapes = ButtonDefaults.shapes()
                             ) { Text(stringResource(R.string.onlyfiles_import_folder)) }
                         }
                     }
@@ -294,7 +298,7 @@ internal fun VaultBrowser(
         )
         }
         val hasMore = if (state.hasSearch) state.searchNextPageToken != null else state.nextPageToken != null
-        if (hasMore) TextButton(onClick = onLoadMore, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        if (hasMore) TextButton(onClick = onLoadMore, modifier = Modifier.align(Alignment.CenterHorizontally), shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.onlyfiles_load_more))
         }
         if (state.isLoadingRows) {
@@ -460,7 +464,7 @@ private fun VaultCard(
     // The same springy press as Arcile's other cards; long-press support rules out bounceClickable.
     val pressScale by animateFloatAsState(
         targetValue = if (pressed && !reducedMotion) 0.97f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = ArcileMotion.pressSpring(),
         label = "vaultCardPress"
     )
     Box {
@@ -535,14 +539,14 @@ private fun VaultCard(
                     val progress = active.progress
                     val total = progress?.totalBytes
                     if (total != null && total > 0L) {
-                        LinearProgressIndicator({ progress.bytesProcessed.toFloat() / total }, Modifier.fillMaxWidth().clip(CircleShape))
-                    } else LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape))
+                        LinearWavyProgressIndicator({ progress.bytesProcessed.toFloat() / total }, Modifier.fillMaxWidth())
+                    } else LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             stringResource(R.string.onlyfiles_importing, progress?.completedItems ?: 0, progress?.totalItems ?: 0),
                             Modifier.weight(1f), style = MaterialTheme.typography.bodySmall
                         )
-                        TextButton(onClick = { onCancelImport(vault.id) }, enabled = !active.isCancelling) {
+                        TextButton(onClick = { onCancelImport(vault.id) }, enabled = !active.isCancelling, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(R.string.onlyfiles_cancel_import))
                         }
                     }

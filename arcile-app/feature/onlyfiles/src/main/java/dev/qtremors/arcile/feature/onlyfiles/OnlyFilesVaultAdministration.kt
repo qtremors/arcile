@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Tab
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import kotlinx.coroutines.launch
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
 /**
  * The open vault's overflow menu. The list holds actions for the current folder and anything
@@ -208,7 +209,7 @@ internal fun DeleteVaultDialog(name: String, onDismiss: () -> Unit, onDelete: (S
                 value = confirmation,
                 onValueChange = { confirmation = it },
                 label = { Text(name) },
-                shape = ExpressiveShapes.medium,
+                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth()
             )
         } },

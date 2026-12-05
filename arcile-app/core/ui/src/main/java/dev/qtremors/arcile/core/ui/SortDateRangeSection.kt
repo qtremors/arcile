@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 internal fun SortDateRangeSection(
@@ -114,7 +115,8 @@ internal fun SortDateRangeSection(
                         maxDateState = null
                         onDateRangeChange(null, null)
                     },
-                    modifier = Modifier.clip(CircleShape)
+                    modifier = Modifier.clip(CircleShape),
+                    shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,

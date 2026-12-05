@@ -1,7 +1,5 @@
 package dev.qtremors.arcile.presentation.ui
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -10,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.NavBackStackEntry
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 import dev.qtremors.arcile.navigation.AppRoutes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -76,10 +75,7 @@ internal class MainShellCoordinator(
     private suspend fun animateTo(page: Int) {
         pagerState.animateScrollToPage(
             page = page,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioLowBouncy,
-                stiffness = Spring.StiffnessLow
-            )
+            animationSpec = ArcileMotion.spatialSpring()
         )
     }
 }

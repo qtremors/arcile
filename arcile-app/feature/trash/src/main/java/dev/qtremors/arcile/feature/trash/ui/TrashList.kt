@@ -62,6 +62,7 @@ import dev.qtremors.arcile.core.ui.image.buildThumbnailImageRequest
 import dev.qtremors.arcile.core.ui.rememberDateFormatter
 import java.util.Calendar
 import java.util.Date
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -202,7 +203,7 @@ private fun TrashRow(
                     }
                 },
                 trailingContent = {
-                    IconButton(onClick = { onRequestRestore(trashItem.id) }) {
+                    IconButton(onClick = { onRequestRestore(trashItem.id) }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             imageVector = Icons.Default.Restore,
                             contentDescription = stringResource(

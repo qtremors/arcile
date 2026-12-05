@@ -30,6 +30,7 @@ import dev.qtremors.arcile.core.storage.domain.DeleteDestination
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.presentation.formatFileSize
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 fun DeleteConfirmationDialog(
@@ -160,7 +161,6 @@ fun DeleteConfirmationDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         val togglePermanentDeleteClick = {
-                            haptics.selectionChanged()
                             onTogglePermanentDelete()
                         }
                         Surface(
@@ -297,7 +297,8 @@ fun DeleteConfirmationDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
+                modifier = Modifier.bounceClickable(onClick = onDismiss),
+                shapes = ButtonDefaults.shapes()
             ) {
                 Text(stringResource(R.string.cancel))
             }

@@ -51,6 +51,7 @@ import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.shimmer
+import androidx.compose.ui.graphics.compositeOver
 
 @Composable
 internal fun CategoryGrid(
@@ -96,18 +97,12 @@ internal fun CategoryGrid(
             val targetY = rowHeight * row
             val xOffset by animateDpAsState(
                 targetValue = targetX,
-                animationSpec = ArcileMotion.rememberSpring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessLow
-                ),
+                animationSpec = ArcileMotion.rememberSpatialSpring(),
                 label = "${cat.id}_xOffset"
             )
             val yOffset by animateDpAsState(
                 targetValue = targetY,
-                animationSpec = ArcileMotion.rememberSpring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessLow
-                ),
+                animationSpec = ArcileMotion.rememberSpatialSpring(),
                 label = "${cat.id}_yOffset"
             )
 
@@ -148,10 +143,7 @@ internal fun CategoryItem(
     
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.90f else 1f,
-        animationSpec = ArcileMotion.rememberSpring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = ArcileMotion.rememberPressSpring(),
         label = "categoryScale"
     )
 
@@ -171,9 +163,11 @@ internal fun CategoryItem(
             )
             .padding(8.dp)
     ) {
+        // Each category's circle takes its own color, so the grid no longer shares one gray with
+        // the toolbar buttons, Quick Access and menus.
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = color.copy(alpha = CATEGORY_CIRCLE_ALPHA).compositeOver(MaterialTheme.colorScheme.surface),
             modifier = Modifier.size(64.dp)
         ) {
             Icon(
@@ -219,3 +213,5 @@ internal fun CategoryItem(
         }
     }
 }
+
+private const val CATEGORY_CIRCLE_ALPHA = 0.16f

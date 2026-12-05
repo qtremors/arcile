@@ -73,6 +73,8 @@ import dev.qtremors.arcile.core.vault.domain.VaultHealthMode
 import dev.qtremors.arcile.core.vault.domain.VaultLocationKind
 import dev.qtremors.arcile.core.vault.domain.VaultSummary
 import dev.qtremors.arcile.core.ui.R as CoreR
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 
 /**
  * Full-screen OnlyFiles settings. Stands in for the vault browser while open, so it also draws
@@ -138,7 +140,7 @@ private fun OnlyFilesSettingsScaffold(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(CoreR.string.back))
                     }
                 }
@@ -199,7 +201,8 @@ private fun LazyListScope.appSettingsItems(state: OnlyFilesUiState, viewModel: O
                 trailing = {
                     FilledTonalButton(
                         onClick = viewModel::revokeAllVaultExternalAccess,
-                        enabled = state.activeExternalGrants > 0
+                        enabled = state.activeExternalGrants > 0,
+                        shapes = ButtonDefaults.shapes()
                     ) { Text(stringResource(CoreR.string.onlyfiles_revoke_all)) }
                 },
                 onClick = viewModel::revokeAllVaultExternalAccess
@@ -223,7 +226,7 @@ private fun LazyListScope.appSettingsItems(state: OnlyFilesUiState, viewModel: O
                 Icons.Default.Image,
                 enabled = !state.isSettingsBusy,
                 trailing = {
-                    FilledTonalButton(onClick = viewModel::clearVaultThumbnails, enabled = !state.isSettingsBusy) {
+                    FilledTonalButton(onClick = viewModel::clearVaultThumbnails, enabled = !state.isSettingsBusy, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(CoreR.string.settings_clear_thumbnail_cache))
                     }
                 },
@@ -363,11 +366,11 @@ private fun VaultSettingsDialogs(
             title = { Text(stringResource(R.string.onlyfiles_reset_vault_folder_views)) },
             text = { Text(stringResource(R.string.onlyfiles_reset_vault_folder_views_message)) },
             confirmButton = {
-                Button(onClick = { close(); viewModel.resetVaultFolderViews() }) {
+                Button(onClick = { close(); viewModel.resetVaultFolderViews() }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.onlyfiles_reset_vault_folder_views))
                 }
             },
-            dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.onlyfiles_cancel)) } }
+            dismissButton = { TextButton(onClick = close, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) } }
         )
         VaultSettingDialog.REMOVE_REGISTRATION -> ConfirmationDialog(
             stringResource(R.string.onlyfiles_remove_registration),

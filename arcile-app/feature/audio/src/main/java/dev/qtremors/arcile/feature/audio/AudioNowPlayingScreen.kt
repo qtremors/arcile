@@ -8,7 +8,6 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +28,7 @@ import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.viewer.ViewerActionHost
 import dev.qtremors.arcile.core.ui.viewer.ViewerSourceScope
 import dev.qtremors.arcile.core.ui.viewer.rememberViewerActionController
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -89,7 +89,7 @@ internal fun AudioNowPlayingScreen(
     val containerModifier = with(sharedTransitionScope) {
         Modifier.fillMaxSize().sharedBounds(
             rememberSharedContentState(AUDIO_PLAYER_CONTAINER_TRANSITION_KEY), animatedVisibilityScope,
-            boundsTransform = { _, _ -> spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) }
+            boundsTransform = { _, _ -> ArcileMotion.spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) }
         )
     }
     dev.qtremors.arcile.core.ui.audio.AudioNowPlayingScreen(
@@ -117,7 +117,7 @@ internal fun AudioNowPlayingScreen(
         artworkModifier = { modifier -> with(sharedTransitionScope) {
             modifier.sharedBounds(
                 rememberSharedContentState(AUDIO_PLAYER_ARTWORK_TRANSITION_KEY), animatedVisibilityScope,
-                boundsTransform = { _, _ -> spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) }
+                boundsTransform = { _, _ -> ArcileMotion.spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) }
             )
         } },
         coverLyrics = { modifier, showArtwork, expand ->

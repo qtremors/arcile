@@ -18,6 +18,12 @@
         visible, so no <queries> block is needed alongside it.
     -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+    <!--
+        Arcile is fully offline. Media3 ExoPlayer declares network state access to pick streaming
+        bitrates; local playback never needs it, and Media3 treats the missing permission as an
+        unknown network type.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <application
         android:name=".ArcileApp"

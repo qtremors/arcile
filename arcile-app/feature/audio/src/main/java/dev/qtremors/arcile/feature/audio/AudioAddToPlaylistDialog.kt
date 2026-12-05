@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun AudioAddToPlaylistDialog(
@@ -68,11 +69,11 @@ internal fun AudioAddToPlaylistDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onCreate(newName.trim()) }, enabled = newName.isNotBlank()) {
+            TextButton(onClick = { onCreate(newName.trim()) }, enabled = newName.isNotBlank(), shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.audio_create_and_add))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) {
+        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
         } }
     )

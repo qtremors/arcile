@@ -6,7 +6,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -73,6 +72,7 @@ import dev.qtremors.arcile.core.ui.lists.ActiveFiltersRow
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.storage.domain.SearchFilters
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 /**
  * A category-specific action shown in the shared floating overflow menu.
@@ -531,17 +531,17 @@ fun CategoryBottomChrome(
 ) {
     val bottomOffset by animateDpAsState(
         targetValue = if (visible || selectionMode) 0.dp else 160.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow),
         label = "categoryBottomOffset"
     )
     val bottomAlpha by animateFloatAsState(
         targetValue = if (visible || selectionMode) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow),
         label = "categoryBottomAlpha"
     )
     val rotationX by animateFloatAsState(
         targetValue = if (selectionMode) 180f else 0f,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessLow
         ),

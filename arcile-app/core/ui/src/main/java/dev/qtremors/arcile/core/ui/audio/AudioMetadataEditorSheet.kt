@@ -50,6 +50,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import kotlinx.coroutines.launch
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,7 +149,7 @@ fun AudioMetadataEditorSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (lyricsOnly) {
-                    IconButton(onClick = { if (!saving) onDismiss() }, enabled = !saving) {
+                    IconButton(onClick = { if (!saving) onDismiss() }, enabled = !saving, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack,
                             stringResource(R.string.audio_back_to_player))
                     }

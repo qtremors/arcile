@@ -6,10 +6,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -79,6 +77,7 @@ import kotlin.math.max
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun AudioNowPlayingScreen(
@@ -387,7 +386,7 @@ fun AudioNowPlayingScreen(
                                                         val directionSign = if (resolution == AudioNowPlayingGesture.Next) -1f else 1f
                                                         artworkOffset.animateTo(
                                                             directionSign * horizontalThreshold * 2f,
-                                                            spring(stiffness = Spring.StiffnessMedium)
+                                                            ArcileMotion.spring(stiffness = Spring.StiffnessMedium)
                                                         )
                                                         if (resolution == AudioNowPlayingGesture.Next) onNext() else onPrevious()
                                                         artworkOffset.snapTo(
@@ -424,7 +423,7 @@ fun AudioNowPlayingScreen(
                     AnimatedContent(
                         targetState = track,
                         transitionSpec = {
-                            fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                            fadeIn(ArcileMotion.tween(220)) togetherWith fadeOut(ArcileMotion.tween(140))
                         },
                         label = "now playing track",
                         modifier = Modifier.weight(1f)

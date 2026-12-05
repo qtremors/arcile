@@ -50,6 +50,7 @@ import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
+import dev.qtremors.arcile.core.ui.SliderStepHaptics
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -240,12 +241,16 @@ private fun AudioSizeSection(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
+            val sliderValue = if (mode == FileViewMode.LIST) presentation.listZoom else presentation.gridMinCellSize
+            val sliderRange = if (mode == FileViewMode.LIST) {
+                FileListingPreferences.MIN_LIST_ZOOM..FileListingPreferences.MAX_LIST_ZOOM
+            } else {
+                FileListingPreferences.MIN_GRID_MIN_CELL_SIZE..FileListingPreferences.MAX_GRID_MIN_CELL_SIZE
+            }
+            val sliderSteps = if (mode == FileViewMode.LIST) 7 else 1
+            SliderStepHaptics(value = sliderValue, valueRange = sliderRange, steps = sliderSteps)
             Slider(
-                value = if (mode == FileViewMode.LIST) {
-                    presentation.listZoom
-                } else {
-                    presentation.gridMinCellSize
-                },
+                value = sliderValue,
                 onValueChange = {
                     onChange(
                         if (mode == FileViewMode.LIST) {
@@ -255,13 +260,8 @@ private fun AudioSizeSection(
                         }
                     )
                 },
-                valueRange = if (mode == FileViewMode.LIST) {
-                    FileListingPreferences.MIN_LIST_ZOOM..FileListingPreferences.MAX_LIST_ZOOM
-                } else {
-                    FileListingPreferences.MIN_GRID_MIN_CELL_SIZE..
-                        FileListingPreferences.MAX_GRID_MIN_CELL_SIZE
-                },
-                steps = if (mode == FileViewMode.LIST) 7 else 1
+                valueRange = sliderRange,
+                steps = sliderSteps
             )
         }
     }

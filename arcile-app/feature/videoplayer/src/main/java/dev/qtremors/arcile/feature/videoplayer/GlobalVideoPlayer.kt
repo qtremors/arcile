@@ -66,6 +66,8 @@ import dev.qtremors.arcile.core.ui.security.SecureWindowEffect
 import dev.qtremors.arcile.core.ui.video.VideoPlaybackSession
 import kotlin.math.max
 import kotlin.math.min
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -220,7 +222,8 @@ internal fun GlobalVideoPlayer(
                 TextButton(onClick = {
                     player.seekTo(player.currentMediaItemIndex.coerceAtLeast(0), 0L)
                     player.play()
-                }) {
+                },
+                    shapes = ButtonDefaults.shapes()) {
                     Icon(Icons.Default.Replay, replayLabel, tint = Color.White)
                     Text(replayLabel, color = Color.White, modifier = Modifier.padding(start = 8.dp))
                 }
@@ -240,7 +243,8 @@ internal fun GlobalVideoPlayer(
                         playbackError = null
                         player.prepare()
                         player.play()
-                    }) { Text(retryLabel, color = Color.White) }
+                    },
+                        shapes = ButtonDefaults.shapes()) { Text(retryLabel, color = Color.White) }
                 }
             }
         }
@@ -306,7 +310,7 @@ internal fun GlobalVideoViewer(
             Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.62f)).statusBarsPadding(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = exitViewer) {
+            IconButton(onClick = exitViewer, shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White)
             }
             Text(
@@ -314,14 +318,14 @@ internal fun GlobalVideoViewer(
                 modifier = Modifier.weight(1f)
             )
             activeItem.onShare?.let { action ->
-                IconButton(onClick = action) { Icon(Icons.Default.Share, stringResource(R.string.share), tint = Color.White) }
+                IconButton(onClick = action, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Default.Share, stringResource(R.string.share), tint = Color.White) }
             }
             activeItem.onOpenWith?.let { action ->
-                IconButton(onClick = action) {
+                IconButton(onClick = action, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.action_open_with), tint = Color.White)
                 }
             }
-            IconButton(onClick = { resizeModeIndex = (resizeModeIndex + 1) % resizeModes.size }) {
+            IconButton(onClick = { resizeModeIndex = (resizeModeIndex + 1) % resizeModes.size }, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     Icons.Default.AspectRatio,
                     when (resizeModeIndex) {

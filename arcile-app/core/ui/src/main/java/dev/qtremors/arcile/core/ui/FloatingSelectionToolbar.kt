@@ -83,13 +83,13 @@ fun FloatingSelectionToolbar(
         visible = isVisible,
         enter = slideInVertically(
             initialOffsetY = { it * 2 },
-            animationSpec = ArcileMotion.rememberSpring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)
+            animationSpec = ArcileMotion.rememberSpatialSpring()
         ) + fadeIn(
             animationSpec = ArcileMotion.rememberTween(durationMillis = ArcileMotion.Medium2)
         ),
         exit = slideOutVertically(
             targetOffsetY = { it * 2 },
-            animationSpec = ArcileMotion.rememberSpring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)
+            animationSpec = ArcileMotion.rememberSpatialSpring()
         ) + fadeOut(
             animationSpec = ArcileMotion.rememberTween(durationMillis = ArcileMotion.Short3)
         ),

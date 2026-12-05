@@ -55,6 +55,8 @@ import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.rememberDateFormatter
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 
 private val ConflictDialogContentPadding = 24.dp
 private val ConflictDialogMaxWidth = ConflictWideLayoutMinWidth + ConflictDialogContentPadding * 2
@@ -164,7 +166,8 @@ fun <D : Any> FileConflictReviewDialog(
                         }
                         IconButton(
                             onClick = onDismissClick,
-                            modifier = Modifier.clip(CircleShape)
+                            modifier = Modifier.clip(CircleShape),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
@@ -261,7 +264,8 @@ fun <D : Any> FileConflictReviewDialog(
                     availableActions.filter { it.secondary }.forEach { action ->
                         TextButton(
                             onClick = { handleAction(action.decision) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Text(stringResource(action.label), color = MaterialTheme.colorScheme.error)
                         }
@@ -275,7 +279,8 @@ fun <D : Any> FileConflictReviewDialog(
                         onClick = onCancelPasteClick,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .bounceClickable(onClick = onCancelPasteClick)
+                            .bounceClickable(onClick = onCancelPasteClick),
+                        shapes = ButtonDefaults.shapes()
                     ) {
                         Text(stringResource(cancelLabel), color = MaterialTheme.colorScheme.error)
                     }

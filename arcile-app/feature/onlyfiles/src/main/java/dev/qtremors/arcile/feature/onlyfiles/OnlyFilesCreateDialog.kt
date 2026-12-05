@@ -27,6 +27,7 @@ import dev.qtremors.arcile.core.vault.domain.VaultLocationKind
 import dev.qtremors.arcile.core.ui.ExpressiveSelectorCard
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
 @Composable
 internal fun CreateVaultDialog(
@@ -56,7 +57,7 @@ internal fun CreateVaultDialog(
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.onlyfiles_name)) },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth()
                 )
                 PasswordField(password, { password = it }, reveal, { reveal = !reveal })

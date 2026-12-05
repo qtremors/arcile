@@ -22,6 +22,7 @@ import dev.qtremors.arcile.core.ui.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.material3.ButtonDefaults
 
 internal data class ArcileUpdatePromptRecord(
     val lastPromptCandidateId: String? = null,
@@ -157,13 +158,14 @@ internal fun ArcileUpdatePromptCoordinator(
                             )
                         }
                     }
-                }
+                },
+                shapes = ButtonDefaults.shapes()
             ) {
                 Text(stringResource(R.string.arcile_update_action))
             }
         },
         dismissButton = {
-            TextButton(onClick = dismissPrompt) {
+            TextButton(onClick = dismissPrompt, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.arcile_update_dismiss))
             }
         }

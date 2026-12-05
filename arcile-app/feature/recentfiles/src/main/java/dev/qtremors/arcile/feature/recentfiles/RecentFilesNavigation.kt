@@ -9,12 +9,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.feature.recentfiles.ui.RecentFilesScreen
 import dev.qtremors.arcile.navigation.AppRoutes
 import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import kotlinx.coroutines.launch
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 sealed interface RecentFilesDestination {
     data class ContainingFolder(val path: String) : RecentFilesDestination
@@ -32,7 +32,7 @@ fun NavGraphBuilder.registerRecentFilesRoute(
     onDestination: (RecentFilesDestination) -> Unit,
     onFeedback: (ArcileFeedbackEvent) -> Unit = {}
 ) {
-    composable<AppRoutes.RecentFiles>(
+    depthComposable<AppRoutes.RecentFiles>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,

@@ -38,6 +38,7 @@ import dev.qtremors.arcile.core.ui.theme.bounceCombinedClickable
 import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.core.ui.theme.titleMediumBold
 import dev.qtremors.arcile.core.presentation.formatFileSize
+import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -85,7 +86,7 @@ internal fun StorageVolumeCard(
                         if (volume.kind.showTemporaryStorageBadge) {
                             Spacer(modifier = Modifier.width(MaterialTheme.spacing.small))
                             Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                color = ArcileSurfaces.placeholder,
                                 shape = CircleShape,
                                 modifier = Modifier.size(24.dp)
                             ) {

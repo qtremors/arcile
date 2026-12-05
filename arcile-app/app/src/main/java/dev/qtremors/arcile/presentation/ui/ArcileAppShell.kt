@@ -69,6 +69,7 @@ import dev.qtremors.arcile.core.storage.domain.AppStartPage
 import dev.qtremors.arcile.core.storage.domain.ActivityLogPage
 import dev.qtremors.arcile.core.ui.LocalKeepAppBarsCollapsed
 import dev.qtremors.arcile.feature.audio.AudioFeatureEntryPoint
+import androidx.compose.material3.ButtonDefaults
 
 private val FeedbackAboveActionsPadding = 88.dp
 
@@ -285,7 +286,8 @@ fun PermissionRequestScreen(
         Spacer(modifier = Modifier.height(32.dp))
         Button(
             onClick = onRequestPermission,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shapes = ButtonDefaults.shapes()
         ) {
             Icon(Icons.Default.Settings, contentDescription = null)
             Spacer(modifier = Modifier.size(8.dp))

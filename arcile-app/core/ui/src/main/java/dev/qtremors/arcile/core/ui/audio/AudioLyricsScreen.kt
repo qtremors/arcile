@@ -66,6 +66,8 @@ import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 
 data class TimedLyricLine(val timeMs: Long, val text: String)
 
@@ -112,12 +114,12 @@ fun AudioPlayerLyrics(
         Column {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onShowArtwork) {
+                IconButton(onClick = onShowArtwork, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Default.Album, stringResource(R.string.audio_show_artwork))
                 }
                 Text(stringResource(R.string.audio_lyrics), Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium)
-                IconButton(onClick = onExpand) {
+                IconButton(onClick = onExpand, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Default.Fullscreen, stringResource(R.string.audio_expand_lyrics))
                 }
             }
@@ -152,13 +154,13 @@ fun AudioLyricsScreen(
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss) {
+                    IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack,
                             stringResource(R.string.audio_back_to_player))
                     }
                     Text(stringResource(R.string.audio_lyrics), Modifier.weight(1f).padding(start = 8.dp),
                         style = MaterialTheme.typography.titleLarge)
-                    IconButton(onClick = onEdit) {
+                    IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Default.Edit, stringResource(R.string.audio_edit_music_details))
                     }
                 }
@@ -283,7 +285,8 @@ private fun AudioLyricsContent(
         }
         if (!following && activeIndex >= 0) {
             FilledTonalButton(onClick = { following = true },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)) {
+                modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
+                shapes = ButtonDefaults.shapes()) {
                 Icon(Icons.Default.MyLocation, null, Modifier.size(18.dp))
                 Text(stringResource(R.string.audio_follow_lyrics), Modifier.padding(start = 8.dp))
             }

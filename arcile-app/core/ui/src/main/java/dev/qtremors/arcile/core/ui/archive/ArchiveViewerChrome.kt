@@ -39,6 +39,8 @@ import dev.qtremors.arcile.core.ui.keyboardInputField
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 
@@ -118,12 +120,12 @@ internal fun ArchiveContextHeader(
             },
             trailingIcon = if (searchQuery.isNotEmpty()) {
                 {
-                    IconButton(onClick = { onSearchQueryChange("") }) {
+                    IconButton(onClick = { onSearchQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Default.Close, stringResource(R.string.action_clear))
                     }
                 }
             } else null,
-            shape = MaterialTheme.shapes.extraLarge,
+            shape = CircleShape,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

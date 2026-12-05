@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -449,36 +450,40 @@ private fun BrowserListingContent(
         )
     } else if (state.browserViewMode == FileViewMode.GRID) {
         Box(modifier = Modifier.fillMaxSize()) {
-            FileGridRows(
-                rows = state.displayState.visibleGridRows,
-                selectedFiles = state.selectedFiles,
-                highlightedPath = highlightedPath,
-                onNavigateTo = { file -> navigationIntents.onNavigateTo(file.reference) },
-                onOpenFile = if (state.archiveContext == null) navigationIntents.onOpenFile else { _ -> },
-                onToggleSelection = selectionIntents.onToggleSelection,
-                onSelectMultiple = selectionIntents.onSelectMultiple,
-                presentation = FileItemPresentation(
-                    showThumbnails = currentPresentation.showThumbnails,
-                    thumbnailLoadingPaused = state.activeFileOperation?.terminalStatus == null &&
-                        state.activeFileOperation != null,
-                    openFileFromThumbnailInSelectionMode = state.archiveContext == null
-                ),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pinchToResizeGrid(
-                        currentCellSize = currentGridCellSize,
-                        onSizeChanged = currentGridSizeChange,
-                        onSizeFinalized = currentGridSizeFinalized
+            // A new folder, or rows arriving for an empty one, gets a fresh list: old rows vanish instead of
+            // fading out and the new page lands without fading in from blank.
+            key(state.currentPath, state.displayState.visibleGridRows.isEmpty()) {
+                FileGridRows(
+                    rows = state.displayState.visibleGridRows,
+                    selectedFiles = state.selectedFiles,
+                    highlightedPath = highlightedPath,
+                    onNavigateTo = { file -> navigationIntents.onNavigateTo(file.reference) },
+                    onOpenFile = if (state.archiveContext == null) navigationIntents.onOpenFile else { _ -> },
+                    onToggleSelection = selectionIntents.onToggleSelection,
+                    onSelectMultiple = selectionIntents.onSelectMultiple,
+                    presentation = FileItemPresentation(
+                        showThumbnails = currentPresentation.showThumbnails,
+                        thumbnailLoadingPaused = state.activeFileOperation?.terminalStatus == null &&
+                            state.activeFileOperation != null,
+                        openFileFromThumbnailInSelectionMode = state.archiveContext == null
                     ),
-                gridState = gridState,
-                minCellSize = currentPresentation.gridMinCellSize.dp,
-                contentPadding = PaddingValues(
-                    top = 8.dp,
-                    bottom = bottomContentPadding,
-                    start = 8.dp,
-                    end = 8.dp
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pinchToResizeGrid(
+                            currentCellSize = currentGridCellSize,
+                            onSizeChanged = currentGridSizeChange,
+                            onSizeFinalized = currentGridSizeFinalized
+                        ),
+                    gridState = gridState,
+                    minCellSize = currentPresentation.gridMinCellSize.dp,
+                    contentPadding = PaddingValues(
+                        top = 8.dp,
+                        bottom = bottomContentPadding,
+                        start = 8.dp,
+                        end = 8.dp
+                    )
                 )
-            )
+            }
             val formatter = rememberDateOnlyFormatter()
             ArcileFastScrollbar(
                 scrollbarState = LazyGridScrollbarState(gridState),
@@ -492,28 +497,32 @@ private fun BrowserListingContent(
         }
     } else {
         Box(modifier = Modifier.fillMaxSize()) {
-            FileListRows(
-                rows = state.displayState.visibleListRows,
-                selectedFiles = state.selectedFiles,
-                highlightedPath = highlightedPath,
-                onNavigateTo = { file -> navigationIntents.onNavigateTo(file.reference) },
-                onOpenFile = if (state.archiveContext == null) navigationIntents.onOpenFile else { _ -> },
-                onToggleSelection = selectionIntents.onToggleSelection,
-                onSelectMultiple = selectionIntents.onSelectMultiple,
-                presentation = FileItemPresentation(
-                    zoom = state.browserListZoom,
-                    showThumbnails = currentPresentation.showThumbnails,
-                    thumbnailLoadingPaused = state.activeFileOperation?.terminalStatus == null &&
-                        state.activeFileOperation != null,
-                    openFileFromThumbnailInSelectionMode = state.archiveContext == null
-                ),
-                modifier = Modifier.fillMaxSize(),
-                listState = listState,
-                contentPadding = PaddingValues(
-                    top = 8.dp,
-                    bottom = bottomContentPadding
+            // A new folder, or rows arriving for an empty one, gets a fresh list: old rows vanish instead of
+            // fading out and the new page lands without fading in from blank.
+            key(state.currentPath, state.displayState.visibleListRows.isEmpty()) {
+                FileListRows(
+                    rows = state.displayState.visibleListRows,
+                    selectedFiles = state.selectedFiles,
+                    highlightedPath = highlightedPath,
+                    onNavigateTo = { file -> navigationIntents.onNavigateTo(file.reference) },
+                    onOpenFile = if (state.archiveContext == null) navigationIntents.onOpenFile else { _ -> },
+                    onToggleSelection = selectionIntents.onToggleSelection,
+                    onSelectMultiple = selectionIntents.onSelectMultiple,
+                    presentation = FileItemPresentation(
+                        zoom = state.browserListZoom,
+                        showThumbnails = currentPresentation.showThumbnails,
+                        thumbnailLoadingPaused = state.activeFileOperation?.terminalStatus == null &&
+                            state.activeFileOperation != null,
+                        openFileFromThumbnailInSelectionMode = state.archiveContext == null
+                    ),
+                    modifier = Modifier.fillMaxSize(),
+                    listState = listState,
+                    contentPadding = PaddingValues(
+                        top = 8.dp,
+                        bottom = bottomContentPadding
+                    )
                 )
-            )
+            }
             val formatter = rememberDateOnlyFormatter()
             ArcileFastScrollbar(
                 scrollbarState = LazyListScrollbarState(listState),

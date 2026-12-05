@@ -3,7 +3,6 @@ package dev.qtremors.arcile.feature.onboarding.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -81,6 +80,7 @@ import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @Composable
 internal fun OnboardingPage(
@@ -247,8 +247,8 @@ internal fun OnboardingWelcomeAndFeatures() {
             AnimatedContent(
                 targetState = selectedFeature,
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(200)) togetherWith
-                    fadeOut(animationSpec = tween(150))
+                    fadeIn(animationSpec = ArcileMotion.tween(200)) togetherWith
+                    fadeOut(animationSpec = ArcileMotion.tween(150))
                 },
                 label = "feature_description_animation"
             ) { targetFeature ->

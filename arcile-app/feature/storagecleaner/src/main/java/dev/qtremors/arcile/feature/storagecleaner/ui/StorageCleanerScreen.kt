@@ -18,7 +18,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -41,6 +40,10 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.feature.storagecleaner.StorageCleanerState
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
+import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,7 +58,7 @@ internal fun StorageCleanerScreen(
     onUnignorePath: (String) -> Unit = {},
     onFeedback: (ArcileFeedbackEvent) -> Unit = {}
 ) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val haptics = rememberArcileHaptics()
     var showIgnoredItems by rememberSaveable { mutableStateOf(false) }
     val isOverviewPullRefreshing = state.isPullToRefreshing &&
@@ -93,14 +96,16 @@ internal fun StorageCleanerScreen(
     }
 
     Scaffold(
+        modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = { Text(stringResource(R.string.storage_cleaner_title)) },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateBack,
-                        modifier = Modifier.clip(CircleShape)
+                        modifier = Modifier.clip(CircleShape),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
@@ -111,7 +116,8 @@ internal fun StorageCleanerScreen(
                 actions = {
                     IconButton(
                         onClick = { showIgnoredItems = true },
-                        modifier = Modifier.clip(CircleShape)
+                        modifier = Modifier.clip(CircleShape),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
@@ -119,7 +125,7 @@ internal fun StorageCleanerScreen(
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior
+                scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior)
             )
         }
     ) { padding ->

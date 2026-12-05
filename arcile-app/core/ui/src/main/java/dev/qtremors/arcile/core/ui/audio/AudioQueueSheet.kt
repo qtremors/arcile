@@ -14,8 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +39,10 @@ import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
 
 import dev.qtremors.arcile.core.ui.R
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
+import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudioQueueSheet(
@@ -92,10 +94,10 @@ fun AudioQueueSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                if (onSaveQueue != null) TextButton(onClick = onSaveQueue, enabled = queue.isNotEmpty()) {
+                if (onSaveQueue != null) TextButton(onClick = onSaveQueue, enabled = queue.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.audio_save_queue))
                 }
-                TextButton(onClick = onClearQueue, enabled = queue.isNotEmpty()) {
+                TextButton(onClick = onClearQueue, enabled = queue.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.audio_clear_queue))
                 }
             }
@@ -174,40 +176,47 @@ fun AudioQueueSheet(
                                     }
                                 }
                                 Box {
-                                    IconButton(onClick = { menuExpanded = true }) {
+                                    IconButton(onClick = { menuExpanded = true }, shapes = IconButtonDefaults.shapes()) {
                                         Icon(
                                             Icons.Default.MoreVert,
                                             contentDescription = stringResource(R.string.audio_queue_item_options)
                                         )
                                     }
-                                    DropdownMenu(
+                                    ArcileDropdownMenu(
                                         expanded = menuExpanded,
-                                        onDismissRequest = { menuExpanded = false }
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.audio_move_up)) },
-                                            enabled = !shuffleEnabled && index > 0,
-                                            onClick = {
-                                                menuExpanded = false
-                                                onMoveTrack(track.file.reference, -1)
+                                        onDismissRequest = { menuExpanded = false },
+                                        items = listOf(
+                                            {
+                                                ArcileDropdownMenuItem(
+                                                    text = stringResource(R.string.audio_move_up),
+                                                    enabled = !shuffleEnabled && index > 0,
+                                                    onClick = {
+                                                        menuExpanded = false
+                                                        onMoveTrack(track.file.reference, -1)
+                                                    }
+                                                )
+                                            },
+                                            {
+                                                ArcileDropdownMenuItem(
+                                                    text = stringResource(R.string.audio_move_down),
+                                                    enabled = !shuffleEnabled && index < queue.lastIndex,
+                                                    onClick = {
+                                                        menuExpanded = false
+                                                        onMoveTrack(track.file.reference, 1)
+                                                    }
+                                                )
+                                            },
+                                            {
+                                                ArcileDropdownMenuItem(
+                                                    text = stringResource(R.string.audio_remove_from_queue),
+                                                    onClick = {
+                                                        menuExpanded = false
+                                                        onRemoveTrack(track.file.reference)
+                                                    }
+                                                )
                                             }
                                         )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.audio_move_down)) },
-                                            enabled = !shuffleEnabled && index < queue.lastIndex,
-                                            onClick = {
-                                                menuExpanded = false
-                                                onMoveTrack(track.file.reference, 1)
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.audio_remove_from_queue)) },
-                                            onClick = {
-                                                menuExpanded = false
-                                                onRemoveTrack(track.file.reference)
-                                            }
-                                        )
-                                    }
+                                    )
                                 }
                             }
                         }

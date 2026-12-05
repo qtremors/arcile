@@ -74,6 +74,7 @@ import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
 import dev.qtremors.arcile.core.ui.viewer.ViewerSourceScope
 import java.text.DateFormat
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun ViewerScreen(
@@ -191,7 +192,7 @@ internal fun ViewerScreen(
                         ) {
                             Text(stringResource(R.string.onlyfiles_android_package), color = Color.White)
                             if (ViewerFileAction.OpenWith in allowedActions) {
-                                Button(onClick = { installRequested = true }) {
+                                Button(onClick = { installRequested = true }, shapes = ButtonDefaults.shapes()) {
                                     Text(stringResource(R.string.onlyfiles_open_installer))
                                 }
                             }
@@ -202,7 +203,7 @@ internal fun ViewerScreen(
                     ) {
                         Text(stringResource(R.string.onlyfiles_preview_unavailable), color = Color.White)
                         if (ViewerFileAction.OpenWith in allowedActions) {
-                            Button(onClick = { externalAction = ExternalAction.OPEN_WITH }) {
+                            Button(onClick = { externalAction = ExternalAction.OPEN_WITH }, shapes = ButtonDefaults.shapes()) {
                                 Text(stringResource(R.string.onlyfiles_open_with))
                             }
                         }

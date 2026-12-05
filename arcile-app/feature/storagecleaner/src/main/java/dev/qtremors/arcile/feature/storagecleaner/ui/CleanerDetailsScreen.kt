@@ -26,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ListItemDefaults
@@ -57,6 +56,11 @@ import dev.qtremors.arcile.core.storage.domain.StorageCleanerRules
 import dev.qtremors.arcile.core.storage.domain.StorageCleanerScanProgress
 import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
 import dev.qtremors.arcile.core.ui.R
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
 private val cleanerPathListSaver = Saver<List<String>, ArrayList<String>>(
     save = { ArrayList(it) },
@@ -101,9 +105,11 @@ internal fun CleanerDetailsScreen(
     val allSelectableSelected = selectableCandidates.isNotEmpty() &&
         selectableCandidates.all { it.absolutePath in selectedFiles }
 
+    val topBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
+        modifier = Modifier.arcileTopAppBarNestedScroll(topBarScrollBehavior),
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = {
                     if (isInSelectionMode) {
                         Text(pluralStringResource(R.plurals.selected_count, selectedFiles.size, selectedFiles.size))
@@ -120,7 +126,8 @@ internal fun CleanerDetailsScreen(
                                 onNavigateBack()
                             }
                         },
-                        modifier = Modifier.clip(CircleShape)
+                        modifier = Modifier.clip(CircleShape),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             if (isInSelectionMode) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
@@ -135,7 +142,8 @@ internal fun CleanerDetailsScreen(
                         IconButton(
                             onClick = { onRequestClean(selectedFiles) },
                             enabled = isLoaded && !isCleaning && !isScanning,
-                            modifier = Modifier.clip(CircleShape)
+                            modifier = Modifier.clip(CircleShape),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
@@ -153,7 +161,8 @@ internal fun CleanerDetailsScreen(
                                 onSelectedFilesChange(selectedFiles + selectablePaths)
                             }
                         },
-                        modifier = Modifier.clip(CircleShape)
+                        modifier = Modifier.clip(CircleShape),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             imageVector = Icons.Default.SelectAll,
@@ -166,7 +175,8 @@ internal fun CleanerDetailsScreen(
                     if (!isInSelectionMode) {
                         IconButton(
                             onClick = { showSectionSettings = true },
-                            modifier = Modifier.clip(CircleShape)
+                            modifier = Modifier.clip(CircleShape),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Tune,
@@ -178,7 +188,8 @@ internal fun CleanerDetailsScreen(
                         }
                         IconButton(
                             onClick = { showRiskInfo = true },
-                            modifier = Modifier.clip(CircleShape)
+                            modifier = Modifier.clip(CircleShape),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Info,
@@ -186,7 +197,8 @@ internal fun CleanerDetailsScreen(
                             )
                         }
                     }
-                }
+                },
+                scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior)
             )
         }
     ) { padding ->

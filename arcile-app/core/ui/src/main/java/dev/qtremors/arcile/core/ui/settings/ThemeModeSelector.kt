@@ -3,7 +3,6 @@ package dev.qtremors.arcile.core.ui.settings
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -31,6 +30,7 @@ import dev.qtremors.arcile.core.ui.theme.titleMediumBold
 import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @Composable
 fun ThemeModeSelector(
@@ -93,7 +93,7 @@ fun ThemeModeCard(
     
     val scale by animateFloatAsState(
         targetValue = if (isPressed && !reducedMotion) 0.92f else 1f,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             dampingRatio = 0.8f,
             stiffness = Spring.StiffnessMediumLow), label = "cardScale"
     )

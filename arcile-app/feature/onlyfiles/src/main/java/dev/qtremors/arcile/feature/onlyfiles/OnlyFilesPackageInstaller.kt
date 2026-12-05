@@ -1,7 +1,6 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -14,6 +13,8 @@ import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.vault.domain.VaultExternalGrant
 import dev.qtremors.arcile.core.vault.domain.VaultNodeMetadata
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 @Composable
 internal fun VaultPackageInstaller(
@@ -37,7 +38,7 @@ internal fun VaultPackageInstaller(
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.onlyfiles_open_installer)) },
             text = {
-                if (request.pending) LinearProgressIndicator()
+                if (request.pending) LinearWavyProgressIndicator()
                 else Text(stringResource(R.string.onlyfiles_install_vault_package_message))
             },
             confirmButton = {
@@ -51,10 +52,11 @@ internal fun VaultPackageInstaller(
                             if (!request.closed) request.pending = false
                         })
                     },
-                    enabled = !request.pending
+                    enabled = !request.pending,
+                    shapes = ButtonDefaults.shapes()
                 ) { Text(stringResource(R.string.onlyfiles_continue)) }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.onlyfiles_cancel)) } }
+            dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) } }
         )
     }
 }

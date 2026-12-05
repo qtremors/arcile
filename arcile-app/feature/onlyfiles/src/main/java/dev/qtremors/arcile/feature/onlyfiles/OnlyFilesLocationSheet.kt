@@ -28,6 +28,7 @@ import dev.qtremors.arcile.core.ui.ArcileActionSheet
 import dev.qtremors.arcile.core.ui.Breadcrumbs
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.vault.domain.DirectoryId
+import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -61,7 +62,7 @@ internal fun OnlyFilesLocationSheet(
             if (picker.loading && picker.folders.isEmpty()) {
                 LoadingIndicator()
             } else if (picker.failed && picker.folders.isEmpty()) {
-                TextButton(onClick = viewModel::retryLocationPicker) {
+                TextButton(onClick = viewModel::retryLocationPicker, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.onlyfiles_retry_folder_list))
                 }
             } else if (picker.folders.isEmpty()) {
@@ -73,16 +74,16 @@ internal fun OnlyFilesLocationSheet(
                 }
                 if (picker.nextPageToken != null) {
                     item {
-                        TextButton(onClick = viewModel::loadMoreLocationFolders, enabled = !picker.loading) {
+                        TextButton(onClick = viewModel::loadMoreLocationFolders, enabled = !picker.loading, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(R.string.onlyfiles_load_more))
                         }
                     }
                 }
             }
-            if (pickingScope) Button(onClick = viewModel::applySearchScope, enabled = !picker.loading) {
+            if (pickingScope) Button(onClick = viewModel::applySearchScope, enabled = !picker.loading, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.onlyfiles_search_here))
             }
-            if (pickingDestination) Button(onClick = viewModel::chooseArchiveDestination, enabled = !picker.loading) {
+            if (pickingDestination) Button(onClick = viewModel::chooseArchiveDestination, enabled = !picker.loading, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.onlyfiles_extract_here))
             }
             if (importing) OnlyFilesImportDestinationActions(
@@ -107,10 +108,10 @@ private fun VaultLocationRow(name: String, location: String? = null, onClick: ()
 @Composable
 internal fun OnlyFilesImportDestinationActions(enabled: Boolean, onCopy: () -> Unit, onMove: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = onCopy, enabled = enabled, modifier = Modifier.weight(1f)) {
+        Button(onClick = onCopy, enabled = enabled, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.onlyfiles_copy_here))
         }
-        TextButton(onClick = onMove, enabled = enabled, modifier = Modifier.weight(1f)) {
+        TextButton(onClick = onMove, enabled = enabled, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.onlyfiles_move_here))
         }
     }
@@ -123,10 +124,10 @@ internal fun OnlyFilesMoveIntoVaultDialog(onConfirm: () -> Unit, onDismiss: () -
         title = { Text(stringResource(R.string.onlyfiles_move_into_vault)) },
         text = { Text(stringResource(R.string.onlyfiles_move_into_vault_confirm)) },
         confirmButton = {
-            Button(onClick = onConfirm) { Text(stringResource(R.string.onlyfiles_move_into_vault)) }
+            Button(onClick = onConfirm, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_move_into_vault)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.onlyfiles_cancel)) }
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) }
         }
     )
 }

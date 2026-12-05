@@ -5,8 +5,6 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -55,6 +53,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.feature.onboarding.OnboardingStep
 import dev.qtremors.arcile.feature.onboarding.OnboardingUiState
 import dev.qtremors.arcile.core.ui.theme.spacing
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @Composable
 internal fun OnboardingHeader(
@@ -123,7 +122,7 @@ internal fun OnboardingHeader(
                         val isSelected = index == currentPage
                         val width by animateDpAsState(
                             targetValue = if (isSelected) 24.dp else 8.dp,
-                            animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy),
+                            animationSpec = ArcileMotion.spring(dampingRatio = Spring.DampingRatioNoBouncy),
                             label = "indicator_width"
                         )
                         val color by animateColorAsState(

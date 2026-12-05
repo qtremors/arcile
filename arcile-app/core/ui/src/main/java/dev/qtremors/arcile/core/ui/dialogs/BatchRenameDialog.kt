@@ -1,7 +1,6 @@
 package dev.qtremors.arcile.core.ui.dialogs
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,27 +12,23 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,13 +39,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
 import dev.qtremors.arcile.core.storage.domain.BatchRenameEngine
 import dev.qtremors.arcile.core.storage.domain.BatchRenameError
 import dev.qtremors.arcile.core.storage.domain.BatchRenameItem
@@ -62,17 +56,28 @@ import dev.qtremors.arcile.core.storage.domain.RenameTargetScope
 import dev.qtremors.arcile.core.ui.ArcileCardDropdownMenu
 import dev.qtremors.arcile.core.ui.ArcileCardDropdownMenuItem
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
+import dev.qtremors.arcile.core.ui.settings.SettingsConnectedChoices
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
-private data class RegexPreset(val label: String, val pattern: String)
+private data class RegexPreset(@StringRes val label: Int, val pattern: String)
+
 private val REGEX_PRESETS = listOf(
-    RegexPreset("Remove [brackets]", """\s*\[.*\]"""),
-    RegexPreset("Remove (numbers)", """\s*\(\d+\)"""),
-    RegexPreset("Remove 01 - numbers", """^\d+[\.\_\s-]+"""),
-    RegexPreset("Normalize spaces", """\s+""")
+    RegexPreset(R.string.regex_preset_remove_brackets, """\s*\[.*\]"""),
+    RegexPreset(R.string.regex_preset_remove_numbers, """\s*\(\d+\)"""),
+    RegexPreset(R.string.regex_preset_remove_leading_numbers, """^\d+[\.\_\s-]+"""),
+    RegexPreset(R.string.regex_preset_normalize_spaces, """\s+""")
 )
 
+private val SCOPES = listOf(RenameTargetScope.NAME_ONLY, RenameTargetScope.EXTENSION_ONLY, RenameTargetScope.BOTH)
+private val CASES = listOf(CaseTransform.NONE, CaseTransform.UPPERCASE, CaseTransform.LOWERCASE, CaseTransform.TITLE_CASE)
+
+private const val PREVIEW_MAX_HEIGHT_DP = 240
+
+/**
+ * Find and replace across several files, laid out as a form with a live preview: the new names on
+ * top, then what to find and replace, then the options as connected buttons, then the actions.
+ */
 @Composable
 fun BatchRenameDialog(
     files: List<FileModel>,
@@ -93,16 +98,9 @@ fun BatchRenameDialog(
     var useEnumerate by remember { mutableStateOf(false) }
     var showPresetsMenu by remember { mutableStateOf(false) }
     var showHistoryMenu by remember { mutableStateOf(false) }
+    val haptics = rememberArcileHaptics()
 
-    val rule = remember(
-        findQuery,
-        replacement,
-        useRegex,
-        matchCase,
-        targetScope,
-        caseTransform,
-        useEnumerate
-    ) {
+    val rule = remember(findQuery, replacement, useRegex, matchCase, targetScope, caseTransform, useEnumerate) {
         BatchRenameRule(
             findQuery = findQuery,
             replacement = replacement,
@@ -113,118 +111,94 @@ fun BatchRenameDialog(
             enumeration = EnumerationConfig(enabled = useEnumerate)
         )
     }
-
     val previewItems = remember(files, rule, existingFolderNames, evaluatePreview) {
         evaluatePreview?.invoke(files, rule) ?: BatchRenameEngine.evaluate(files, rule, existingFolderNames)
     }
+    val changedCount = remember(previewItems) { previewItems.count { it.isChanged } }
+    val problemCount = remember(previewItems) { previewItems.count { !it.isValid } }
+    val canApply = changedCount > 0 && problemCount == 0
 
-    val hasChanges = remember(previewItems) { previewItems.any { it.isChanged } }
-    val hasErrors = remember(previewItems) { previewItems.any { !it.isValid } }
-    val canApply = hasChanges && !hasErrors
-    val presetMenuItems = buildList<@Composable () -> Unit> {
-        REGEX_PRESETS.forEach { preset ->
-            add {
-                ArcileCardDropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(
-                                text = preset.label,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = preset.pattern,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    },
-                    onClick = {
-                        findQuery = preset.pattern
-                        useRegex = true
-                        showPresetsMenu = false
-                    }
-                )
-            }
-        }
-    }
-    val historyMenuItems = buildList<@Composable () -> Unit> {
-        searchHistory.take(8).forEach { query ->
-            add {
-                ArcileCardDropdownMenuItem(
-                    text = {
+    val presetMenuItems = REGEX_PRESETS.map { preset ->
+        @Composable {
+            ArcileCardDropdownMenuItem(
+                text = {
+                    Column {
+                        Text(stringResource(preset.label), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            text = query,
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = preset.pattern,
+                            style = MaterialTheme.typography.labelSmall,
                             fontFamily = FontFamily.Monospace,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    },
-                    onClick = {
-                        findQuery = query
-                        showHistoryMenu = false
-                    },
-                    trailingIcon = {
-                        IconButton(
-                            onClick = { onRemoveHistoryItem(query) },
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.action_remove_history),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
                     }
-                )
-            }
+                },
+                onClick = {
+                    findQuery = preset.pattern
+                    useRegex = true
+                    showPresetsMenu = false
+                }
+            )
+        }
+    }
+    val historyMenuItems = searchHistory.take(8).map { query ->
+        @Composable {
+            ArcileCardDropdownMenuItem(
+                text = {
+                    Text(
+                        text = query,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                onClick = {
+                    findQuery = query
+                    showHistoryMenu = false
+                },
+                trailingIcon = {
+                    IconButton(
+                        onClick = { onRemoveHistoryItem(query) },
+                        modifier = Modifier.size(32.dp),
+                        shapes = IconButtonDefaults.shapes()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.action_remove_history),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            )
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
+    Dialog(onDismissRequest = onDismiss) {
         Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .padding(vertical = 24.dp)
-                .wrapContentHeight(),
+            modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp)
                     .verticalScroll(rememberScrollState())
+                    .padding(24.dp)
             ) {
-                // Header Row with Title on Left, Presets Button on Top Right
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = androidx.compose.ui.res.pluralStringResource(R.plurals.title_batch_rename, files.size, files.size),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        text = pluralStringResource(R.plurals.title_batch_rename, files.size, files.size),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.weight(1f)
                     )
-
-                    // Presets Icon Button & Elevated Dropdown Menu in Top Right
                     Box {
-                        IconButton(onClick = { showPresetsMenu = true }) {
+                        IconButton(onClick = { showPresetsMenu = true }, shapes = IconButtonDefaults.shapes()) {
                             Icon(
                                 imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = stringResource(R.string.regex_presets),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
-
                         ArcileCardDropdownMenu(
                             expanded = showPresetsMenu,
                             onDismissRequest = { showPresetsMenu = false },
@@ -233,231 +207,127 @@ fun BatchRenameDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(Modifier.height(16.dp))
+                BatchRenamePreview(
+                    items = previewItems,
+                    waitingForInput = findQuery.isBlank() && changedCount == 0,
+                    changedCount = changedCount,
+                    problemCount = problemCount
+                )
 
-                // Find Input with Trailing History Button & Elevated Dropdown Menu
+                Spacer(Modifier.height(16.dp))
                 OutlinedTextField(
                     value = findQuery,
                     onValueChange = { findQuery = it },
                     label = { Text(stringResource(R.string.label_find)) },
                     singleLine = true,
-                    trailingIcon = {
-                        Box {
-                            IconButton(
-                                onClick = { showHistoryMenu = true },
-                                enabled = searchHistory.isNotEmpty()
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.History,
-                                    contentDescription = stringResource(R.string.search_history),
-                                    tint = if (searchHistory.isNotEmpty()) {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                                    }
+                    trailingIcon = if (searchHistory.isEmpty()) null else {
+                        {
+                            Box {
+                                IconButton(onClick = { showHistoryMenu = true }, shapes = IconButtonDefaults.shapes()) {
+                                    Icon(Icons.Default.History, contentDescription = stringResource(R.string.search_history))
+                                }
+                                ArcileCardDropdownMenu(
+                                    expanded = showHistoryMenu,
+                                    onDismissRequest = { showHistoryMenu = false },
+                                    items = historyMenuItems
                                 )
                             }
-
-                            ArcileCardDropdownMenu(
-                                expanded = showHistoryMenu,
-                                onDismissRequest = { showHistoryMenu = false },
-                                items = historyMenuItems
-                            )
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = ExpressiveShapes.medium
+                    shape = FieldShape
                 )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Replace Input
+                Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = replacement,
                     onValueChange = { replacement = it },
                     label = { Text(stringResource(R.string.label_replace_with)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = ExpressiveShapes.medium
+                    shape = FieldShape
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Options Chips Row (Horizontal Scrollable)
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                ) {
-                    FilterChip(
-                        selected = useRegex,
-                        onClick = { useRegex = !useRegex },
-                        label = { Text(stringResource(R.string.option_regex), maxLines = 1, softWrap = false) }
-                    )
-                    FilterChip(
-                        selected = matchCase,
-                        onClick = { matchCase = !matchCase },
-                        label = { Text(stringResource(R.string.option_match_case), maxLines = 1, softWrap = false) }
-                    )
-                    FilterChip(
-                        selected = useEnumerate,
-                        onClick = { useEnumerate = !useEnumerate },
-                        label = { Text(stringResource(R.string.option_enumerate), maxLines = 1, softWrap = false) }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Target Scope Segmented Buttons
-                Text(
-                    text = stringResource(R.string.batch_rename_target_scope),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                ) {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = targetScope == RenameTargetScope.NAME_ONLY,
-                            onClick = { targetScope = RenameTargetScope.NAME_ONLY },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3)
-                        ) {
-                            Text(stringResource(R.string.scope_name_only), maxLines = 1, softWrap = false)
+                Spacer(Modifier.height(16.dp))
+                // Independent on/off options: a connected row where any number can be on.
+                val options = listOf(useRegex, matchCase, useEnumerate)
+                SettingsConnectedChoices(
+                    options = listOf(
+                        stringResource(R.string.option_regex),
+                        stringResource(R.string.option_match_case),
+                        stringResource(R.string.option_enumerate)
+                    ),
+                    isSelected = { options[it] },
+                    onSelectionChanged = { index, on ->
+                        haptics.toggle(on)
+                        when (index) {
+                            0 -> useRegex = on
+                            1 -> matchCase = on
+                            else -> useEnumerate = on
                         }
-                        SegmentedButton(
-                            selected = targetScope == RenameTargetScope.EXTENSION_ONLY,
-                            onClick = { targetScope = RenameTargetScope.EXTENSION_ONLY },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3)
-                        ) {
-                            Text(stringResource(R.string.scope_extension_only), maxLines = 1, softWrap = false)
-                        }
-                        SegmentedButton(
-                            selected = targetScope == RenameTargetScope.BOTH,
-                            onClick = { targetScope = RenameTargetScope.BOTH },
-                            shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3)
-                        ) {
-                            Text(stringResource(R.string.scope_both), maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Case Transform Segmented Buttons
-                Text(
-                    text = stringResource(R.string.batch_rename_case_transform),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                ) {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = caseTransform == CaseTransform.NONE,
-                            onClick = { caseTransform = CaseTransform.NONE },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 4)
-                        ) {
-                            Text(stringResource(R.string.case_none), maxLines = 1, softWrap = false)
-                        }
-                        SegmentedButton(
-                            selected = caseTransform == CaseTransform.UPPERCASE,
-                            onClick = { caseTransform = CaseTransform.UPPERCASE },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 4)
-                        ) {
-                            Text(stringResource(R.string.case_uppercase), maxLines = 1, softWrap = false)
-                        }
-                        SegmentedButton(
-                            selected = caseTransform == CaseTransform.LOWERCASE,
-                            onClick = { caseTransform = CaseTransform.LOWERCASE },
-                            shape = SegmentedButtonDefaults.itemShape(index = 2, count = 4)
-                        ) {
-                            Text(stringResource(R.string.case_lowercase), maxLines = 1, softWrap = false)
-                        }
-                        SegmentedButton(
-                            selected = caseTransform == CaseTransform.TITLE_CASE,
-                            onClick = { caseTransform = CaseTransform.TITLE_CASE },
-                            shape = SegmentedButtonDefaults.itemShape(index = 3, count = 4)
-                        ) {
-                            Text(stringResource(R.string.case_title_case), maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Live Preview Header
-                Text(
-                    text = stringResource(R.string.header_live_preview),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    },
+                    dynamicExpand = true
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                BatchRenameChoiceLabel(R.string.batch_rename_target_scope)
+                SettingsConnectedChoices(
+                    options = listOf(
+                        stringResource(R.string.scope_name_only),
+                        stringResource(R.string.scope_extension_only),
+                        stringResource(R.string.scope_both)
+                    ),
+                    isSelected = { SCOPES[it] == targetScope },
+                    onSelectionChanged = { index, checked ->
+                        if (checked) {
+                            haptics.selectionChanged()
+                            targetScope = SCOPES[index]
+                        }
+                    },
+                    dynamicExpand = true
+                )
 
-                // Live Preview Items List
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 200.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            shape = ExpressiveShapes.medium
-                        )
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(previewItems) { item ->
-                        BatchRenameItemRow(item)
-                    }
-                }
+                BatchRenameChoiceLabel(R.string.batch_rename_case_transform)
+                SettingsConnectedChoices(
+                    options = listOf(
+                        stringResource(R.string.case_none),
+                        stringResource(R.string.case_uppercase),
+                        stringResource(R.string.case_lowercase),
+                        stringResource(R.string.case_title_case)
+                    ),
+                    isSelected = { CASES[it] == caseTransform },
+                    onSelectionChanged = { index, checked ->
+                        if (checked) {
+                            haptics.selectionChanged()
+                            caseTransform = CASES[index]
+                        }
+                    },
+                    dynamicExpand = true
+                )
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Action Buttons
+                Spacer(Modifier.height(24.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(
-                        onClick = onDismiss,
-                        shape = ExpressiveShapes.medium,
-                        modifier = Modifier.bounceClickable(onClick = onDismiss)
-                    ) {
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.cancel))
                     }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    FilledTonalButton(
+                    Spacer(Modifier.width(8.dp))
+                    Button(
                         onClick = {
-                            if (findQuery.isNotBlank()) {
-                                onSaveFindQuery(findQuery)
-                            }
-                            val changedPairs = previewItems
-                                .filter { it.isChanged && it.isValid }
-                                .map { it.file to it.proposedName }
-                            onConfirm(changedPairs)
+                            if (findQuery.isNotBlank()) onSaveFindQuery(findQuery)
+                            onConfirm(
+                                previewItems
+                                    .filter { it.isChanged && it.isValid }
+                                    .map { it.file to it.proposedName }
+                            )
                         },
                         enabled = canApply,
-                        shape = ExpressiveShapes.medium
+                        shapes = ButtonDefaults.shapes()
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                         Text(stringResource(R.string.action_apply_rename))
                     }
                 }
@@ -467,59 +337,99 @@ fun BatchRenameDialog(
 }
 
 @Composable
-private fun BatchRenameItemRow(item: BatchRenameItem) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = item.file.name,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+private fun BatchRenameChoiceLabel(@StringRes label: Int) {
+    Text(
+        text = stringResource(label),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+    )
+}
 
-            if (item.isChanged) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(horizontal = 6.dp)
-                        .size(14.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-
+/** The result first: how many names change, how many need fixing, then each old and new name. */
+@Composable
+private fun BatchRenamePreview(
+    items: List<BatchRenameItem>,
+    waitingForInput: Boolean,
+    changedCount: Int,
+    problemCount: Int
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceBright
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            if (waitingForInput) {
                 Text(
-                    text = item.proposedName,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (item.isValid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    text = stringResource(R.string.batch_rename_preview_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            } else {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.batch_rename_preview_summary,
+                        items.size,
+                        changedCount,
+                        items.size
+                    ),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                if (problemCount > 0) {
+                    Text(
+                        text = pluralStringResource(R.plurals.batch_rename_preview_problems, problemCount, problemCount),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = PREVIEW_MAX_HEIGHT_DP.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(items, key = { it.file.reference }) { item -> BatchRenameItemRow(item) }
             }
         }
+    }
+}
 
+@Composable
+private fun BatchRenameItemRow(item: BatchRenameItem) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = item.file.name,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (item.isChanged) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (item.isChanged) {
+            Text(
+                text = item.proposedName,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (item.isValid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         val error = item.error
         if (error != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 2.dp)
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                 Icon(
                     imageVector = Icons.Default.Warning,
                     contentDescription = null,
-                    modifier = Modifier.size(12.dp),
+                    modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.error
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(Modifier.width(4.dp))
                 Text(
-                    text = getErrorMessage(error),
-                    fontSize = 11.sp,
+                    text = batchRenameErrorMessage(error),
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.error
                 )
             }
@@ -528,11 +438,9 @@ private fun BatchRenameItemRow(item: BatchRenameItem) {
 }
 
 @Composable
-private fun getErrorMessage(error: BatchRenameError): String {
-    return when (error) {
-        BatchRenameError.EMPTY_NAME -> stringResource(R.string.error_empty_name)
-        BatchRenameError.INVALID_CHARACTERS -> stringResource(R.string.error_invalid_chars)
-        BatchRenameError.DUPLICATE_IN_BATCH -> stringResource(R.string.error_duplicate_in_batch)
-        BatchRenameError.EXISTS_ON_DISK -> stringResource(R.string.error_exists_on_disk)
-    }
+private fun batchRenameErrorMessage(error: BatchRenameError): String = when (error) {
+    BatchRenameError.EMPTY_NAME -> stringResource(R.string.error_empty_name)
+    BatchRenameError.INVALID_CHARACTERS -> stringResource(R.string.error_invalid_chars)
+    BatchRenameError.DUPLICATE_IN_BATCH -> stringResource(R.string.error_duplicate_in_batch)
+    BatchRenameError.EXISTS_ON_DISK -> stringResource(R.string.error_exists_on_disk)
 }

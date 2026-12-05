@@ -30,6 +30,7 @@ import dev.qtremors.arcile.core.ui.ExpressiveSegmentedRow
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
+import dev.qtremors.arcile.core.ui.SliderStepHaptics
 
 @Composable
 internal fun GalleryItemsViewOptions(
@@ -172,12 +173,16 @@ private fun GallerySizeSection(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
+            val sliderValue = if (mode == FileViewMode.LIST) preferences.listZoom else preferences.gridMinCellSize
+            val sliderRange = if (mode == FileViewMode.LIST) {
+                FileListingPreferences.MIN_LIST_ZOOM..FileListingPreferences.MAX_LIST_ZOOM
+            } else {
+                FileListingPreferences.MIN_GRID_MIN_CELL_SIZE..FileListingPreferences.MAX_GRID_MIN_CELL_SIZE
+            }
+            val sliderSteps = if (mode == FileViewMode.LIST) 7 else 1
+            SliderStepHaptics(value = sliderValue, valueRange = sliderRange, steps = sliderSteps)
             Slider(
-                value = if (mode == FileViewMode.LIST) {
-                    preferences.listZoom
-                } else {
-                    preferences.gridMinCellSize
-                },
+                value = sliderValue,
                 onValueChange = {
                     onPreferencesChange(
                         if (mode == FileViewMode.LIST) {
@@ -187,13 +192,8 @@ private fun GallerySizeSection(
                         }
                     )
                 },
-                valueRange = if (mode == FileViewMode.LIST) {
-                    FileListingPreferences.MIN_LIST_ZOOM..FileListingPreferences.MAX_LIST_ZOOM
-                } else {
-                    FileListingPreferences.MIN_GRID_MIN_CELL_SIZE..
-                        FileListingPreferences.MAX_GRID_MIN_CELL_SIZE
-                },
-                steps = if (mode == FileViewMode.LIST) 7 else 1
+                valueRange = sliderRange,
+                steps = sliderSteps
             )
         }
     }

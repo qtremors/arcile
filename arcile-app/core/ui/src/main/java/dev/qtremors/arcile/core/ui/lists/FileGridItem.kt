@@ -54,7 +54,6 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.getFileIconVector
 import dev.qtremors.arcile.core.ui.image.ArchiveEntryThumbnailData
 import dev.qtremors.arcile.core.ui.image.ThumbnailPolicy
-import dev.qtremors.arcile.core.ui.image.ThumbnailPolicyInput
 import dev.qtremors.arcile.core.ui.image.ThumbnailTargetSize
 import dev.qtremors.arcile.core.ui.image.buildThumbnailImageRequest
 import dev.qtremors.arcile.core.ui.rememberDateTimeFormatter
@@ -115,7 +114,7 @@ fun FileGridItem(
     isInSelectionMode: Boolean = false,
     presentation: FileItemPresentation = FileItemPresentation(),
     itemIndex: Int = 0,
-    visibleRange: IntRange? = null,
+    visibleRange: () -> IntRange? = NoVisibleRange,
     thumbnailPolicy: ThumbnailPolicy = remember { ThumbnailPolicy() },
     onOpenDirectly: () -> Unit = {},
     onToggleSelectionDirectly: () -> Unit = {}
@@ -136,10 +135,7 @@ fun FileGridItem(
     val reducedMotion = LocalReducedMotionEnabled.current
     val scale by animateFloatAsState(
         targetValue = if (isPressed && !reducedMotion) 0.95f else 1f,
-        animationSpec = ArcileMotion.rememberSpring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = ArcileMotion.rememberPressSpring(),
         label = "gridItemScale"
     )
     val subtitleText = presentation.contextLabel?.invoke(file) ?: row.displaySubtitle()
@@ -239,7 +235,7 @@ private fun FileGridPreview(
     row: FileRowUiModel,
     presentation: FileItemPresentation,
     itemIndex: Int,
-    visibleRange: IntRange?,
+    visibleRange: () -> IntRange?,
     thumbnailPolicy: ThumbnailPolicy,
     isSelected: Boolean,
     shouldOpenDirectly: Boolean,
@@ -257,16 +253,13 @@ private fun FileGridPreview(
             }
         )
     ) {
-        val shouldLoadThumbnail = row.canShowThumbnail && thumbnailPolicy.shouldLoad(
-            ThumbnailPolicyInput(
-                userEnabled = presentation.showThumbnails,
-                viewMode = FileViewMode.GRID,
-                thumbnailSizePx = row.thumbnailSizePx,
-                itemIndex = itemIndex,
-                visibleRange = visibleRange,
-                isOperationActive = presentation.thumbnailLoadingPaused,
-                key = row.thumbnailKey
-            )
+        val shouldLoadThumbnail = rememberShouldLoadThumbnail(
+            row = row,
+            viewMode = FileViewMode.GRID,
+            presentation = presentation,
+            itemIndex = itemIndex,
+            visibleRange = visibleRange,
+            thumbnailPolicy = thumbnailPolicy
         )
         if (shouldLoadThumbnail) {
             val archiveData = ArchiveEntryThumbnailData.fromVirtualPath(

@@ -25,6 +25,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 internal fun AudioPlaylistEditorDialog(
@@ -75,7 +77,8 @@ internal fun AudioPlaylistEditorDialog(
                                         ordered[index] = previous
                                     }
                                 },
-                                enabled = index > 0
+                                enabled = index > 0,
+                                shapes = IconButtonDefaults.shapes()
                             ) {
                                 Icon(Icons.Default.ArrowUpward,
                                     contentDescription = stringResource(R.string.audio_move_up))
@@ -88,12 +91,13 @@ internal fun AudioPlaylistEditorDialog(
                                         ordered[index] = next
                                     }
                                 },
-                                enabled = index < ordered.lastIndex
+                                enabled = index < ordered.lastIndex,
+                                shapes = IconButtonDefaults.shapes()
                             ) {
                                 Icon(Icons.Default.ArrowDownward,
                                     contentDescription = stringResource(R.string.audio_move_down))
                             }
-                            IconButton(onClick = { ordered.removeAt(index) }) {
+                            IconButton(onClick = { ordered.removeAt(index) }, shapes = IconButtonDefaults.shapes()) {
                                 Icon(Icons.Default.Close,
                                     contentDescription = stringResource(R.string.audio_remove_from_playlist))
                             }
@@ -103,12 +107,12 @@ internal fun AudioPlaylistEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(ordered.toList()) }) {
+            TextButton(onClick = { onSave(ordered.toList()) }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.audio_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
             }
         }

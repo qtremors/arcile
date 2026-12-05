@@ -5,7 +5,9 @@ import android.provider.Settings
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -35,6 +37,7 @@ val LocalSpecialFolderIconsEnabled = staticCompositionLocalOf { false }
 /** Owning-app icons for folders; drawn over the special or plain icon once resolved. */
 val LocalAppFolderIconsEnabled = staticCompositionLocalOf { false }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ArcileTheme(
     uiPreferences: UiPreferences,
@@ -183,6 +186,8 @@ fun ArcileTheme(
             false
         }
     }
+    // Specs built outside composition (transition lambdas, coroutines) read this instead of the local.
+    ArcileMotion.reducedMotion = reducedMotionEnabled
 
     CompositionLocalProvider(
         LocalCategoryColors provides categoryColors,
@@ -199,6 +204,9 @@ fun ArcileTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
+            // Material components (switches, buttons, menus, loading indicators) spring expressively,
+            // and fall back to the calmer standard scheme under Reduce Motion.
+            motionScheme = if (reducedMotionEnabled) MotionScheme.standard() else MotionScheme.expressive(),
             typography = Typography,
             shapes = ExpressiveShapes,
             content = content

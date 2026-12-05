@@ -125,6 +125,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import kotlin.math.sqrt
+import dev.qtremors.arcile.core.ui.SliderStepHaptics
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun PdfTopChrome(
@@ -213,6 +215,11 @@ internal fun PdfBottomChrome(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                SliderStepHaptics(
+                    value = sliderPage,
+                    valueRange = 0f..(pageCount - 1).toFloat(),
+                    steps = (pageCount - 2).coerceIn(0, 100)
+                )
                 Slider(
                     value = sliderPage,
                     onValueChange = { sliderPage = it },
@@ -489,7 +496,7 @@ internal fun PdfLoadFailure(
                 style = MaterialTheme.typography.bodySmall
             )
         }
-        Button(onClick = onOpenWith) {
+        Button(onClick = onOpenWith, shapes = ButtonDefaults.shapes()) {
             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.viewer_open_with))

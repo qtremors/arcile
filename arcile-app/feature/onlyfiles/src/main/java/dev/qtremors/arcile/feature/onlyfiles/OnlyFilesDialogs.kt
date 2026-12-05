@@ -72,6 +72,7 @@ import dev.qtremors.arcile.core.presentation.PropertiesUiModel
 import dev.qtremors.arcile.core.storage.domain.PropertiesAccessStatus
 import dev.qtremors.arcile.core.vault.domain.VaultNodeRef
 import dev.qtremors.arcile.core.vault.domain.VaultFolderTotals
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun VaultDeleteConfirmation(
@@ -395,7 +396,8 @@ internal fun VaultExternalAccessDialogs(
                 }
                 if (compatibilityCopy) viewModel.issuePlaintextFallbackAccess(nodes, launch)
                 else viewModel.issueExternalAccess(nodes, launch)
-            }) {
+            },
+                shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(if (compatibilityCopy) R.string.onlyfiles_create_copy
                 else R.string.onlyfiles_continue))
             }
@@ -403,11 +405,11 @@ internal fun VaultExternalAccessDialogs(
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!compatibilityCopy && plugin == null) {
-                    TextButton(onClick = { compatibilityCopy = true }) {
+                    TextButton(onClick = { compatibilityCopy = true }, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.onlyfiles_compatibility_copy))
                     }
                 }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) }
             }
         }
     )
@@ -473,6 +475,6 @@ internal fun OnlyFilesSecurityDisclosureDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(dev.qtremors.arcile.core.ui.R.string.onlyfiles_security_disclosure_title)) },
         text = { Text(stringResource(dev.qtremors.arcile.core.ui.R.string.onlyfiles_security_disclosure)) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.onlyfiles_cancel)) } }
+        confirmButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) } }
     )
 }

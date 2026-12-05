@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.feature.audio
 
 import dev.qtremors.arcile.core.ui.ExpressiveSwitch
@@ -52,12 +54,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RangeSlider
@@ -98,6 +98,10 @@ import java.io.File
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToLong
+import dev.qtremors.arcile.core.ui.SliderStepHaptics
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 
 
 @Composable
@@ -130,7 +134,7 @@ internal fun SegmentAndWaveformControls(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
-                TextButton(onClick = onAdd, enabled = enabled && canAdd) {
+                TextButton(onClick = onAdd, enabled = enabled && canAdd, shapes = ButtonDefaults.shapes()) {
                     Icon(Icons.Default.Add, contentDescription = null, Modifier.size(18.dp))
                     Text(stringResource(R.string.audio_editor_add_segment))
                 }
@@ -165,7 +169,8 @@ internal fun SegmentAndWaveformControls(
                     IconButton(
                         onClick = { onRemove(activeSelectionId) },
                         enabled = enabled,
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.size(40.dp),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             Icons.Default.DeleteOutline,
@@ -216,7 +221,7 @@ internal fun AudioMetadataSummary(source: AudioEditorSource) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showDetails = false }) {
+                TextButton(onClick = { showDetails = false }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(android.R.string.ok))
                 }
             }
@@ -415,7 +420,7 @@ internal fun PrecisionWaveformCard(
             ) {
                 if (waveformLoading) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+                        LoadingIndicator(modifier = Modifier.size(28.dp))
                         Spacer(Modifier.height(8.dp))
                         Text(
                             stringResource(R.string.audio_editor_building_waveform),
@@ -450,6 +455,7 @@ internal fun PrecisionWaveformCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.audio_editor_zoom), style = MaterialTheme.typography.labelMedium)
+                SliderStepHaptics(value = zoom, valueRange = 1f..32f, steps = 30)
                 Slider(
                     value = zoom,
                     onValueChange = onZoomChange,
@@ -494,7 +500,7 @@ internal fun PreviewControls(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = if (playing) onPause else onPlay, enabled = enabled) {
+            IconButton(onClick = if (playing) onPause else onPlay, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = stringResource(
@@ -518,7 +524,7 @@ internal fun PreviewControls(
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
-            IconButton(onClick = onStop, enabled = enabled) {
+            IconButton(onClick = onStop, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.Default.Stop, stringResource(R.string.audio_editor_stop))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -632,7 +638,8 @@ private fun TimeControl(
                 IconButton(
                     onClick = onSetToPlayhead,
                     enabled = enabled,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(32.dp),
+                    shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(
                         Icons.Default.MyLocation,
@@ -652,10 +659,10 @@ private fun TimeControl(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                IconButton(onClick = onDecrease, enabled = enabled, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onDecrease, enabled = enabled, modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Default.Remove, stringResource(R.string.audio_editor_decrease_time))
                 }
-                IconButton(onClick = onIncrease, enabled = enabled, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onIncrease, enabled = enabled, modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Default.Add, stringResource(R.string.audio_editor_increase_time))
                 }
             }

@@ -6,7 +6,6 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +43,7 @@ import dev.qtremors.arcile.core.ui.dialogs.RenameDialog
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 private enum class AudioBackAction {
     CLEAR_SELECTION,
@@ -120,7 +120,7 @@ internal fun AudioLibraryScreen(
         targetValue = if (miniPlayerVisible && (shellState.isChromeVisible ||
             state.selectedPaths.isNotEmpty() || state.clipboardState != null ||
             state.activeFileOperation != null)) 88.dp else 8.dp,
-        animationSpec = spring(),
+        animationSpec = ArcileMotion.spring(),
         label = "audio mini player clearance"
     )
     val selectedTracks = remember(state.tracks, state.selectedPaths) {
@@ -131,12 +131,12 @@ internal fun AudioLibraryScreen(
         state.clipboardState != null || state.activeFileOperation != null
     val bottomChromeOffset by animateDpAsState(
         targetValue = if (keepBottomChromeVisible) 0.dp else 260.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow),
         label = "audio bottom chrome offset"
     )
     val bottomChromeAlpha by animateFloatAsState(
         targetValue = if (keepBottomChromeVisible) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow),
         label = "audio bottom chrome alpha"
     )
     var showSearchBar by rememberSaveable {

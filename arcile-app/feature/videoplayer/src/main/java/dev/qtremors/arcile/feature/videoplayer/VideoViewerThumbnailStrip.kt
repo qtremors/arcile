@@ -3,7 +3,6 @@ package dev.qtremors.arcile.feature.videoplayer
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +34,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 private const val VIDEO_STRIP_PAINTER_CACHE_SIZE = 64
 internal const val VIDEO_STRIP_THUMBNAIL_SIZE_PX = 128
@@ -54,7 +54,7 @@ internal fun VideoViewerStripThumbnail(
 ) {
     val animElevation by animateDpAsState(
         targetValue = if (selected) 6.dp else 0.dp,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium
         ),
@@ -62,10 +62,7 @@ internal fun VideoViewerStripThumbnail(
     )
     val animScale by animateFloatAsState(
         targetValue = if (selected) 1f else 0.82f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = ArcileMotion.spatialSpring(),
         label = "thumbnailScale"
     )
     Box(

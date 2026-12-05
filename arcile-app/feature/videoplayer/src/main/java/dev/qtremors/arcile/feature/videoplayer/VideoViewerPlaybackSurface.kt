@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
@@ -97,6 +96,7 @@ import java.io.File
 import kotlin.math.max
 import kotlin.math.min
 import androidx.compose.foundation.pager.PagerState
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -131,7 +131,7 @@ internal fun VideoViewerPlaybackSurface(
             coroutineScope.launch {
                 dismissOffsetY.animateTo(
                     targetValue = 2000f,
-                    animationSpec = spring(
+                    animationSpec = ArcileMotion.spring(
                         dampingRatio = Spring.DampingRatioLowBouncy,
                         stiffness = Spring.StiffnessMediumLow
                     )
@@ -157,7 +157,7 @@ internal fun VideoViewerPlaybackSurface(
                 coroutineScope.launch {
                     dismissOffsetY.animateTo(
                         targetValue = 2000f,
-                        animationSpec = spring(
+                        animationSpec = ArcileMotion.spring(
                             dampingRatio = Spring.DampingRatioLowBouncy,
                             stiffness = Spring.StiffnessMediumLow
                         )
@@ -168,7 +168,7 @@ internal fun VideoViewerPlaybackSurface(
                 coroutineScope.launch {
                     dismissOffsetY.animateTo(
                         targetValue = 0f,
-                        animationSpec = spring(
+                        animationSpec = ArcileMotion.spring(
                             dampingRatio = Spring.DampingRatioLowBouncy,
                             stiffness = Spring.StiffnessMedium
                         )
@@ -545,12 +545,12 @@ internal fun VideoViewerPlaybackSurface(
                             if (shouldShowMetadata && verticalPagerState.currentPage == 0) {
                                 verticalPagerState.animateScrollToPage(
                                     1,
-                                    animationSpec = spring(stiffness = Spring.StiffnessLow)
+                                    animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)
                                 )
                             } else if (!shouldShowMetadata && verticalPagerState.currentPage == 1) {
                                 verticalPagerState.animateScrollToPage(
                                     0,
-                                    animationSpec = spring(stiffness = Spring.StiffnessLow)
+                                    animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)
                                 )
                             }
                         }

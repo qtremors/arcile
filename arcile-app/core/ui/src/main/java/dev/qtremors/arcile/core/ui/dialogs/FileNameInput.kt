@@ -29,8 +29,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.keyboardInputField
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import kotlinx.coroutines.delay
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
 enum class FileNameValidationError {
     Blank,
@@ -144,7 +144,7 @@ fun FileNameInput(
             },
             isError = validation.error != null && showValidationErrors,
             singleLine = true,
-            shape = ExpressiveShapes.medium,
+            shape = FieldShape,
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)

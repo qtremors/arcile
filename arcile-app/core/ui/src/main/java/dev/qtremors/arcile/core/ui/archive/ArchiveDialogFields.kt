@@ -32,8 +32,9 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.ArcileCardDropdownMenuItem
 import dev.qtremors.arcile.core.ui.ArcileCardExposedDropdownMenu
 import dev.qtremors.arcile.core.ui.keyboardInputField
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 fun PasswordInputField(
@@ -60,7 +61,7 @@ fun PasswordInputField(
             )
         },
         isError = isError,
-        shape = ExpressiveShapes.medium,
+        shape = FieldShape,
         supportingText = supportingText?.let { text -> { Text(text) } },
         visualTransformation = if (passwordVisible) {
             VisualTransformation.None
@@ -85,7 +86,8 @@ fun PasswordInputField(
                     onClick = onToggleVisibility,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .bounceClickable(onClick = onToggleVisibility)
+                        .bounceClickable(onClick = onToggleVisibility),
+                    shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(icon, contentDescription = contentDescription)
                 }
@@ -128,7 +130,7 @@ fun ArchiveDropdown(
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
             },
             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-            shape = ExpressiveShapes.medium,
+            shape = FieldShape,
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)

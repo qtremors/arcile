@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +32,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import dev.qtremors.arcile.core.ui.R as UiR
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 @Composable
 internal fun VaultStorageUsageDialog(
@@ -49,11 +50,11 @@ internal fun VaultStorageUsageDialog(
             val usage = result?.getOrNull()
             when {
                 usage != null -> VaultStorageUsageContent(usage)
-                result == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                result == null -> LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 else -> Text(stringResource(R.string.onlyfiles_vault_storage_unavailable))
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_close)) } }
+        confirmButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.action_close)) } }
     )
 }
 
@@ -115,7 +116,7 @@ internal fun VaultExternalGrantsDialog(
         text = {
             val active = grants
             when {
-                active == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                active == null -> LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 active.isEmpty() -> Text(stringResource(R.string.onlyfiles_vault_no_grants))
                 else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(active, key = VaultExternalGrant::token) { grant ->
@@ -141,13 +142,14 @@ internal fun VaultExternalGrantsDialog(
                                             revoking = null
                                         }
                                     }
-                                }
+                                },
+                                shapes = ButtonDefaults.shapes()
                             ) { Text(stringResource(R.string.onlyfiles_vault_revoke_grant)) }
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_close)) } }
+        confirmButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.action_close)) } }
     )
 }

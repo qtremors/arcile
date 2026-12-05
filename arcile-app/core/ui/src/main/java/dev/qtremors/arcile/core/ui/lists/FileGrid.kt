@@ -147,12 +147,14 @@ fun FileGridRows(
             if (row.thumbnailSizePx == thumbnailSizePx) row else row.copy(thumbnailSizePx = thumbnailSizePx)
         }
     }
-    val visibleRange by remember {
+    val visibleRangeState = remember {
         derivedStateOf {
             val visible = gridState.layoutInfo.visibleItemsInfo
             if (visible.isEmpty()) null else visible.first().index..visible.last().index
         }
     }
+    // Passed as a provider so only each item's thumbnail decision reads it, not the item scope.
+    val visibleRangeProvider = remember(visibleRangeState) { { visibleRangeState.value } }
     var lastInteractedIndex by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(displayRows) {
@@ -197,7 +199,7 @@ fun FileGridRows(
                     isInSelectionMode = selectedFiles.isNotEmpty(),
                     presentation = presentation,
                     itemIndex = index,
-                    visibleRange = visibleRange,
+                    visibleRange = visibleRangeProvider,
                     thumbnailPolicy = thumbnailPolicy,
                     onClick = {
                         if (selectedFiles.isNotEmpty()) {

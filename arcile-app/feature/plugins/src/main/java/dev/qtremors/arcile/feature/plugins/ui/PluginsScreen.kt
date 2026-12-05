@@ -71,6 +71,7 @@ import dagger.hilt.components.SingletonComponent
 import dev.qtremors.arcile.core.operation.android.apk.ApkUpdateCandidate
 import dev.qtremors.arcile.core.operation.android.apk.OnDeviceApkDiscovery
 import kotlinx.coroutines.launch
+import androidx.compose.material3.IconButtonDefaults
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -145,7 +146,8 @@ internal fun PluginsScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateBack,
-                        modifier = Modifier.clip(CircleShape).bounceClickable(onClick = onNavigateBack)
+                        modifier = Modifier.clip(CircleShape).bounceClickable(onClick = onNavigateBack),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                     }
@@ -233,7 +235,8 @@ internal fun PluginsScreen(
                                                 )
                                             }
                                         }
-                                    }) {
+                                    },
+                                        shapes = IconButtonDefaults.shapes()) {
                                         Icon(
                                             Icons.Default.SystemUpdate,
                                             stringResource(R.string.plugin_update_action),
@@ -246,17 +249,19 @@ internal fun PluginsScreen(
                                         context.startActivity(
                                             Intent(Intent.ACTION_DELETE, "package:${plugin.packageName}".toUri())
                                         )
-                                    }) {
+                                    },
+                                        shapes = IconButtonDefaults.shapes()) {
                                         Icon(Icons.Default.Delete, stringResource(R.string.uninstall))
                                     }
                                 } else if (row.catalog?.available == true) {
-                                    IconButton(onClick = { uriHandler.openUri(PluginManager.RELEASES_URL) }) {
+                                    IconButton(onClick = { uriHandler.openUri(PluginManager.RELEASES_URL) }, shapes = IconButtonDefaults.shapes()) {
                                         Icon(Icons.Default.CloudDownload, stringResource(R.string.install))
                                     }
                                 }
                                 IconButton(onClick = {
                                     uriHandler.openUri(plugin?.homepage ?: PluginManager.RELEASES_URL)
-                                }) {
+                                },
+                                    shapes = IconButtonDefaults.shapes()) {
                                     Icon(Icons.Default.Link, stringResource(R.string.view_github))
                                 }
                             }

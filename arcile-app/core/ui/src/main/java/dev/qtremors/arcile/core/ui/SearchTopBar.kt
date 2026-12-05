@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import androidx.compose.material3.IconButtonDefaults
 
 /** Compact app-wide search chrome based on the same expressive pill used by Arcile viewers. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -190,7 +191,7 @@ internal fun SearchPillTextField(
                     innerTextField()
                 }
                 if (value.isNotEmpty()) {
-                    IconButton(onClick = { onValueChange("") }) {
+                    IconButton(onClick = { onValueChange("") }, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Default.Clear, stringResource(R.string.action_clear))
                     }
                 }

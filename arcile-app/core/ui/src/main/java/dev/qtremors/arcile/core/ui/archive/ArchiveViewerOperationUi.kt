@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import dev.qtremors.arcile.core.ui.theme.spacing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +23,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.presentation.OperationUiState
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.storage.domain.storagePathName
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 
@@ -66,9 +66,9 @@ internal fun ArchiveOperationCard(
                 }
             }
             if (progress == null) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
             } else {
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     progress = { progress },
                     modifier = Modifier.fillMaxWidth()
                 )

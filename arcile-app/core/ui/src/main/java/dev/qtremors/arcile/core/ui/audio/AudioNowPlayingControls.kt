@@ -1,7 +1,6 @@
 package dev.qtremors.arcile.core.ui.audio
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,6 +56,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Bedtime
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @Composable
 internal fun AudioPlayerSongActions(
@@ -100,7 +100,7 @@ internal fun AudioPlayerTopBar(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onCollapse) {
+        IconButton(onClick = onCollapse, shapes = IconButtonDefaults.shapes()) {
             Icon(Icons.Default.KeyboardArrowDown,
                 contentDescription = stringResource(R.string.audio_collapse_player))
         }
@@ -122,7 +122,7 @@ internal fun AudioPlayerTopBar(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (onShowLyrics != null) IconButton(onClick = onShowLyrics) {
+        if (onShowLyrics != null) IconButton(onClick = onShowLyrics, shapes = IconButtonDefaults.shapes()) {
             Icon(if (lyricsVisible) Icons.Default.Album else Icons.Default.Lyrics,
                 contentDescription = stringResource(
                     if (lyricsVisible) R.string.audio_show_artwork else R.string.audio_lyrics
@@ -339,7 +339,7 @@ private fun PlaybackButtonSpectrum(levels: List<Float>, modifier: Modifier = Mod
     val animatedLevels = levels.mapIndexed { index, level ->
         animateFloatAsState(
             targetValue = level,
-            animationSpec = spring(dampingRatio = 0.85f, stiffness = 2400f),
+            animationSpec = ArcileMotion.spring(dampingRatio = 0.85f, stiffness = 2400f),
             label = "visualizer band $index"
         ).value
     }

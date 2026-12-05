@@ -15,7 +15,6 @@ import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
@@ -128,6 +127,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 data class PdfPageSize(
     val width: Int,
     val height: Int
@@ -507,8 +507,8 @@ fun StandalonePdfViewer(
 
             AnimatedVisibility(
                 visible = uiVisible && !infoVisible && !searchVisible,
-                enter = fadeIn(spring(stiffness = Spring.StiffnessLow)),
-                exit = fadeOut(spring(stiffness = Spring.StiffnessLow)),
+                enter = fadeIn(ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+                exit = fadeOut(ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
@@ -569,8 +569,8 @@ fun StandalonePdfViewer(
 
             AnimatedVisibility(
                 visible = uiVisible && document != null && !infoVisible && !searchVisible,
-                enter = fadeIn(spring(stiffness = Spring.StiffnessLow)),
-                exit = fadeOut(spring(stiffness = Spring.StiffnessLow)),
+                enter = fadeIn(ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+                exit = fadeOut(ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)

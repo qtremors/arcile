@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import dev.qtremors.arcile.core.ui.R
+import androidx.compose.material3.IconButtonDefaults
 
 private enum class ReorderFocusTarget {
     Up,
@@ -89,7 +90,8 @@ fun ReorderControls(
                 onMoveUp()
             },
             enabled = position > 0,
-            modifier = Modifier.focusRequester(upFocusRequester)
+            modifier = Modifier.focusRequester(upFocusRequester),
+            shapes = IconButtonDefaults.shapes()
         ) {
             Icon(
                 imageVector = Icons.Default.ArrowUpward,
@@ -102,7 +104,8 @@ fun ReorderControls(
                 onMoveDown()
             },
             enabled = position < itemCount - 1,
-            modifier = Modifier.focusRequester(downFocusRequester)
+            modifier = Modifier.focusRequester(downFocusRequester),
+            shapes = IconButtonDefaults.shapes()
         ) {
             Icon(
                 imageVector = Icons.Default.ArrowDownward,

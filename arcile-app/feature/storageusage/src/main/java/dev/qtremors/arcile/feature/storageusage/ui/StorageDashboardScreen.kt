@@ -36,7 +36,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import dev.qtremors.arcile.core.ui.ExpressiveTab
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import androidx.compose.material3.TopAppBarDefaults
@@ -77,6 +76,10 @@ import dev.qtremors.arcile.core.ui.theme.titleSmallSemiBold
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.ui.theme.getCategoryColor
 import kotlinx.coroutines.delay
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
+import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun StorageDashboardScreen(
@@ -96,7 +99,7 @@ internal fun StorageDashboardScreen(
     onRefreshUsage: () -> Unit
 ) {
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val allVolumes = state.allStorageVolumes
     val selectedVolume = selectedVolumeId?.let { requestedId ->
         allVolumes.firstOrNull { it.id == requestedId }
@@ -168,23 +171,25 @@ internal fun StorageDashboardScreen(
         }
 
     Scaffold(
+        modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = { Text(stringResource(R.string.storage_dashboard_title)) },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateBack,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .bounceClickable(onClick = onNavigateBack)
+                            .bounceClickable(onClick = onNavigateBack),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     if (explicitScope || selectedTabIndex == 1) {
-                        IconButton(onClick = onRefreshUsage) {
+                        IconButton(onClick = onRefreshUsage, shapes = IconButtonDefaults.shapes()) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = stringResource(R.string.refresh)
@@ -192,7 +197,7 @@ internal fun StorageDashboardScreen(
                         }
                     }
                 },
-                scrollBehavior = scrollBehavior
+                scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior)
             )
         }
     ) { padding ->

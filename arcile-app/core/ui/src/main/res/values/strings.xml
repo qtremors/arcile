@@ -86,7 +86,19 @@
     <string name="case_uppercase">UPPER</string>
     <string name="case_lowercase">lower</string>
     <string name="case_title_case">Title</string>
-    <string name="header_live_preview">Live Preview</string>
+    <string name="regex_preset_remove_brackets">Remove [brackets]</string>
+    <string name="regex_preset_remove_numbers">Remove (numbers)</string>
+    <string name="regex_preset_remove_leading_numbers">Remove leading 01 -</string>
+    <string name="regex_preset_normalize_spaces">Normalize spaces</string>
+    <string name="batch_rename_preview_hint">Type what to find to see the new names</string>
+    <plurals name="batch_rename_preview_summary">
+        <item quantity="one">%1$d of %2$d name changes</item>
+        <item quantity="other">%1$d of %2$d names change</item>
+    </plurals>
+    <plurals name="batch_rename_preview_problems">
+        <item quantity="one">%d name needs fixing</item>
+        <item quantity="other">%d names need fixing</item>
+    </plurals>
     <string name="error_duplicate_in_batch">Duplicate in batch</string>
     <string name="error_exists_on_disk">Target file already exists</string>
     <string name="error_invalid_chars">Invalid characters</string>
@@ -492,7 +504,7 @@
     <string name="audio_playback_pitch_value">Pitch %1$s×</string>
     <string name="audio_reset_playback">Reset</string>
     <string name="audio_sleep_timer">Sleep timer</string>
-    <string name="audio_sleep_minutes">%1$d minutes</string>
+    <string name="audio_sleep_minutes_short">%1$d min</string>
     <string name="audio_set_timer">Set timer</string>
     <string name="audio_cancel_timer">Cancel timer</string>
     <string name="audio_save">Save</string>

@@ -6,8 +6,6 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -92,6 +90,7 @@ import androidx.activity.compose.PredictiveBackHandler
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
 import dev.qtremors.arcile.core.ui.theme.spacing
 import kotlin.math.absoluteValue
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -139,7 +138,7 @@ internal fun OnboardingScreen(
         if (pagerState.currentPage != targetPage) {
             pagerState.animateScrollToPage(
                 page = targetPage,
-                animationSpec = tween(durationMillis = 420)
+                animationSpec = ArcileMotion.tween(durationMillis = 420)
             )
         }
     }

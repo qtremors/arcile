@@ -2,7 +2,6 @@ package dev.qtremors.arcile.presentation.ui
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.qtremors.arcile.core.storage.domain.FileCategories
 import dev.qtremors.arcile.core.storage.domain.FileModel
@@ -23,6 +22,7 @@ import dev.qtremors.arcile.feature.storageusage.StorageDashboardDestination
 import dev.qtremors.arcile.feature.storageusage.registerStorageDashboardRoute
 import dev.qtremors.arcile.feature.trash.registerTrashRoute
 import dev.qtremors.arcile.navigation.AppRoutes
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 internal fun NavGraphBuilder.registerFileRoutes(
     navController: NavHostController,
@@ -82,7 +82,7 @@ internal fun NavGraphBuilder.registerFileRoutes(
             }
         }
     )
-    composable<AppRoutes.Explorer> { backStackEntry ->
+    depthComposable<AppRoutes.Explorer> { backStackEntry ->
         val explorer = backStackEntry.toRoute<AppRoutes.Explorer>()
         navController.navigate(
             AppRoutes.Main(
@@ -96,7 +96,7 @@ internal fun NavGraphBuilder.registerFileRoutes(
             popUpTo<AppRoutes.Main> { inclusive = true }
         }
     }
-    composable<AppRoutes.Category> { backStackEntry ->
+    depthComposable<AppRoutes.Category> { backStackEntry ->
         val category = backStackEntry.toRoute<AppRoutes.Category>()
         BrowserRoute(
             entryRequest = BrowserEntryRequest(

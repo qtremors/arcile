@@ -38,6 +38,7 @@ import dev.qtremors.arcile.core.ui.theme.menuGroupLast
 import dev.qtremors.arcile.core.ui.theme.menuGroupMiddle
 import dev.qtremors.arcile.core.ui.theme.menuGroupSingle
 import dev.qtremors.arcile.plugin.ui.ViewerDropdownMenuItem
+import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
 
 @Composable
 fun ArcileDropdownMenuItem(
@@ -85,9 +86,8 @@ fun ArcileDropdownMenuItem(
     shape: Shape? = null,
     containerColor: Color? = null
 ) {
-    val haptics = rememberArcileHaptics()
     val actualShape = shape ?: if (isSelected) MaterialTheme.shapes.extraLarge else ExpressiveShapes.medium
-    val actualContainerColor = containerColor ?: if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+    val actualContainerColor = containerColor ?: if (isSelected) ArcileSurfaces.menuItemSelected else ArcileSurfaces.menuItem
 
     ViewerDropdownMenuItem(
         text = text,
@@ -100,13 +100,8 @@ fun ArcileDropdownMenuItem(
         shape = actualShape,
         containerColor = actualContainerColor,
         actionModifier = { base, isEnabled, action ->
-            base.bounceClickable(
-                enabled = isEnabled,
-                onClick = {
-                    haptics.selectionStart()
-                    action()
-                }
-            )
+            // bounceClickable already plays the tap haptic.
+            base.bounceClickable(enabled = isEnabled, onClick = action)
         }
     )
 }
@@ -155,7 +150,7 @@ private fun ArcileMenuQuickActionRow(actions: List<ArcileMenuQuickAction>) {
             .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 1.dp)
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.menuGroupSingle)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(ArcileSurfaces.menuItem)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
@@ -163,7 +158,7 @@ private fun ArcileMenuQuickActionRow(actions: List<ArcileMenuQuickAction>) {
             IconToggleButton(
                 checked = action.selected,
                 onCheckedChange = {
-                    haptics.selectionStart()
+                    haptics.selectionChanged()
                     action.onClick()
                 },
                 colors = IconButtonDefaults.iconToggleButtonColors(

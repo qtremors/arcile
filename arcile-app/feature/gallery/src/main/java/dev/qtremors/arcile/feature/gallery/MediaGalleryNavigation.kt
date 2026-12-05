@@ -12,7 +12,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.StorageNodeRef
@@ -21,6 +20,7 @@ import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.core.ui.clipboardStoredFeedback
 import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import kotlinx.coroutines.launch
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 sealed interface GalleryDestination {
     data class ViewMedia(
@@ -41,7 +41,7 @@ fun NavGraphBuilder.registerMediaGalleryRoute(
     onOpenWith: (FileModel) -> Unit,
     onFeedback: (ArcileFeedbackEvent) -> Unit = {}
 ) {
-    composable<AppRoutes.MediaGallery>(
+    depthComposable<AppRoutes.MediaGallery>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,
@@ -171,7 +171,7 @@ fun NavGraphBuilder.registerImageViewerRoute(
     onShareFile: (FileModel, Boolean) -> Unit,
     onOpenFileWith: (FileModel, Boolean) -> Unit
 ) {
-    composable<AppRoutes.ImageViewer>(
+    depthComposable<AppRoutes.ImageViewer>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,

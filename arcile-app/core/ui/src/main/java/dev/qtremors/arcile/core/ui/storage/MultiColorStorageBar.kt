@@ -8,7 +8,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.CategoryStorage
 import dev.qtremors.arcile.core.ui.theme.LocalCategoryColors
 import dev.qtremors.arcile.core.ui.theme.getCategoryColor
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @Composable
 fun MultiColorStorageBar(
@@ -73,8 +73,8 @@ fun MultiColorStorageBar(
             AnimatedContent(
                 targetState = showSegments,
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(500)) togetherWith
-                        fadeOut(animationSpec = tween(500))
+                    fadeIn(animationSpec = ArcileMotion.tween(500)) togetherWith
+                        fadeOut(animationSpec = ArcileMotion.tween(500))
                 },
                 modifier = Modifier.fillMaxSize(),
                 label = "storageBarContentTransition"
@@ -189,7 +189,7 @@ private fun RowScope.StorageBarSegment(fraction: Float, color: Color) {
 private fun animatedStorageFraction(target: Float, revealed: Boolean, label: String): Float {
     val fraction by animateFloatAsState(
         targetValue = if (revealed) target else 0f,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),

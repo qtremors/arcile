@@ -9,8 +9,6 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
@@ -86,6 +84,7 @@ import dev.qtremors.arcile.core.ui.arcileSwipeDirection
 import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -117,7 +116,7 @@ internal fun AudioMiniPlayer(
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ ->
-                    spring(
+                    ArcileMotion.spring(
                         dampingRatio = Spring.DampingRatioNoBouncy,
                         stiffness = Spring.StiffnessMediumLow
                     )
@@ -174,7 +173,7 @@ internal fun AudioMiniPlayer(
                                         try {
                                             dragOffset.animateTo(
                                                 targetValue = gestureThresholdPx * 2.5f,
-                                                animationSpec = spring(
+                                                animationSpec = ArcileMotion.spring(
                                                     stiffness = Spring.StiffnessMedium,
                                                     dampingRatio = Spring.DampingRatioNoBouncy
                                                 )
@@ -230,7 +229,7 @@ internal fun AudioMiniPlayer(
                             if (direction != 0) {
                                 swipeOffset.animateTo(
                                     direction * horizontalThresholdPx * 2f,
-                                    spring(stiffness = Spring.StiffnessMediumLow)
+                                    ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow)
                                 )
                                 if (direction > 0) onPrevious() else onNext()
                                 swipeOffset.snapTo(-direction * horizontalThresholdPx)
@@ -278,7 +277,7 @@ internal fun AudioMiniPlayer(
                                 ),
                                 animatedVisibilityScope = animatedVisibilityScope,
                                 boundsTransform = { _, _ ->
-                                    spring(
+                                    ArcileMotion.spring(
                                         dampingRatio = Spring.DampingRatioNoBouncy,
                                         stiffness = Spring.StiffnessMediumLow
                                     )
@@ -309,7 +308,7 @@ internal fun AudioMiniPlayer(
             Spacer(Modifier.width(16.dp))
             AnimatedContent(
                 targetState = track,
-                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                transitionSpec = { fadeIn(ArcileMotion.tween(180)) togetherWith fadeOut(ArcileMotion.tween(120)) },
                 label = "mini player track",
                 modifier = Modifier.weight(1f)
             ) { displayedTrack ->
@@ -387,7 +386,7 @@ internal fun resolveAudioMiniPlayerGesture(
 private suspend fun Animatable<Float, *>.settleMiniDrag() {
     animateTo(
         targetValue = 0f,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             stiffness = Spring.StiffnessMediumLow,
             dampingRatio = Spring.DampingRatioNoBouncy
         )

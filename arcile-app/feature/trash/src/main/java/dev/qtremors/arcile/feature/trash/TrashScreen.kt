@@ -91,6 +91,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.presentation.UiText
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -242,14 +243,16 @@ internal fun TrashScreen(
                             if (isSelectionMode) {
                                 IconButton(
                                     onClick = onClearSelection,
-                                    modifier = Modifier.clip(CircleShape)
+                                    modifier = Modifier.clip(CircleShape),
+                                    shapes = IconButtonDefaults.shapes()
                                 ) {
                                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_selection))
                                 }
                             } else {
                                 IconButton(
                                     onClick = onNavigateBack,
-                                    modifier = Modifier.clip(CircleShape)
+                                    modifier = Modifier.clip(CircleShape),
+                                    shapes = IconButtonDefaults.shapes()
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                                 }

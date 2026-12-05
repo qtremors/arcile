@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.core.ui.texteditor
 
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
@@ -9,7 +11,6 @@ import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -40,7 +41,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -81,6 +81,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 
 enum class TextEditorMode {
     EDIT, PREVIEW
@@ -308,10 +311,11 @@ fun StandaloneTextEditor(
                 TextButton(onClick = {
                     textState = TextFieldValue(draft.text)
                     recoveryDraft = null
-                }) { Text(stringResource(R.string.text_editor_recover_draft)) }
+                },
+                    shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.text_editor_recover_draft)) }
             },
             dismissButton = {
-                TextButton(onClick = { recoveryDraft = null }) {
+                TextButton(onClick = { recoveryDraft = null }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.text_editor_keep_current))
                 }
             }
@@ -324,7 +328,7 @@ fun StandaloneTextEditor(
     ) {
         Box(Modifier.fillMaxSize()) {
             when (val state = loadState) {
-                TextLoadState.Loading -> CircularProgressIndicator(
+                TextLoadState.Loading -> LoadingIndicator(
                     color = Color.White,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -347,8 +351,8 @@ fun StandaloneTextEditor(
                         targetState = mode,
                         modifier = Modifier.fillMaxSize(),
                         transitionSpec = {
-                            fadeIn(spring(stiffness = Spring.StiffnessLow)) togetherWith
-                                fadeOut(spring(stiffness = Spring.StiffnessLow))
+                            fadeIn(ArcileMotion.spring(stiffness = Spring.StiffnessLow)) togetherWith
+                                fadeOut(ArcileMotion.spring(stiffness = Spring.StiffnessLow))
                         },
                         label = "editorModeTransition"
                     ) { targetMode ->
@@ -453,18 +457,20 @@ fun StandaloneTextEditor(
                 TextButton(onClick = {
                     showUnsavedDialog = false
                     performSave(onSuccess = onNavigateBack)
-                }) { Text(stringResource(R.string.text_editor_save_and_exit)) }
+                },
+                    shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.text_editor_save_and_exit)) }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { showUnsavedDialog = false }) {
+                    TextButton(onClick = { showUnsavedDialog = false }, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.cancel))
                     }
                     TextButton(onClick = {
                         showUnsavedDialog = false
                         if (!privateSession) clearDraft(context, reference)
                         onNavigateBack()
-                    }) { Text(stringResource(R.string.text_editor_discard)) }
+                    },
+                        shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.text_editor_discard)) }
                 }
             }
         )
@@ -497,8 +503,8 @@ private fun LoadFailure(
             Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-            TextButton(onClick = onOpenWith) {
+            Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.retry)) }
+            TextButton(onClick = onOpenWith, shapes = ButtonDefaults.shapes()) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.open_app))

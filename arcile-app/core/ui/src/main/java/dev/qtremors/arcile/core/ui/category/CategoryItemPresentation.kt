@@ -40,6 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
 
 data class CategoryItemInfo(
     val title: String,
@@ -60,10 +62,7 @@ fun CategoryListItem(
 ) {
     val scale by animateFloatAsState(
         targetValue = if (selected) 0.98f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = ArcileMotion.spatialSpring(),
         label = "categoryListItemScale"
     )
     Row(
@@ -125,10 +124,7 @@ fun CategoryGridItem(
 ) {
     val scale by animateFloatAsState(
         targetValue = if (selected) 0.92f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = ArcileMotion.spatialSpring(),
         label = "categoryGridItemScale"
     )
     val shape = ExpressiveShapes.medium
@@ -255,7 +251,7 @@ fun CategoryFolderGridItem(
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(ArcileSurfaces.placeholder),
                 contentAlignment = Alignment.Center,
                 content = preview
             )

@@ -51,6 +51,7 @@ import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import dev.qtremors.arcile.core.ui.theme.spacing
+import androidx.compose.material3.IconButtonDefaults
 
 private enum class SettingsPage(val title: Int) {
     APPEARANCE(R.string.section_appearance),
@@ -92,7 +93,7 @@ internal fun SettingsScreen(
                     },
                     scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior),
                     navigationIcon = {
-                        IconButton(onClick = navigateBack) {
+                        IconButton(onClick = navigateBack, shapes = IconButtonDefaults.shapes()) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.back)

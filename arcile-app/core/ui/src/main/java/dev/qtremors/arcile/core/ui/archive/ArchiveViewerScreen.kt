@@ -41,7 +41,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -72,6 +71,12 @@ import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
+import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 
@@ -187,6 +192,7 @@ fun ArchiveViewerScreen(
         )
     }
 
+    val topBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     ArcileScreenScaffold(
         modifier = Modifier.graphicsLayer {
             if (isBackPredicting) {
@@ -196,7 +202,7 @@ fun ArchiveViewerScreen(
                 translationX = backProgress * 100.dp.toPx()
                 alpha = 1f - (backProgress * 0.4f)
             }
-        },
+        }.arcileTopAppBarNestedScroll(topBarScrollBehavior),
         isLoading = state.isLoading,
         snackbarHost = {
             ArcileSnackbarHost(
@@ -205,7 +211,7 @@ fun ArchiveViewerScreen(
             )
         },
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = {
                     if (isInSelectionMode) {
                         Text(
@@ -240,7 +246,8 @@ fun ArchiveViewerScreen(
                                 onNavigateBack()
                             }
                         },
-                        modifier = Modifier.clip(CircleShape)
+                        modifier = Modifier.clip(CircleShape),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             imageVector = if (isInSelectionMode) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
@@ -252,14 +259,16 @@ fun ArchiveViewerScreen(
                     if (isInSelectionMode) {
                         IconButton(
                             onClick = onSelectAll,
-                            modifier = Modifier.clip(CircleShape)
+                            modifier = Modifier.clip(CircleShape),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.select_all))
                         }
                         IconButton(
                             onClick = { onExtractSelected(null) },
                             enabled = state.extractionEnabled,
-                            modifier = Modifier.clip(CircleShape)
+                            modifier = Modifier.clip(CircleShape),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(Icons.Default.Unarchive, contentDescription = stringResource(R.string.archive_extract_archive))
                         }
@@ -267,7 +276,8 @@ fun ArchiveViewerScreen(
                         if (state.archiveFormat == ArchiveFormat.ZIP) {
                             IconButton(
                                 onClick = { showEncodingDialog = true },
-                                modifier = Modifier.clip(CircleShape)
+                                modifier = Modifier.clip(CircleShape),
+                                shapes = IconButtonDefaults.shapes()
                             ) {
                                 Icon(Icons.Default.TextFields, contentDescription = state.nameEncoding.displayName)
                             }
@@ -276,7 +286,8 @@ fun ArchiveViewerScreen(
                             IconButton(
                                 onClick = { onExtractCurrentFolder(null) },
                                 enabled = state.extractionEnabled,
-                                modifier = Modifier.clip(CircleShape)
+                                modifier = Modifier.clip(CircleShape),
+                                shapes = IconButtonDefaults.shapes()
                             ) {
                                 Icon(Icons.Default.Unarchive, contentDescription = stringResource(R.string.archive_extract_folder))
                             }
@@ -284,7 +295,8 @@ fun ArchiveViewerScreen(
                         IconButton(
                             onClick = { onExtractAll(null) },
                             enabled = state.extractionEnabled,
-                            modifier = Modifier.clip(CircleShape)
+                            modifier = Modifier.clip(CircleShape),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(Icons.Default.FolderZip, contentDescription = stringResource(R.string.archive_extract_archive))
                         }
@@ -296,7 +308,8 @@ fun ArchiveViewerScreen(
                         buttonColor = Color.Transparent,
                         buttonContentColor = MaterialTheme.colorScheme.onSurface
                     )
-                }
+                },
+                scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior)
             )
         }
     ) { padding ->
@@ -394,7 +407,7 @@ fun ArchiveViewerScreen(
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+                                    .background(ArcileSurfaces.placeholder, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(

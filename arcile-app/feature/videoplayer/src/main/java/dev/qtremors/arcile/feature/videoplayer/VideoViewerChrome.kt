@@ -3,7 +3,6 @@ package dev.qtremors.arcile.feature.videoplayer
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -98,6 +97,8 @@ import kotlinx.coroutines.launch
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowExtraAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import androidx.compose.material3.IconButtonDefaults
 
 internal data class VideoViewerChromeActions(
     val onPageSelected: suspend (Int) -> Unit,
@@ -134,8 +135,8 @@ internal fun VideoViewerTopChrome(
     val isLandscape = windowSize.width > windowSize.height
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-        exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)),
+        enter = fadeIn(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+        exit = fadeOut(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
         modifier = modifier.fillMaxWidth()
     ) {
         Box(
@@ -159,7 +160,8 @@ internal fun VideoViewerTopChrome(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.5f))
+                    .background(Color.Black.copy(alpha = 0.5f)),
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
@@ -297,8 +299,8 @@ internal fun VideoViewerBottomChrome(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-        exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)),
+        enter = fadeIn(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+        exit = fadeOut(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
         modifier = if (isLandscape) modifier.fillMaxSize() else modifier.fillMaxWidth()
     ) {
         Box(

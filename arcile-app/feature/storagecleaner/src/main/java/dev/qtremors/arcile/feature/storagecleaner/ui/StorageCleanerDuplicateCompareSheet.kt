@@ -54,6 +54,7 @@ import dev.qtremors.arcile.core.ui.rememberDateFormatter
 import dev.qtremors.arcile.core.ui.theme.titleMediumBold
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import java.util.Date
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -325,7 +326,8 @@ private fun DuplicateComparePane(
                     modifier = Modifier
                         .padding(end = 8.dp)
                         .clip(CircleShape)
-                        .semantics { contentDescription = deleteDescription }
+                        .semantics { contentDescription = deleteDescription },
+                    shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,

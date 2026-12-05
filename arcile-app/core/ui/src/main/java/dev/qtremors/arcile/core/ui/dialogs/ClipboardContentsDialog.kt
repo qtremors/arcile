@@ -27,6 +27,7 @@ import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import dev.qtremors.arcile.core.storage.domain.ClipboardState
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.presentation.formatFileSize
+import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +73,8 @@ fun ClipboardContentsDialog(
                     Spacer(modifier = Modifier.weight(1f))
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.clip(CircleShape)
+                        modifier = Modifier.clip(CircleShape),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close))
                     }
@@ -172,7 +174,8 @@ private fun ClipboardFileItem(
                 onClick = onRemove,
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(CircleShape)
+                    .clip(CircleShape),
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
