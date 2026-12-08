@@ -1,30 +1,34 @@
 package dev.qtremors.arcile.feature.trash
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SdCard
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Usb
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.qtremors.arcile.core.storage.domain.StorageKind
 import dev.qtremors.arcile.core.storage.domain.isIndexed
 import dev.qtremors.arcile.core.storage.domain.TrashMetadata
 import dev.qtremors.arcile.core.storage.domain.TrashRestoreStatus
+import dev.qtremors.arcile.core.ui.ArcileChoiceRow
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun RestoreItemDialog(
@@ -90,25 +94,24 @@ internal fun RestoreDestinationDialog(
         text = {
             Column {
                 Text(stringResource(R.string.select_restore_destination_description))
-                Spacer(modifier = Modifier.height(8.dp))
-                LazyColumn {
-                    items(indexedVolumes) { volume ->
-                        ListItem(
-                            content = { Text(volume.name) },
-                            supportingContent = {
-                                Text(
-                                    volume.path,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                Spacer(modifier = Modifier.height(16.dp))
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    itemsIndexed(indexedVolumes) { index, volume ->
+                        ArcileChoiceRow(
+                            title = volume.name,
+                            description = volume.path,
+                            icon = when (volume.kind) {
+                                StorageKind.SD_CARD -> Icons.Default.SdCard
+                                StorageKind.OTG -> Icons.Default.Usb
+                                else -> Icons.Default.Storage
                             },
-                            modifier = Modifier
-                                .clip(ExpressiveShapes.medium)
-                                .bounceClickable {
-                                    onRestore(state.selectedTrashIdsForDestination, volume.path)
-                                    onDismiss()
-                                },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                            selected = false,
+                            onClick = {
+                                onRestore(state.selectedTrashIdsForDestination, volume.path)
+                                onDismiss()
+                            },
+                            index = index,
+                            count = indexedVolumes.size
                         )
                     }
                 }
@@ -181,9 +184,8 @@ private fun DialogTextButton(
     onClick: () -> Unit
 ) {
     TextButton(
-        onClick = onClick,
-        shape = ExpressiveShapes.medium,
-        modifier = Modifier.bounceClickable(onClick = onClick)
+        onClick = withTapHaptic(onClick),
+        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
     ) {
         Text(text)
     }

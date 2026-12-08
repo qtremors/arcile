@@ -7,17 +7,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +23,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.feature.settings.PreferencesBackupUiState
 import dev.qtremors.arcile.core.ui.settings.SettingsSection
 
@@ -41,7 +38,7 @@ internal fun SettingsBackupSection(
     val enabled = state != PreferencesBackupUiState.Busy
     SettingsSection(title = stringResource(R.string.section_setup), showTitle = showHeading) {
         SegmentedListItem(
-            onClick = { if (enabled) onExport() },
+            onClick = withTapHaptic(onExport),
             enabled = enabled,
             shapes = dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes(index = 0, count = 2),
             content = { Text(stringResource(R.string.settings_backup_export)) },
@@ -76,7 +73,7 @@ internal fun SettingsBackupSection(
             modifier = Modifier.height(IntrinsicSize.Min)
         )
         SegmentedListItem(
-            onClick = { if (enabled) onRestore() },
+            onClick = withTapHaptic(onRestore),
             enabled = enabled,
             shapes = dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes(index = 1, count = 2),
             content = { Text(stringResource(R.string.settings_backup_restore)) },

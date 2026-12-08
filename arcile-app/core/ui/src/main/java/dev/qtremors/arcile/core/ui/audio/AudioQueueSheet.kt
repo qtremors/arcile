@@ -36,14 +36,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
+import dev.qtremors.arcile.core.ui.withTapHaptic
 
 import dev.qtremors.arcile.core.ui.R
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AudioQueueSheet(
     queue: List<AudioTrack>,
@@ -119,61 +123,48 @@ fun AudioQueueSheet(
                         listState.animateScrollToItem((currentIndex - 1).coerceAtLeast(0))
                     }
                 }
-                LazyColumn(state = listState) {
+                LazyColumn(
+                    state = listState,
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                ) {
                     itemsIndexed(
                         items = queue,
                         key = { _, track -> track.file.reference }
                     ) { index, track ->
                         var menuExpanded by remember(track.file.reference) { mutableStateOf(false) }
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (index == currentIndex) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
+                        val isCurrent = index == currentIndex
+                        val onTrackTap = withTapHaptic { onTrackClick(track.file.reference) }
+                        SegmentedListItem(
+                            selected = isCurrent,
+                            onClick = onTrackTap,
+                            shapes = expressiveSegmentedShapes(index = index, count = queue.size),
+                            colors = ListItemDefaults.segmentedColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedSupportingContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTrailingContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
+                            leadingContent = { artwork(track, Modifier.size(52.dp)) },
+                            supportingContent = {
+                                Text(
+                                    track.artist ?: stringResource(R.string.audio_unknown_artist),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .bounceClickable { onTrackClick(track.file.reference) }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                artwork(track, Modifier.size(52.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        track.displayTitle,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = if (index == currentIndex) {
-                                            FontWeight.SemiBold
-                                        } else {
-                                            FontWeight.Normal
-                                        },
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        track.artist
-                                            ?: stringResource(R.string.audio_unknown_artist),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                if (index == currentIndex) {
-                                    Box(
-                                        modifier = Modifier.size(40.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Equalizer,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                    }
+                            content = {
+                                Text(
+                                    track.displayTitle,
+                                    fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (isCurrent) {
+                                    Icon(Icons.Default.Equalizer, contentDescription = null)
                                 }
                                 Box {
                                     IconButton(onClick = { menuExpanded = true }, shapes = IconButtonDefaults.shapes()) {
@@ -219,7 +210,8 @@ fun AudioQueueSheet(
                                     )
                                 }
                             }
-                        }
+                            }
+                        )
                     }
                 }
             }

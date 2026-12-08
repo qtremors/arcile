@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -94,7 +94,7 @@ internal fun QuickAccessRoute(
             title = { Text(stringResource(R.string.quick_access_error_title)) },
             text = { Text(message) },
             confirmButton = {
-                Button(onClick = viewModel::dismissError, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = viewModel::dismissError, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.ok))
                 }
             }

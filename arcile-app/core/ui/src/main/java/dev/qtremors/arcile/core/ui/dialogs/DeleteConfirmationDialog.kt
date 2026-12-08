@@ -1,6 +1,7 @@
 package dev.qtremors.arcile.core.ui.dialogs
 
-import dev.qtremors.arcile.core.ui.ExpressiveSwitch
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.ArcileToggleRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -28,7 +29,6 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.DeleteDecision
 import dev.qtremors.arcile.core.storage.domain.DeleteDestination
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import androidx.compose.material3.ButtonDefaults
 
@@ -156,105 +156,33 @@ fun DeleteConfirmationDialog(
                 }
 
                 if (showPermanentDeleteToggle && resolvedDecision.destination != DeleteDestination.MixedBlocked) {
+                    val showShred = isPermanentDeleteChecked && onToggleShred != null
+                    val rowCount = if (showShred) 2 else 1
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val togglePermanentDeleteClick = {
-                            onTogglePermanentDelete()
-                        }
-                        Surface(
-                            shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.large)
-                                .semantics(mergeDescendants = true) {
-                                    if (!isPermanentDeleteToggleEnabled) disabled()
-                                }
-                                .bounceClickable(
-                                    enabled = isPermanentDeleteToggleEnabled,
-                                    onClick = togglePermanentDeleteClick
-                                )
-                        ) {
-                            ListItem(
-                                content = {
-                                    Text(
-                                        text = permanentlyDeleteLabel,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = if (isPermanentDeleteToggleEnabled) {
-                                            MaterialTheme.colorScheme.onSurface
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                        }
-                                    )
-                                },
-                                supportingContent = {
-                                    Text(
-                                        text = stringResource(R.string.permanently_delete_checkbox_description),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (isPermanentDeleteToggleEnabled) {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                                        }
-                                    )
-                                },
-                                trailingContent = {
-                                    ExpressiveSwitch(
-                                        checked = isPermanentDeleteChecked,
-                                        onCheckedChange = null,
-                                        enabled = isPermanentDeleteToggleEnabled,
-                                        modifier = Modifier
-                                            .testTag("permanent_delete_switch")
-                                            .semantics {
-                                                contentDescription = permanentlyDeleteLabel
-                                            }
-                                    )
-                                },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                modifier = Modifier.padding(vertical = 4.dp)
+                        ArcileToggleRow(
+                            title = permanentlyDeleteLabel,
+                            description = stringResource(R.string.permanently_delete_checkbox_description),
+                            checked = isPermanentDeleteChecked,
+                            onCheckedChange = { onTogglePermanentDelete() },
+                            enabled = isPermanentDeleteToggleEnabled,
+                            index = 0,
+                            count = rowCount,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            switchModifier = Modifier.testTag("permanent_delete_switch")
+                        )
+                        if (showShred) {
+                            ArcileToggleRow(
+                                title = stringResource(R.string.shred_permanently_checkbox),
+                                description = stringResource(R.string.shred_permanently_checkbox_description),
+                                checked = isShredChecked,
+                                onCheckedChange = { onToggleShred?.invoke() },
+                                index = 1,
+                                count = rowCount,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                             )
-                        }
-
-                        if (isPermanentDeleteChecked && onToggleShred != null) {
-                            val toggleShredClick = {
-                                haptics.selectionChanged()
-                                onToggleShred()
-                            }
-                            Surface(
-                                shape = MaterialTheme.shapes.large,
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.large)
-                                    .bounceClickable(onClick = toggleShredClick)
-                            ) {
-                                ListItem(
-                                    content = {
-                                        Text(
-                                            text = stringResource(R.string.shred_permanently_checkbox),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    },
-                                    supportingContent = {
-                                        Text(
-                                            text = stringResource(R.string.shred_permanently_checkbox_description),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    },
-                                    trailingContent = {
-                                        Checkbox(
-                                            checked = isShredChecked,
-                                            onCheckedChange = null
-                                        )
-                                    },
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                    modifier = Modifier.padding(vertical = 4.dp)
-                                )
-                            }
                         }
                     }
                 }
@@ -268,8 +196,7 @@ fun DeleteConfirmationDialog(
                 }
                 Button(
                     onClick = confirmClick,
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.bounceClickable(onClick = confirmClick),
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
                     colors = if (irreversible) {
                         ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error,
@@ -296,8 +223,7 @@ fun DeleteConfirmationDialog(
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.bounceClickable(onClick = onDismiss),
+                onClick = withTapHaptic(onDismiss),
                 shapes = ButtonDefaults.shapes()
             ) {
                 Text(stringResource(R.string.cancel))

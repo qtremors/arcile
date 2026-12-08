@@ -65,6 +65,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -72,7 +75,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -115,7 +117,6 @@ import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.LocalMarqueeFilenames
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import java.io.Closeable
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -125,8 +126,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import kotlin.math.sqrt
-import dev.qtremors.arcile.core.ui.SliderStepHaptics
 import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileSlider
 
 @Composable
 internal fun PdfTopChrome(
@@ -215,12 +216,7 @@ internal fun PdfBottomChrome(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                SliderStepHaptics(
-                    value = sliderPage,
-                    valueRange = 0f..(pageCount - 1).toFloat(),
-                    steps = (pageCount - 2).coerceIn(0, 100)
-                )
-                Slider(
+                ArcileSlider(
                     value = sliderPage,
                     onValueChange = { sliderPage = it },
                     onValueChangeFinished = { onPageChange(sliderPage.roundToInt()) },
@@ -310,27 +306,22 @@ private fun PdfOverflowMenu(
     var expanded by remember { mutableStateOf(false) }
     val haptics = rememberArcileHaptics()
     Box {
-        Surface(
-            onClick = {
+        FilledIconToggleButton(
+            checked = expanded,
+            onCheckedChange = {
                 haptics.toggleMenu()
-                expanded = true
+                expanded = it
             },
-            shape = CircleShape,
-            color = Color.Black.copy(alpha = 0.5f),
-            modifier = Modifier
-                .size(48.dp)
-                .bounceClickable {
-                    haptics.toggleMenu()
-                    expanded = true
-                }
+            shapes = IconButtonDefaults.toggleableShapes(),
+            colors = IconButtonDefaults.filledIconToggleButtonColors(
+                containerColor = Color.Black.copy(alpha = 0.5f),
+                contentColor = Color.White,
+                checkedContainerColor = Color.White,
+                checkedContentColor = Color.Black
+            ),
+            modifier = Modifier.size(48.dp)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.action_more_options),
-                    tint = Color.White
-                )
-            }
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more_options))
         }
         ArcileDropdownMenu(
             expanded = expanded,
@@ -510,17 +501,20 @@ private fun IconButtonSurface(
     description: String,
     onClick: () -> Unit
 ) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = Color.Black.copy(alpha = 0.62f),
-        modifier = Modifier
-            .size(48.dp)
-            .bounceClickable(onClick = onClick)
+    val haptics = rememberArcileHaptics()
+    FilledIconButton(
+        onClick = {
+            haptics.tap()
+            onClick()
+        },
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = Color.Black.copy(alpha = 0.62f),
+            contentColor = Color.White
+        ),
+        modifier = Modifier.size(48.dp)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = description, tint = Color.White)
-        }
+        Icon(icon, contentDescription = description)
     }
 }
 

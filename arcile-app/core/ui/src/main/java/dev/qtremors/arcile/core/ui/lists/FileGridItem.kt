@@ -1,6 +1,5 @@
 package dev.qtremors.arcile.core.ui.lists
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -19,9 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -147,7 +144,7 @@ fun FileGridItem(
         isInSelectionMode &&
         !file.isDirectory
 
-    Card(
+    Surface(
         modifier = modifier
             .then(
                 if (isHighlighted) Modifier.testTag("highlighted_file_${file.reference}")
@@ -175,15 +172,13 @@ fun FileGridItem(
                 onLongClick = onLongClick
             ),
         shape = itemShape,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) {
+        color = if (isSelected) {
                 MaterialTheme.colorScheme.primaryContainer
             } else if (isHighlighted) {
                 MaterialTheme.colorScheme.secondaryContainer
             } else {
                 MaterialTheme.colorScheme.surfaceContainer
             }
-        )
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             FileGridPreview(
@@ -307,9 +302,9 @@ private fun FileGridPreview(
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(28.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.CheckCircle,
+                    imageVector = Icons.Default.Check,
                     contentDescription = stringResource(R.string.item_selected_label),
-                    modifier = Modifier.fillMaxSize().padding(4.dp)
+                    modifier = Modifier.fillMaxSize().padding(5.dp)
                 )
             }
         }

@@ -19,6 +19,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Tune
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
+import dev.qtremors.arcile.core.ui.EmptyState
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,9 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -56,11 +58,13 @@ import dev.qtremors.arcile.core.storage.domain.StorageCleanerRules
 import dev.qtremors.arcile.core.storage.domain.StorageCleanerScanProgress
 import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
+import androidx.compose.material3.ButtonDefaults
 
 private val cleanerPathListSaver = Saver<List<String>, ArrayList<String>>(
     save = { ArrayList(it) },
@@ -109,7 +113,7 @@ internal fun CleanerDetailsScreen(
     Scaffold(
         modifier = Modifier.arcileTopAppBarNestedScroll(topBarScrollBehavior),
         topBar = {
-            LargeTopAppBar(
+            LargeFlexibleTopAppBar(
                 title = {
                     if (isInSelectionMode) {
                         Text(pluralStringResource(R.plurals.selected_count, selectedFiles.size, selectedFiles.size))
@@ -119,14 +123,13 @@ internal fun CleanerDetailsScreen(
                 },
                 navigationIcon = {
                     IconButton(
-                        onClick = {
+                        onClick = withTapHaptic {
                             if (isInSelectionMode) {
                                 onSelectedFilesChange(emptySet())
                             } else {
                                 onNavigateBack()
                             }
                         },
-                        modifier = Modifier.clip(CircleShape),
                         shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
@@ -140,10 +143,9 @@ internal fun CleanerDetailsScreen(
                 actions = {
                     if (isInSelectionMode) {
                         IconButton(
-                            onClick = { onRequestClean(selectedFiles) },
+                            onClick = withTapHaptic { onRequestClean(selectedFiles) },
                             enabled = isLoaded && !isCleaning && !isScanning,
-                            modifier = Modifier.clip(CircleShape),
-                            shapes = IconButtonDefaults.shapes()
+                                shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
@@ -153,7 +155,7 @@ internal fun CleanerDetailsScreen(
                         }
                     }
                     IconButton(
-                        onClick = {
+                        onClick = withTapHaptic {
                             val selectablePaths = selectableCandidates.map { it.absolutePath }.toSet()
                             if (allSelectableSelected) {
                                 onSelectedFilesChange(selectedFiles - selectablePaths)
@@ -161,7 +163,6 @@ internal fun CleanerDetailsScreen(
                                 onSelectedFilesChange(selectedFiles + selectablePaths)
                             }
                         },
-                        modifier = Modifier.clip(CircleShape),
                         shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
@@ -169,14 +170,13 @@ internal fun CleanerDetailsScreen(
                             contentDescription = stringResource(
                                 if (allSelectableSelected) R.string.clear_selection else R.string.cleaner_select_all
                             ),
-                            tint = if (allSelectableSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            tint = if (allSelectableSelected) MaterialTheme.colorScheme.primary else LocalContentColor.current
                         )
                     }
                     if (!isInSelectionMode) {
                         IconButton(
-                            onClick = { showSectionSettings = true },
-                            modifier = Modifier.clip(CircleShape),
-                            shapes = IconButtonDefaults.shapes()
+                            onClick = withTapHaptic { showSectionSettings = true },
+                                shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Tune,
@@ -187,9 +187,8 @@ internal fun CleanerDetailsScreen(
                             )
                         }
                         IconButton(
-                            onClick = { showRiskInfo = true },
-                            modifier = Modifier.clip(CircleShape),
-                            shapes = IconButtonDefaults.shapes()
+                            onClick = withTapHaptic { showRiskInfo = true },
+                                shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Info,
@@ -198,7 +197,18 @@ internal fun CleanerDetailsScreen(
                         }
                     }
                 },
-                scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior)
+                scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior, forceCompact = isInSelectionMode),
+                colors = if (isInSelectionMode) {
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        scrolledContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                } else {
+                    TopAppBarDefaults.topAppBarColors()
+                }
             )
         }
     ) { padding ->
@@ -235,16 +245,12 @@ internal fun CleanerDetailsScreen(
             if (group.candidates.isEmpty() && !isScanning) {
                 LazyColumn(modifier = Modifier.weight(1f)) {
                     item {
-                        Box(
+                        EmptyState(
                             modifier = Modifier.fillParentMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.cleaner_empty),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                            icon = cleanerIcon(group.type),
+                            title = stringResource(R.string.cleaner_empty),
+                            description = cleanerDescription(group.type)
+                        )
                     }
                 }
             } else if (group.type == CleanerGroupType.Duplicates) {
@@ -255,7 +261,8 @@ internal fun CleanerDetailsScreen(
                 }
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(duplicateGroups, key = { it.first().absolutePath }) { filesInGroup ->
                         DuplicateGroupCard(
@@ -282,7 +289,8 @@ internal fun CleanerDetailsScreen(
                 }
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(versionFamilies, key = { it.first().filenameVersionMetadata?.familyKey ?: it.first().absolutePath }) { filesInFamily ->
                         FilenameVersionFamilyCard(
@@ -345,8 +353,8 @@ internal fun CleanerDetailsScreen(
             confirmButton = {
                 val dismissClick = { showRiskInfo = false }
                 TextButton(
-                    onClick = dismissClick,
-                    shape = ExpressiveShapes.medium
+                    onClick = withTapHaptic(dismissClick),
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Text(stringResource(R.string.ok))
                 }
@@ -412,7 +420,7 @@ private fun CleanerDetailStorageMap(
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f)
             )
-            val context = androidx.compose.ui.platform.LocalContext.current
+            val context = LocalContext.current
             Text(
                 stringResource(
                     R.string.cleaner_detail_storage_selected,

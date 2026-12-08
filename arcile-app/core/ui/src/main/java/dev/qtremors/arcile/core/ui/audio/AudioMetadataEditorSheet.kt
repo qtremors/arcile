@@ -51,6 +51,7 @@ import androidx.compose.ui.window.DialogProperties
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import kotlinx.coroutines.launch
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -189,14 +190,15 @@ fun AudioMetadataEditorSheet(
                 }
                 AudioEditorSection(stringResource(R.string.audio_artwork_section)) {
                     FilledTonalButton(onClick = { chooseArtwork.launch("image/*") },
-                        modifier = Modifier.fillMaxWidth().height(56.dp), shape = ExpressiveShapes.medium) {
+                        modifier = Modifier.fillMaxWidth().height(56.dp), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
+                    ) {
                         Text(stringResource(if (artworkUri == null) R.string.audio_choose_artwork
                             else R.string.audio_artwork_selected))
                     }
                     TextButton(onClick = {
                         artworkUri = null
                         removeArtwork = true
-                    }, modifier = Modifier.fillMaxWidth(), shape = ExpressiveShapes.medium) {
+                    }, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
                         Text(stringResource(if (removeArtwork) R.string.audio_artwork_removed
                         else R.string.audio_remove_artwork)) }
                 }
@@ -230,7 +232,8 @@ fun AudioMetadataEditorSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Button(onClick = ::save, enabled = !saving && !loading && lyricsLoaded,
-                modifier = Modifier.fillMaxWidth().height(56.dp), shape = ExpressiveShapes.medium) {
+                modifier = Modifier.fillMaxWidth().height(56.dp), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
+            ) {
                 Text(stringResource(R.string.audio_save_to_file))
             }
             Spacer(Modifier.height(12.dp))

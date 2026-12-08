@@ -2,27 +2,16 @@
 
 package dev.qtremors.arcile.feature.gallery
 
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import dev.qtremors.arcile.core.ui.category.CategoryItemInfo
+import dev.qtremors.arcile.core.ui.category.CategoryFolderGridItem
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -35,15 +24,14 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,11 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.FileSortOption
@@ -65,8 +50,6 @@ import dev.qtremors.arcile.core.ui.image.ThumbnailPolicy
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
 import dev.qtremors.arcile.core.ui.ArcileSectionHeader
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -250,7 +233,6 @@ internal fun MediaGalleryFoldersGrid(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FolderGridItem(
     folder: MediaGalleryFolder,
@@ -264,129 +246,68 @@ private fun FolderGridItem(
     modifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    val folderShape = ExpressiveShapes.large
 
     Box(modifier = modifier) {
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            ),
-            shape = folderShape,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(folderShape)
-                .combinedClickable(
-                    onClick = { onSelectFolder(folder.path) },
-                    onLongClick = {
-                        if (folder.path != FAVORITES_FOLDER_PATH) {
-                            showMenu = true
-                        }
-                    }
+        CategoryFolderGridItem(
+            info = CategoryItemInfo(
+                title = folder.label,
+                detailLines = listOf(
+                    pluralStringResource(R.plurals.image_gallery_folder_count, folder.count, folder.count)
                 )
+            ),
+            onClick = { onSelectFolder(folder.path) },
+            onLongClick = if (folder.path != null && folder.path != FAVORITES_FOLDER_PATH) {
+                { showMenu = true }
+            } else {
+                null
+            }
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
-                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                        .background(ArcileSurfaces.placeholder)
-                ) {
-                    if (coverFile != null) {
-                        GalleryThumbnail(
-                            file = coverFile,
-                            thumbnailKey = ThumbnailKey.from(coverFile),
-                            thumbnailPolicy = thumbnailPolicy,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Folder,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                modifier = Modifier.size(48.dp)
-                            )
-                        }
-                    }
+            if (coverFile != null) {
+                GalleryThumbnail(
+                    file = coverFile,
+                    thumbnailKey = ThumbnailKey.from(coverFile),
+                    thumbnailPolicy = thumbnailPolicy,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Folder,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.size(48.dp)
+                )
+            }
 
-                    if (folder.path == FAVORITES_FOLDER_PATH) {
-                        Box(
-                            modifier = Modifier
-                                .padding(8.dp)
-                                .background(Color.Black.copy(alpha = 0.6f), CircleShape)
-                                .size(32.dp)
-                                .align(Alignment.TopStart),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Favorite,
-                                contentDescription = null,
-                                tint = Color.Red,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    } else if (isPinned) {
-                        Box(
-                            modifier = Modifier
-                                .padding(8.dp)
-                                .background(Color.Black.copy(alpha = 0.6f), CircleShape)
-                                .size(32.dp)
-                                .align(Alignment.TopStart),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PushPin,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+            when {
+                folder.path == FAVORITES_FOLDER_PATH -> FolderBadge(
+                    icon = Icons.Default.Favorite,
+                    tint = Color.Red,
+                    modifier = Modifier.align(Alignment.TopStart)
+                )
+                isPinned -> FolderBadge(
+                    icon = Icons.Default.PushPin,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.align(Alignment.TopStart)
+                )
+            }
 
-                    if (canPasteToFolder) {
-                        Surface(
-                            onClick = { folder.path?.let(onPasteToFolder) },
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            shadowElevation = 4.dp,
-                            tonalElevation = 4.dp,
-                            modifier = Modifier
-                                .padding(8.dp)
-                                .size(40.dp)
-                                .align(Alignment.TopEnd)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.ContentPaste,
-                                    contentDescription = stringResource(R.string.action_paste_here),
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-                Column(
+            if (canPasteToFolder) {
+                FilledIconButton(
+                    onClick = withTapHaptic { folder.path?.let(onPasteToFolder) },
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp)
+                        .padding(8.dp)
+                        .size(40.dp)
+                        .align(Alignment.TopEnd)
                 ) {
-                    Text(
-                        text = folder.label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = androidx.compose.ui.res.pluralStringResource(R.plurals.image_gallery_folder_count, folder.count, folder.count),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Icon(
+                        imageVector = Icons.Default.ContentPaste,
+                        contentDescription = stringResource(R.string.action_paste_here),
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -419,6 +340,26 @@ private fun FolderGridItem(
                         }
                     )
                 }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FolderBadge(icon: ImageVector, tint: Color, modifier: Modifier = Modifier) {
+    Surface(
+        shape = CircleShape,
+        color = Color.Black.copy(alpha = 0.6f),
+        modifier = modifier
+            .padding(8.dp)
+            .size(32.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(18.dp)
             )
         }
     }

@@ -11,14 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,6 +35,7 @@ import dev.qtremors.arcile.core.ui.EmptyStateVariant
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.settings.SettingsSection
 import dev.qtremors.arcile.core.ui.storage.StorageManagementCard
+import dev.qtremors.arcile.core.ui.withTapHaptic
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -50,9 +50,10 @@ internal fun SettingsStorageSection(
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         if (showHeading) ArcileSectionHeader(text = stringResource(R.string.section_storage))
         SettingsSection(title = stringResource(R.string.storage_management_title)) {
-            Card(
+            Surface(
                 shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -93,7 +94,7 @@ internal fun SettingsStorageSection(
         }
         SettingsSection(title = stringResource(R.string.settings_storage_temporary_section)) {
             SegmentedListItem(
-                onClick = { if (!cache.isBusy && cache.fileCount > 0) onClearExternalCache() },
+                onClick = withTapHaptic(onClearExternalCache),
                 enabled = !cache.isBusy && cache.fileCount > 0,
                 shapes = dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes(index = 0, count = 1),
                 content = { Text(stringResource(R.string.clear_external_access_cache)) },

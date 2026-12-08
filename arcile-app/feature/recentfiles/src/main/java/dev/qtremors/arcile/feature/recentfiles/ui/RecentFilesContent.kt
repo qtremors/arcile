@@ -251,6 +251,7 @@ internal fun RecentFilesContent(
                     contentType = { _, file -> if (file.isDirectory) "directory" else "file" }
                 ) { _, file ->
                     FileItemRow(
+                        modifier = Modifier.animateItem(),
                         file = file,
                         formattedDate = formatter.format(Date(file.lastModified)),
                         isSelected = state.selectedFiles.contains(file.reference),

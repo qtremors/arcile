@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -36,9 +35,12 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,8 +60,9 @@ import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.LocalMarqueeFilenames
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.withTapHaptic
 
 @Composable
 internal fun TextEditorTopChrome(
@@ -241,10 +244,10 @@ internal fun TextEditorBottomChrome(
                 }
                 Spacer(Modifier.weight(1f))
                 Box {
-                    ViewerIconButton(
-                        icon = Icons.Default.MoreVert,
+                    ViewerMenuButton(
+                        expanded = showMenu,
                         description = stringResource(R.string.action_more_options),
-                        onClick = { showMenu = true }
+                        onExpandedChange = { showMenu = it }
                     )
                     ArcileDropdownMenu(
                         expanded = showMenu,
@@ -287,22 +290,48 @@ internal fun TextEditorBottomChrome(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ViewerIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     description: String,
     onClick: () -> Unit
 ) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier
-            .size(48.dp)
-            .bounceClickable(onClick = onClick)
+    FilledTonalIconButton(
+        onClick = withTapHaptic(onClick),
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = Modifier.size(48.dp)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
-        }
+        Icon(icon, contentDescription = description, modifier = Modifier.size(24.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ViewerMenuButton(
+    expanded: Boolean,
+    description: String,
+    onExpandedChange: (Boolean) -> Unit
+) {
+    val haptics = rememberArcileHaptics()
+    FilledTonalIconToggleButton(
+        checked = expanded,
+        onCheckedChange = {
+            haptics.toggleMenu()
+            onExpandedChange(it)
+        },
+        shapes = IconButtonDefaults.toggleableShapes(),
+        colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = Modifier.size(48.dp)
+    ) {
+        Icon(Icons.Default.MoreVert, contentDescription = description, modifier = Modifier.size(24.dp))
     }
 }
 

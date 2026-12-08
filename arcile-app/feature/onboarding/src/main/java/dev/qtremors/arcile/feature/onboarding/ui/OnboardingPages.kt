@@ -1,14 +1,9 @@
 package dev.qtremors.arcile.feature.onboarding.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,24 +24,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Source
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.WarningAmber
-import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -55,32 +36,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.feature.onboarding.OnboardingUiState
-import dev.qtremors.arcile.feature.onboarding.OnboardingRestoreFailure
-import dev.qtremors.arcile.feature.onboarding.OnboardingRestoreItem
-import dev.qtremors.arcile.feature.onboarding.OnboardingRestoreState
 import dev.qtremors.arcile.core.ui.ExpressiveFilterChip
-import dev.qtremors.arcile.core.ui.settings.AccentColorSelector
-import dev.qtremors.arcile.core.ui.settings.ThemeModeSelector
-import dev.qtremors.arcile.core.ui.theme.UiPreferences
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.ui.theme.spacing
-import dev.qtremors.arcile.core.ui.rememberArcileHaptics
+import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.theme.spacing
 
 @Composable
 internal fun OnboardingPage(
@@ -120,7 +88,6 @@ internal fun OnboardingPage(
                     shape = MaterialTheme.shapes.extraLarge,
                     color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    tonalElevation = 4.dp,
                     modifier = Modifier.size(if (hasBodyContent) 88.dp else 120.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -234,15 +201,12 @@ internal fun OnboardingWelcomeAndFeatures() {
 
         val selectedFeature = features[selectedFeatureIndex]
 
-        Card(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 96.dp),
             shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            color = MaterialTheme.colorScheme.surfaceContainer
         ) {
             AnimatedContent(
                 targetState = selectedFeature,
@@ -280,57 +244,6 @@ internal fun OnboardingWelcomeAndFeatures() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun FeatureRow(
-    icon: ImageVector,
-    title: String,
-    description: String
-) {
-    val containerColor = MaterialTheme.colorScheme.surfaceContainer
-    val iconContainerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.primaryContainer,
-        label = "onboardingFeatureIconContainer"
-    )
-
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = containerColor,
-        tonalElevation = 1.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = MaterialTheme.spacing.small)
-    ) {
-        Row(
-            modifier = Modifier.padding(MaterialTheme.spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
-        ) {
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = iconContainerColor,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }

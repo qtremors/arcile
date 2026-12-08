@@ -1,6 +1,5 @@
 package dev.qtremors.arcile.core.ui.theme
 
-import android.provider.Settings
 import androidx.compose.animation.core.AnimationConstants
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
@@ -12,15 +11,9 @@ import androidx.compose.animation.core.TweenSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.composed
 import androidx.compose.ui.semantics.Role
 
@@ -136,41 +129,13 @@ object ArcileMotion {
     }
 }
 
-fun Modifier.bounceClickable(
-    enabled: Boolean = true,
-    role: Role? = Role.Button,
-    onClick: () -> Unit
-): Modifier = composed {
-    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val reducedMotion = LocalReducedMotionEnabled.current
-    val haptics = dev.qtremors.arcile.core.ui.rememberArcileHaptics()
-
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed && !reducedMotion) 0.96f else 1f,
-        animationSpec = ArcileMotion.pressSpring(),
-        label = "bounceClickScale"
-    )
-
-    this
-        .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        }
-        .clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            enabled = enabled,
-            role = role,
-            onClick = {
-                haptics.tap()
-                onClick()
-            }
-        )
-}
-
+/**
+ * Click and long-press for custom surfaces no official component covers (tabs and tiles with a
+ * long-press menu): the standard ripple plus the app's haptics, without the old press squash.
+ * Shape the element with [androidx.compose.ui.draw.clip] first so the ripple follows it.
+ */
 @OptIn(ExperimentalFoundationApi::class)
-fun Modifier.bounceCombinedClickable(
+fun Modifier.arcileCombinedClickable(
     enabled: Boolean = true,
     role: Role? = Role.Button,
     onClickLabel: String? = null,
@@ -178,55 +143,22 @@ fun Modifier.bounceCombinedClickable(
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ): Modifier = composed {
-    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val reducedMotion = LocalReducedMotionEnabled.current
     val haptics = dev.qtremors.arcile.core.ui.rememberArcileHaptics()
-
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed && !reducedMotion) 0.96f else 1f,
-        animationSpec = ArcileMotion.pressSpring(),
-        label = "bounceCombinedClickScale"
-    )
-
-    this
-        .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        }
-        .combinedClickable(
-            interactionSource = interactionSource,
-            indication = null,
-            enabled = enabled,
-            role = role,
-            onClickLabel = onClickLabel,
-            onLongClickLabel = onLongClickLabel,
-            onClick = {
-                haptics.tap()
-                onClick()
-            },
-            onLongClick = onLongClick?.let {
-                {
-                    haptics.selectionStart()
-                    it()
-                }
+    combinedClickable(
+        enabled = enabled,
+        role = role,
+        onClickLabel = onClickLabel,
+        onLongClickLabel = onLongClickLabel,
+        hapticFeedbackEnabled = false,
+        onClick = {
+            haptics.tap()
+            onClick()
+        },
+        onLongClick = onLongClick?.let {
+            {
+                haptics.selectionStart()
+                it()
             }
-        )
-}
-
-fun Modifier.pressScale(
-    interactionSource: androidx.compose.foundation.interaction.InteractionSource,
-    scaleOnPress: Float = 0.95f
-): Modifier = composed {
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val reducedMotion = LocalReducedMotionEnabled.current
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed && !reducedMotion) scaleOnPress else 1f,
-        animationSpec = ArcileMotion.pressSpring(),
-        label = "pressScale"
+        }
     )
-    this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
 }

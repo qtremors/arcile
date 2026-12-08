@@ -48,19 +48,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 enum class EmptyStateVariant {
@@ -71,51 +67,6 @@ enum class EmptyStateVariant {
     StorageAccess,
     Archive,
     Recent
-}
-
-private fun createMorphingShape(progress: Float): Shape {
-    return object : Shape {
-        override fun createOutline(
-            size: Size,
-            layoutDirection: LayoutDirection,
-            density: Density
-        ): Outline {
-            val numPoints = 8
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            val baseR = size.width.coerceAtMost(size.height) / 2f
-
-            val points = List(numPoints) { i ->
-                val angle = (i * 2.0 * PI / numPoints).toFloat()
-
-                // Slowly morphing wave components to resemble dynamic liquid/loading shapes
-                val wave = sin(angle * 3f + progress * 2f * PI.toFloat()) * 0.12f +
-                           cos(angle * 2f - progress * 2f * PI.toFloat() * 0.8f) * 0.08f
-
-                val r = baseR * (0.8f + wave)
-                val x = cx + r * cos(angle)
-                val y = cy + r * sin(angle)
-                Offset(x, y)
-            }
-
-            val path = Path().apply {
-                val firstMid = Offset(
-                    (points[0].x + points[numPoints - 1].x) / 2f,
-                    (points[0].y + points[numPoints - 1].y) / 2f
-                )
-                moveTo(firstMid.x, firstMid.y)
-
-                for (i in 0 until numPoints) {
-                    val current = points[i]
-                    val next = points[(i + 1) % numPoints]
-                    val mid = Offset((current.x + next.x) / 2f, (current.y + next.y) / 2f)
-                    quadraticTo(current.x, current.y, mid.x, mid.y)
-                }
-                close()
-            }
-            return Outline.Generic(path)
-        }
-    }
 }
 
 /**
@@ -169,10 +120,10 @@ fun EmptyState(
                 verticalArrangement = Arrangement.Center
             ) {
                 if (reduceMotion) {
-                    EmptyStateIcon(icon ?: visuals.icon, visuals.containerColor, visuals.iconTint)
+                    EmptyStateIcon(icon ?: visuals.icon, visuals.shape, visuals.containerColor, visuals.iconTint)
                 } else {
                     AnimatedVisibility(visible = true, enter = fadeIn(ArcileMotion.tween(durationMillis = 180))) {
-                        EmptyStateIcon(icon ?: visuals.icon, visuals.containerColor, visuals.iconTint)
+                        EmptyStateIcon(icon ?: visuals.icon, visuals.shape, visuals.containerColor, visuals.iconTint)
                     }
                 }
 
@@ -210,21 +161,20 @@ fun EmptyState(
 @Composable
 private fun EmptyStateIcon(
     icon: ImageVector,
+    shape: Shape,
     containerColor: Color,
     iconTint: Color
 ) {
     val reduceMotion = LocalReducedMotionEnabled.current
     val scale = remember { Animatable(1f) }
     val rotation = remember { Animatable(0f) }
-    val morph = remember { Animatable(0f) }
 
-    // Breathes for as long as the background blobs drift, then eases back to rest so an empty
-    // screen left open stops drawing every frame.
+    // Breathes and turns slowly for as long as the background blobs drift, then eases back to
+    // rest so an empty screen left open stops drawing every frame.
     LaunchedEffect(reduceMotion) {
         if (reduceMotion) {
             scale.snapTo(1f)
             rotation.snapTo(0f)
-            morph.snapTo(0f)
             return@LaunchedEffect
         }
         withTimeoutOrNull(EMPTY_ICON_ACTIVE_MILLIS) {
@@ -234,21 +184,18 @@ private fun EmptyStateIcon(
                     scale.animateTo(1.04f, infiniteRepeatable(tween(3000, easing = FastOutSlowInEasing), RepeatMode.Reverse))
                 }
                 launch {
-                    rotation.snapTo(-3f)
-                    rotation.animateTo(3f, infiniteRepeatable(tween(4000, easing = FastOutSlowInEasing), RepeatMode.Reverse))
-                }
-                launch {
-                    morph.animateTo(1f, infiniteRepeatable(tween(8000, easing = LinearEasing), RepeatMode.Restart))
+                    rotation.animateTo(360f, infiniteRepeatable(tween(20_000, easing = LinearEasing), RepeatMode.Restart))
                 }
             }
         }
         coroutineScope {
             launch { scale.animateTo(1f, ArcileMotion.tween(EMPTY_ICON_SETTLE_MILLIS)) }
-            launch { rotation.animateTo(0f, ArcileMotion.tween(EMPTY_ICON_SETTLE_MILLIS)) }
-            launch { morph.animateTo(0f, ArcileMotion.tween(EMPTY_ICON_SETTLE_MILLIS)) }
+            launch {
+                val target = if (rotation.value % 360f > 180f) 360f else 0f
+                rotation.animateTo(target, ArcileMotion.tween(EMPTY_ICON_SETTLE_MILLIS))
+            }
         }
     }
-    val morphProgress = morph.value
 
     val colors = MaterialTheme.colorScheme
     val primColor = colors.primary
@@ -265,53 +212,54 @@ private fun EmptyStateIcon(
         )
     }
 
-    val morphingShape = remember(morphProgress) {
-        createMorphingShape(morphProgress)
-    }
-
-    Surface(
-        shape = morphingShape,
-        color = containerColor.copy(alpha = 0.25f),
-        border = BorderStroke(1.5.dp, borderBrush),
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(96.dp)
             .graphicsLayer {
-                // Read in the draw phase so scale and rotation never recompose the icon.
+                // Read in the draw phase so the breathing never recomposes the icon.
                 scaleX = scale.value
                 scaleY = scale.value
-                rotationZ = rotation.value
             }
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(38.dp),
-                tint = iconTint
-            )
-        }
+        // Only the shape turns; the icon stays upright.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { rotationZ = rotation.value }
+                .background(containerColor.copy(alpha = 0.25f), shape)
+                .border(1.5.dp, borderBrush, shape)
+        )
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(38.dp),
+            tint = iconTint
+        )
     }
 }
 
 private data class EmptyStateVisuals(
     val icon: ImageVector,
+    val shape: Shape,
     val containerColor: Color,
     val iconTint: Color
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun emptyStateVisuals(variant: EmptyStateVariant): EmptyStateVisuals {
     val colors = MaterialTheme.colorScheme
     val quietContainer = colors.surfaceContainerHighest
     val quietTint = colors.onSurfaceVariant
     return when (variant) {
-        EmptyStateVariant.Generic -> EmptyStateVisuals(Icons.Default.FolderOff, quietContainer, quietTint)
-        EmptyStateVariant.Folder -> EmptyStateVisuals(Icons.Default.FolderOff, quietContainer, colors.primary)
-        EmptyStateVariant.Search -> EmptyStateVisuals(Icons.Default.SearchOff, quietContainer, colors.secondary)
-        EmptyStateVariant.Trash -> EmptyStateVisuals(Icons.Default.DeleteSweep, quietContainer, colors.error)
-        EmptyStateVariant.StorageAccess -> EmptyStateVisuals(Icons.Default.Storage, quietContainer, colors.tertiary)
-        EmptyStateVariant.Archive -> EmptyStateVisuals(Icons.Default.FolderZip, quietContainer, colors.primary)
-        EmptyStateVariant.Recent -> EmptyStateVisuals(Icons.Default.History, quietContainer, quietTint)
+        EmptyStateVariant.Generic -> EmptyStateVisuals(Icons.Default.FolderOff, MaterialShapes.Cookie9Sided.toShape(), quietContainer, quietTint)
+        EmptyStateVariant.Folder -> EmptyStateVisuals(Icons.Default.FolderOff, MaterialShapes.Cookie9Sided.toShape(), quietContainer, colors.primary)
+        EmptyStateVariant.Search -> EmptyStateVisuals(Icons.Default.SearchOff, MaterialShapes.Sunny.toShape(), quietContainer, colors.secondary)
+        EmptyStateVariant.Trash -> EmptyStateVisuals(Icons.Default.DeleteSweep, MaterialShapes.Clover4Leaf.toShape(), quietContainer, colors.error)
+        EmptyStateVariant.StorageAccess -> EmptyStateVisuals(Icons.Default.Storage, MaterialShapes.Cookie12Sided.toShape(), quietContainer, colors.tertiary)
+        EmptyStateVariant.Archive -> EmptyStateVisuals(Icons.Default.FolderZip, MaterialShapes.SoftBurst.toShape(), quietContainer, colors.primary)
+        EmptyStateVariant.Recent -> EmptyStateVisuals(Icons.Default.History, MaterialShapes.Cookie7Sided.toShape(), quietContainer, quietTint)
     }
 }
 

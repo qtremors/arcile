@@ -1,6 +1,8 @@
 package dev.qtremors.arcile.feature.audio
 
-import dev.qtremors.arcile.core.ui.ExpressiveSwitch
+import androidx.compose.material3.ListItemDefaults
+import dev.qtremors.arcile.core.ui.ArcileToggleRow
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,7 +25,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.SheetValue
@@ -47,10 +48,12 @@ import dev.qtremors.arcile.core.ui.ExpressiveFilterChip
 import dev.qtremors.arcile.core.ui.ExpressiveSegmentedRow
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.sheet
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
-import dev.qtremors.arcile.core.ui.SliderStepHaptics
+import dev.qtremors.arcile.core.ui.ArcileSlider
+import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,7 +81,7 @@ internal fun AudioViewOptionsSheet(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
         ),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = ExpressiveShapes.sheet
     ) {
         BoxWithConstraints(
             modifier = Modifier
@@ -121,18 +124,21 @@ internal fun AudioViewOptionsSheet(
                 if (section == AudioCollectionKind.SONGS) {
                     AudioGroupingSection(draftGrouping) { draftGrouping = it }
                 }
-                if (section == AudioCollectionKind.SONGS) {
-                    AudioDetailsSection(draftDetails) { draftDetails = it }
-                }
-                AudioMusicOnlySection(draftMusicOnly) { draftMusicOnly = it }
+                AudioToggleSection(
+                    showDetailsToggle = section == AudioCollectionKind.SONGS,
+                    showDetails = draftDetails,
+                    onShowDetailsChange = { draftDetails = it },
+                    musicOnly = draftMusicOnly,
+                    onMusicOnlyChange = { draftMusicOnly = it }
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(
-                        onClick = onDismiss,
-                        shape = ExpressiveShapes.medium
+                        onClick = withTapHaptic(onDismiss),
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
                     }
@@ -146,7 +152,7 @@ internal fun AudioViewOptionsSheet(
                             )
                             onDismiss()
                         },
-                        shape = ExpressiveShapes.medium
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -248,8 +254,7 @@ private fun AudioSizeSection(
                 FileListingPreferences.MIN_GRID_MIN_CELL_SIZE..FileListingPreferences.MAX_GRID_MIN_CELL_SIZE
             }
             val sliderSteps = if (mode == FileViewMode.LIST) 7 else 1
-            SliderStepHaptics(value = sliderValue, valueRange = sliderRange, steps = sliderSteps)
-            Slider(
+            ArcileSlider(
                 value = sliderValue,
                 onValueChange = {
                     onChange(
@@ -347,70 +352,58 @@ private fun AudioGroupingSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         AudioOptionTitle(stringResource(R.string.audio_grouping))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CategoryGrouping.entries.forEach { option ->
-                ExpressiveFilterChip(
-                    selected = grouping == option,
-                    onClick = { onSelected(option) },
-                    label = {
-                        Text(
-                            stringResource(
-                                when (option) {
-                                    CategoryGrouping.NONE -> R.string.audio_group_none
-                                    CategoryGrouping.DAY -> R.string.audio_group_day
-                                    CategoryGrouping.WEEK -> R.string.audio_group_week
-                                    CategoryGrouping.MONTH -> R.string.audio_group_month
-                                }
-                            )
-                        )
+        ExpressiveSegmentedRow(
+            options = CategoryGrouping.entries,
+            selectedOption = grouping,
+            onOptionSelected = onSelected,
+            modifier = Modifier.fillMaxWidth()
+        ) { option ->
+            Text(
+                stringResource(
+                    when (option) {
+                        CategoryGrouping.NONE -> dev.qtremors.arcile.core.ui.R.string.category_group_none
+                        CategoryGrouping.DAY -> dev.qtremors.arcile.core.ui.R.string.category_group_day
+                        CategoryGrouping.WEEK -> dev.qtremors.arcile.core.ui.R.string.category_group_week
+                        CategoryGrouping.MONTH -> dev.qtremors.arcile.core.ui.R.string.category_group_month
                     }
-                )
-            }
+                ),
+                maxLines = 1
+            )
         }
     }
 }
 
+/** File details (songs only) and Music only, as one connected group of whole-row toggles. */
 @Composable
-private fun AudioDetailsSection(
+private fun AudioToggleSection(
+    showDetailsToggle: Boolean,
     showDetails: Boolean,
-    onChange: (Boolean) -> Unit
+    onShowDetailsChange: (Boolean) -> Unit,
+    musicOnly: Boolean,
+    onMusicOnlyChange: (Boolean) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.audio_show_file_details))
-            Text(
-                stringResource(R.string.audio_show_file_details_description),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+    val count = if (showDetailsToggle) 2 else 1
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        if (showDetailsToggle) {
+            ArcileToggleRow(
+                title = stringResource(R.string.audio_show_file_details),
+                description = stringResource(R.string.audio_show_file_details_description),
+                checked = showDetails,
+                onCheckedChange = onShowDetailsChange,
+                index = 0,
+                count = count,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
             )
         }
-        ExpressiveSwitch(checked = showDetails, onCheckedChange = onChange)
-    }
-}
-
-@Composable
-private fun AudioMusicOnlySection(musicOnly: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.audio_music_only))
-            Text(
-                stringResource(R.string.audio_music_only_description),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        ExpressiveSwitch(checked = musicOnly, onCheckedChange = onChange)
+        ArcileToggleRow(
+            title = stringResource(R.string.audio_music_only),
+            description = stringResource(R.string.audio_music_only_description),
+            checked = musicOnly,
+            onCheckedChange = onMusicOnlyChange,
+            index = count - 1,
+            count = count,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
     }
 }
 

@@ -6,7 +6,6 @@ import dev.qtremors.arcile.core.ui.WorkspaceScrollPosition
 import dev.qtremors.arcile.core.ui.rememberWorkspaceTabsVisible
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -118,10 +117,6 @@ internal fun BrowserScreen(
     }
     
     var isFabExpanded by rememberSaveable { mutableStateOf(false) }
-    val fabIconRotation by animateFloatAsState(
-        targetValue = if (isFabExpanded) 45f else 0f,
-        label = "fabRotation"
-    )
 
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -399,7 +394,6 @@ internal fun BrowserScreen(
                 state = state,
                 showSearchBar = showSearchBar,
                 isFabExpanded = isFabExpanded,
-                fabIconRotation = fabIconRotation,
                 onFabExpandedChange = { isFabExpanded = it },
                 dialogVisibility = dialogVisibility
             )

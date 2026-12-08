@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -45,7 +44,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -60,7 +61,9 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.StorageUsageNode
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import dev.qtremors.arcile.core.ui.theme.bodyMediumBold
 
 private const val MAX_SUNBURST_DEPTH = 5
@@ -80,6 +83,7 @@ internal fun StorageUsageSunburst(
     isVolumeRoot: Boolean = true
 ) {
     val currentOnOpenNode by rememberUpdatedState(onOpenNode)
+    val haptics = rememberArcileHaptics()
     val colorScheme = MaterialTheme.colorScheme
     val colors = remember(colorScheme) {
         listOf(
@@ -102,11 +106,11 @@ internal fun StorageUsageSunburst(
     val selectedForSemantics = selectedNode ?: root
     val chartDescription = stringResource(R.string.storage_usage_map_chart_description, root.name)
     val resetOverviewLabel = stringResource(R.string.storage_usage_map_reset_overview)
-    val selectedState = androidx.compose.ui.res.pluralStringResource(
+    val selectedState = pluralStringResource(
         R.plurals.storage_usage_map_selected_state,
         selectedForSemantics.childCount,
         selectedForSemantics.name,
-        formatFileSize(androidx.compose.ui.platform.LocalContext.current, selectedForSemantics.sizeBytes),
+        formatFileSize(LocalContext.current, selectedForSemantics.sizeBytes),
         selectedForSemantics.childCount
     )
     val segmentActionLabels = visibleSegments.map { node ->
@@ -280,7 +284,10 @@ internal fun StorageUsageSunburst(
                                             size.width.toFloat(),
                                             size.height.toFloat(),
                                             segments
-                                        )?.let { onSelectNode(it.node) }
+                                        )?.let {
+                                            haptics.selectionChanged()
+                                            onSelectNode(it.node)
+                                        }
                                     },
                                     onDoubleTap = { offset ->
                                         findSegmentAt(
@@ -303,7 +310,10 @@ internal fun StorageUsageSunburst(
                                             size.height.toFloat(),
                                             segments
                                         )?.node?.let { node ->
-                                            currentOnOpenNode?.invoke(node)
+                                            currentOnOpenNode?.let { open ->
+                                                haptics.tap()
+                                                open(node)
+                                            }
                                         }
                                     }
                                 )
@@ -399,7 +409,7 @@ internal fun StorageUsageSunburst(
                         .size(chartSize * 0.36f)
                         .clip(CircleShape)
                         .background(colorScheme.surfaceContainerHighest, CircleShape)
-                        .combinedClickable(
+                        .arcileCombinedClickable(
                             onClick = {
                                 pinchScale = 1f
                                 panOffset = Offset.Zero
@@ -426,7 +436,7 @@ internal fun StorageUsageSunburst(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = formatFileSize(androidx.compose.ui.platform.LocalContext.current, centerNode.sizeBytes),
+                        text = formatFileSize(LocalContext.current, centerNode.sizeBytes),
                         style = MaterialTheme.typography.labelMedium,
                         color = colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center

@@ -45,7 +45,6 @@ import androidx.compose.ui.Modifier
 import dev.qtremors.arcile.core.ui.TopBarAction
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.core.ui.theme.titleMediumBold
 import dev.qtremors.arcile.feature.home.HomeState
 import dev.qtremors.arcile.core.ui.ArcileTopBar
@@ -66,7 +65,6 @@ import dev.qtremors.arcile.core.ui.EmptyState
 import dev.qtremors.arcile.core.ui.EmptyStateVariant
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -82,6 +80,8 @@ import dev.qtremors.arcile.feature.home.ui.components.homeCarouselRenderedThumbn
 import dev.qtremors.arcile.feature.home.ui.components.homeCarouselThumbnailSizePx
 import dev.qtremors.arcile.feature.home.ui.components.homeThumbnailCacheKey
 import dev.qtremors.arcile.feature.home.ui.components.homeThumbnailRequestData
+import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.withTapHaptic
 
 private const val HomeRecentFilesPreloadLimit = 6
 /**
@@ -423,8 +423,8 @@ private fun HomeSectionContainer(
                 )
                 action?.let {
                     TextButton(
-                        onClick = it.onClick,
-                        shape = ExpressiveShapes.medium
+                        onClick = withTapHaptic(it.onClick),
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(it.label)
                     }

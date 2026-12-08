@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,7 +44,7 @@ internal fun VaultPackageInstaller(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = withTapHaptic {
                         request.pending = true
                         viewModel.issuePackageAccess(node, onReady = { issued ->
                             if (request.closed) viewModel.revokeExternalAccess(listOf(issued))
@@ -56,7 +57,7 @@ internal fun VaultPackageInstaller(
                     shapes = ButtonDefaults.shapes()
                 ) { Text(stringResource(R.string.onlyfiles_continue)) }
             },
-            dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) } }
+            dismissButton = { TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) } }
         )
     }
 }

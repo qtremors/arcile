@@ -2,6 +2,7 @@
 
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
 import dev.qtremors.arcile.core.storage.domain.CategoryLibraryPage
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -37,8 +38,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -452,18 +455,18 @@ private fun AudioTrackListItem(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = MaterialTheme.shapes.large
+    val shape = if (isSelected || isCurrent) MaterialTheme.shapes.large else MaterialTheme.shapes.extraLarge
     val artworkSize = (54f * zoom).coerceIn(44f, 72f).dp
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 3.dp)
+            .padding(horizontal = 12.dp, vertical = 1.dp)
             .clip(shape)
             .background(
                 when {
                     isSelected -> MaterialTheme.colorScheme.primaryContainer
-                    isCurrent -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
-                    else -> MaterialTheme.colorScheme.surfaceContainerLow
+                    isCurrent -> MaterialTheme.colorScheme.secondaryContainer
+                    else -> Color.Transparent
                 }
             )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
@@ -525,24 +528,24 @@ private fun AudioSongFilterBar(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        AudioSongFilter.entries.forEach { filter ->
-            FilterChip(
-                selected = selected == filter,
-                onClick = { onSelect(filter) },
-                label = {
-                    Text(stringResource(when (filter) {
-                        AudioSongFilter.ALL -> R.string.audio_all_songs
-                        AudioSongFilter.FAVORITES -> R.string.audio_favorites
-                        AudioSongFilter.RECENTLY_PLAYED -> R.string.audio_recently_played
-                        AudioSongFilter.MOST_PLAYED -> R.string.audio_most_played
-                    }))
-                }
-            )
-        }
+        val filters = AudioSongFilter.entries
+        ConnectedChoiceRow(
+            options = filters.map { filter ->
+                stringResource(when (filter) {
+                    AudioSongFilter.ALL -> R.string.audio_all_songs
+                    AudioSongFilter.FAVORITES -> R.string.audio_favorites
+                    AudioSongFilter.RECENTLY_PLAYED -> R.string.audio_recently_played
+                    AudioSongFilter.MOST_PLAYED -> R.string.audio_most_played
+                })
+            },
+            selectedIndex = filters.indexOf(selected),
+            onSelect = { onSelect(filters[it]) },
+            scrollable = false
+        )
         if (selected == AudioSongFilter.RECENTLY_PLAYED ||
             selected == AudioSongFilter.MOST_PLAYED
         ) {
-            TextButton(onClick = { confirmClear = true }, shapes = ButtonDefaults.shapes()) {
+            TextButton(onClick = withTapHaptic { confirmClear = true }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.audio_clear_listening_history))
             }
         }
@@ -553,14 +556,20 @@ private fun AudioSongFilterBar(
             title = { Text(stringResource(R.string.audio_clear_listening_history)) },
             text = { Text(stringResource(R.string.audio_clear_listening_history_note)) },
             confirmButton = {
-                TextButton(onClick = {
-                    onClearListeningHistory()
-                    confirmClear = false
-                },
-                    shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.audio_clear)) }
+                FilledTonalButton(
+                    onClick = withTapHaptic {
+                        onClearListeningHistory()
+                        confirmClear = false
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) { Text(stringResource(R.string.audio_clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClear = false }, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = withTapHaptic { confirmClear = false }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.audio_cancel))
                 }
             }

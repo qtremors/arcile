@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.gallery
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +40,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.presentation.formatFileSize
+import dev.qtremors.arcile.core.ui.theme.LocalSemanticColors
 private const val PROGRESS_PILL_WIDTH_DP = 192
 
 @Composable
@@ -134,14 +135,14 @@ private fun GalleryClipboardProgressPill(
     } ?: 0f
     val displayedProgress = if (activeOperation?.terminalStatus != null) 1f else rawProgress
     val progressFillColor = when (activeOperation?.terminalStatus) {
-        OperationCompletionStatus.SUCCESS -> Color(0xFF4CAF50).copy(alpha = 0.25f)
+        OperationCompletionStatus.SUCCESS -> LocalSemanticColors.current.success.copy(alpha = 0.25f)
         OperationCompletionStatus.FAILED,
         OperationCompletionStatus.CANCELLED -> MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
         null -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
     }
 
     Surface(
-        onClick = onClick,
+        onClick = withTapHaptic(onClick),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,

@@ -118,7 +118,6 @@ import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.PrivateViewerActions
 import dev.qtremors.arcile.core.ui.viewer.ViewerSourceScope
 import dev.qtremors.arcile.core.ui.viewer.rememberViewerActionController
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import java.io.Closeable
 import java.io.File
 import kotlinx.coroutines.Dispatchers

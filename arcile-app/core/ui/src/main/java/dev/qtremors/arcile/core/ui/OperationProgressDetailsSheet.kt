@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Close
@@ -28,12 +27,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -112,11 +109,7 @@ private fun TransferDetailsHeader(onDismissRequest: () -> Unit) {
             fontWeight = FontWeight.Bold
         )
         IconButton(
-            onClick = onDismissRequest,
-            modifier = Modifier
-                .size(24.dp)
-                .clip(CircleShape)
-                .bounceClickable(onClick = onDismissRequest),
+            onClick = withTapHaptic(onDismissRequest),
             shapes = IconButtonDefaults.shapes()
         ) {
             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close))
@@ -194,14 +187,16 @@ private fun TransferCancelButton(
         onDismissRequest()
     }
     Button(
-        onClick = onCancelClick,
-        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-        shape = dev.qtremors.arcile.core.ui.theme.ExpressiveShapes.medium,
+        onClick = withTapHaptic(onCancelClick),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError
+        ),
+        shapes = ButtonDefaults.shapes(shape = dev.qtremors.arcile.core.ui.theme.ExpressiveShapes.medium),
         modifier = Modifier
             .fillMaxWidth()
-            .bounceClickable(onClick = onCancelClick)
     ) {
-        Text(stringResource(R.string.transfer_cancel_operation), color = Color.White)
+        Text(stringResource(R.string.transfer_cancel_operation))
     }
 }
 

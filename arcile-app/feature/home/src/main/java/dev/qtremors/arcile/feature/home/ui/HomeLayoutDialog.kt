@@ -1,10 +1,12 @@
 package dev.qtremors.arcile.feature.home.ui
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.ExpressiveSwitch
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,14 +18,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -50,7 +52,8 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.reorder.ReorderControls
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
+import androidx.compose.material3.ButtonDefaults
 
 internal data class HomeSectionDefinition(
     val id: String,
@@ -71,6 +74,7 @@ private data class HomeSectionDraft(
     val enabled: Boolean
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun HomeLayoutDialog(
     preferences: HomeLayoutPreferences,
@@ -113,8 +117,7 @@ internal fun HomeLayoutDialog(
                 .fillMaxHeight(0.86f)
                 .widthIn(max = 560.dp),
             shape = ExpressiveShapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             Column(
                 modifier = Modifier.padding(top = 24.dp, bottom = 16.dp)
@@ -131,27 +134,39 @@ internal fun HomeLayoutDialog(
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
                 )
 
-                Surface(
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    shape = ExpressiveShapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                        .weight(1f),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                 ) {
-                    LazyColumn {
-                        itemsIndexed(
-                            items = draftSections,
-                            key = { _, item -> item.definition.id }
-                        ) { index, draft ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .animateItem()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
+                    itemsIndexed(
+                        items = draftSections,
+                        key = { _, item -> item.definition.id }
+                    ) { index, draft ->
+                        val sectionLabel = stringResource(draft.definition.nameRes)
+                        val visibilityDescription = stringResource(
+                            R.string.home_show_section,
+                            sectionLabel
+                        )
+                        val toggleSection: (Boolean) -> Unit = { enabled ->
+                            draftEnabledIds = ArrayList(draftEnabledIds).apply {
+                                if (enabled) {
+                                    if (draft.definition.id !in this) add(draft.definition.id)
+                                } else {
+                                    remove(draft.definition.id)
+                                }
+                            }
+                        }
+                        SegmentedListItem(
+                            checked = draft.enabled,
+                            onCheckedChange = toggleSection,
+                            shapes = expressiveSegmentedShapes(index, draftSections.size),
+                            colors = ListItemDefaults.segmentedColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            ),
+                            leadingContent = {
                                 Surface(
                                     modifier = Modifier.size(40.dp),
                                     shape = ExpressiveShapes.medium,
@@ -165,46 +180,31 @@ internal fun HomeLayoutDialog(
                                         )
                                     }
                                 }
-                                Text(
-                                    text = stringResource(draft.definition.nameRes),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                val sectionLabel = stringResource(draft.definition.nameRes)
-                                val visibilityDescription = stringResource(
-                                    R.string.home_show_section,
-                                    sectionLabel
-                                )
-                                ExpressiveSwitch(
-                                    checked = draft.enabled,
-                                    onCheckedChange = { enabled ->
-                                        draftEnabledIds = ArrayList(draftEnabledIds).apply {
-                                            if (enabled) {
-                                                if (draft.definition.id !in this) add(draft.definition.id)
-                                            } else {
-                                                remove(draft.definition.id)
-                                            }
+                            },
+                            trailingContent = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    ExpressiveSwitch(
+                                        checked = draft.enabled,
+                                        onCheckedChange = toggleSection,
+                                        modifier = Modifier.semantics {
+                                            contentDescription = visibilityDescription
                                         }
-                                    },
-                                    modifier = Modifier.semantics {
-                                        contentDescription = visibilityDescription
-                                    }
-                                )
-                                ReorderControls(
-                                    itemLabel = sectionLabel,
-                                    position = index,
-                                    itemCount = draftSections.size,
-                                    onMoveUp = { moveSection(index, -1) },
-                                    onMoveDown = { moveSection(index, 1) }
-                                )
-                            }
-                            if (index < draftSections.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                )
-                            }
-                        }
+                                    )
+                                    ReorderControls(
+                                        itemLabel = sectionLabel,
+                                        position = index,
+                                        itemCount = draftSections.size,
+                                        onMoveUp = { moveSection(index, -1) },
+                                        onMoveDown = { moveSection(index, 1) }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.animateItem(),
+                            content = { Text(sectionLabel) }
+                        )
                     }
                 }
 
@@ -221,17 +221,15 @@ internal fun HomeLayoutDialog(
                         draftEnabledIds = HomeSectionIds.ALL
                     }
                     TextButton(
-                        onClick = resetClick,
-                        modifier = Modifier.bounceClickable(onClick = resetClick),
-                        shape = ExpressiveShapes.medium
+                        onClick = withTapHaptic(resetClick),
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.reset))
                     }
                     Spacer(modifier = Modifier.weight(1f))
                     TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.bounceClickable(onClick = onDismiss),
-                        shape = ExpressiveShapes.medium
+                        onClick = withTapHaptic(onDismiss),
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.cancel))
                     }
@@ -244,9 +242,8 @@ internal fun HomeLayoutDialog(
                         )
                     }
                     Button(
-                        onClick = applyClick,
-                        modifier = Modifier.bounceClickable(onClick = applyClick),
-                        shape = ExpressiveShapes.medium
+                        onClick = withTapHaptic(applyClick),
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.apply))
                     }

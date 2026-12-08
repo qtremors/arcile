@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.feature.audio
 
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -13,7 +15,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -45,6 +45,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,19 +62,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
@@ -81,7 +78,12 @@ import dev.qtremors.arcile.core.ui.ArcileSwipeDirection
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.arcileSwipeDirection
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material.icons.filled.GraphicEq
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
@@ -107,6 +109,9 @@ internal fun AudioMiniPlayer(
     val flingThresholdPxPerSecond = with(LocalDensity.current) { 800.dp.toPx() }
     val gestureScope = rememberCoroutineScope()
     var dismissCommitted by remember(track.file.reference) { mutableStateOf(false) }
+    val expand = withTapHaptic(onExpand)
+    val togglePlayback = withTapHaptic(onTogglePlayback)
+    val reducedMotion = LocalReducedMotionEnabled.current
     val containerModifier = with(sharedTransitionScope) {
         Modifier
             .fillMaxWidth()
@@ -246,7 +251,8 @@ internal fun AudioMiniPlayer(
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
-        modifier = containerModifier.clickable(onClick = onExpand)
+        onClick = expand,
+        modifier = containerModifier
     ) {
         Row(
             modifier = Modifier
@@ -259,8 +265,6 @@ internal fun AudioMiniPlayer(
                 playback.positionMs.toFloat(),
                 playback.durationMs.takeIf { it > 0L } ?: track.durationMs
             )
-            val progressColor = MaterialTheme.colorScheme.primary
-            val progressTrackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
             Box(
                 modifier = Modifier.size(48.dp),
                 contentAlignment = Alignment.Center
@@ -285,25 +289,36 @@ internal fun AudioMiniPlayer(
                             )
                             .clickable(
                                 onClickLabel = stringResource(if (playback.isPlaying) R.string.audio_pause else R.string.audio_play),
-                                onClick = onTogglePlayback
+                                onClick = togglePlayback
                             )
                     }
                 )
                 if (!playback.isPlaying) {
-                    Box(Modifier.size(40.dp).clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.36f))
-                        .clickable(onClick = onTogglePlayback), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.PlayArrow, stringResource(R.string.audio_play),
-                            tint = Color.White, modifier = Modifier.size(22.dp))
+                    FilledIconButton(
+                        onClick = togglePlayback,
+                        shapes = IconButtonDefaults.shapes(),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = Color.Black.copy(alpha = 0.36f),
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, stringResource(R.string.audio_play), modifier = Modifier.size(22.dp))
                     }
                 }
-                Canvas(Modifier.size(48.dp)) {
-                    val stroke = Stroke(3.dp.toPx(), cap = StrokeCap.Round)
-                    val arcSize = Size(size.width - stroke.width, size.height - stroke.width)
-                    val topLeft = Offset(stroke.width / 2f, stroke.width / 2f)
-                    drawArc(progressTrackColor, 0f, 360f, false, topLeft, arcSize, style = stroke)
-                    drawArc(progressColor, -90f, 360f * progress, false, topLeft, arcSize, style = stroke)
-                }
+                val ringStroke = Stroke(
+                    width = with(LocalDensity.current) { 3.dp.toPx() },
+                    cap = StrokeCap.Round
+                )
+                CircularWavyProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.size(48.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.secondaryContainer,
+                    stroke = ringStroke,
+                    trackStroke = ringStroke,
+                    amplitude = { if (playback.isPlaying && !reducedMotion) 1f else 0f }
+                )
             }
             Spacer(Modifier.width(16.dp))
             AnimatedContent(
@@ -312,19 +327,18 @@ internal fun AudioMiniPlayer(
                 label = "mini player track",
                 modifier = Modifier.weight(1f)
             ) { displayedTrack ->
-                Column(Modifier.fillMaxWidth().clickable(onClick = onExpand)) {
+                Column(Modifier.fillMaxWidth()) {
                     Text(
                         displayedTrack.displayTitle,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000)
                     )
                     Text(
                         displayedTrack.artist ?: stringResource(R.string.audio_unknown_artist),
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000)
@@ -464,20 +478,25 @@ internal fun AudioSelectionActionsBar(
             iconSize = 24.dp
         )
         Box {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .size(48.dp)
-                    .bounceClickable { showMenu = true }
+            val haptics = rememberArcileHaptics()
+            FilledIconToggleButton(
+                checked = showMenu,
+                onCheckedChange = {
+                    haptics.toggleMenu()
+                    showMenu = it
+                },
+                shapes = IconButtonDefaults.toggleableShapes(),
+                colors = IconButtonDefaults.filledIconToggleButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
+                modifier = Modifier.size(48.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.audio_more)
-                    )
-                }
+                Icon(
+                    Icons.Default.MoreVert,
+                    contentDescription = stringResource(R.string.audio_more),
+                    modifier = Modifier.size(24.dp)
+                )
             }
             ArcileDropdownMenu(
                 expanded = showMenu,
@@ -506,7 +525,7 @@ internal fun AudioSelectionActionsBar(
                     add {
                         ArcileDropdownMenuItem(
                             text = stringResource(R.string.audio_edit),
-                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.Default.GraphicEq, contentDescription = null) },
                             onClick = {
                                 showMenu = false
                                 onEditAudio()

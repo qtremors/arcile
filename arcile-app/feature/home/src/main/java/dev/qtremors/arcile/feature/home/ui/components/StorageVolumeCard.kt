@@ -16,8 +16,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,13 +32,12 @@ import dev.qtremors.arcile.core.storage.domain.StorageVolume
 import dev.qtremors.arcile.core.storage.domain.showTemporaryStorageBadge
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.bodySmallMedium
-import dev.qtremors.arcile.core.ui.theme.bounceCombinedClickable
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.core.ui.theme.titleMediumBold
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun StorageVolumeCard(
     volume: StorageVolume,
@@ -52,23 +49,21 @@ internal fun StorageVolumeCard(
 ) {
     val used = volume.totalBytes - volume.freeBytes
     val showPlaceholder = volume.totalBytes <= 0L
-    Card(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
-            .bounceCombinedClickable(onClick = onClick, onLongClick = onLongClick),
-        colors = CardDefaults.cardColors(
-            containerColor = if (volume.isPrimary) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.secondaryContainer
-            },
-            contentColor = if (volume.isPrimary) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            }
-        ),
+            .arcileCombinedClickable(onLongClick = onLongClick, onClick = onClick),
+        color = if (volume.isPrimary) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer
+        },
+        contentColor = if (volume.isPrimary) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        },
         shape = MaterialTheme.shapes.extraLarge
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.space20)) {

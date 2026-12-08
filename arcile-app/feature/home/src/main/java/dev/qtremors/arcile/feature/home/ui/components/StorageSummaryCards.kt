@@ -25,10 +25,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,12 +56,11 @@ import dev.qtremors.arcile.core.ui.theme.LocalCategoryColors
 import dev.qtremors.arcile.core.ui.theme.bodyMediumMedium
 
 import dev.qtremors.arcile.core.ui.theme.titleLargeBold
-import dev.qtremors.arcile.core.ui.theme.bounceCombinedClickable
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.ui.theme.getCategoryColor
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun StorageSummaryCard(
     state: HomeState,
@@ -82,7 +80,6 @@ internal fun StorageSummaryCard(
     )
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun MountedStorageSummaryCard(
     state: HomeState,
@@ -129,15 +126,15 @@ private fun MountedStorageSummaryCard(
             primaryVolume?.let { state.categoryStoragesByVolume[it.id] } ?: emptyList()
         }
 
-        Card(
+        Surface(
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 144.dp)
                 .padding(horizontal = MaterialTheme.spacing.medium)
                 .clip(MaterialTheme.shapes.extraLarge)
-                .bounceCombinedClickable(
-                    onClick = onOpenFileBrowser,
-                    onLongClick = { onOpenStorageDashboard(primaryVolume?.id) }
+                .arcileCombinedClickable(
+                    onLongClick = { onOpenStorageDashboard(primaryVolume?.id) },
+                    onClick = onOpenFileBrowser
                 )
                 .animateContentSize(
                     animationSpec = ArcileMotion.spring(
@@ -145,10 +142,8 @@ private fun MountedStorageSummaryCard(
                         stiffness = Spring.StiffnessLow
                     )
                 ),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             shape = MaterialTheme.shapes.extraLarge
         ) {
             Column(modifier = Modifier.padding(MaterialTheme.spacing.large)) {

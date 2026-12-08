@@ -111,7 +111,6 @@ import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.LocalMarqueeFilenames
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import java.io.Closeable
 import java.io.File
 import kotlinx.coroutines.Dispatchers

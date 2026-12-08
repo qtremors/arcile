@@ -1,6 +1,7 @@
 package dev.qtremors.arcile.feature.importing
 
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,11 +12,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.SaveAlt
@@ -26,7 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -40,7 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -51,6 +51,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.lists.StorageLocationRow
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -76,12 +77,11 @@ internal fun SaveToArcileScreen(
     Scaffold(
         modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         topBar = {
-            LargeTopAppBar(
+            LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.save_to_arcile_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(
-                        onClick = actions.navigateBack,
-                        modifier = Modifier.clip(CircleShape),
+                        onClick = withTapHaptic(actions.navigateBack),
                         shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -118,9 +118,9 @@ private fun SaveToArcileBottomBar(
     state: SaveToArcileState,
     actions: SaveToArcileActions
 ) {
-    Surface(tonalElevation = 3.dp) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
@@ -139,7 +139,7 @@ private fun SaveToArcileBottomBar(
                 if (state.currentDirectory != null) {
                     TextButton(
                         enabled = !state.isSaving && state.canUseCurrentDirectory,
-                        shape = ExpressiveShapes.medium,
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
                         onClick = actions.saveAsDefault
                     ) {
                         Text(stringResource(R.string.save_to_arcile_set_default))
@@ -148,7 +148,7 @@ private fun SaveToArcileBottomBar(
                 }
                 Button(
                     enabled = !state.isSaving && state.canUseCurrentDirectory,
-                    shape = ExpressiveShapes.medium,
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
                     onClick = actions.saveHere
                 ) {
                     Icon(Icons.Outlined.SaveAlt, contentDescription = null)

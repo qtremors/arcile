@@ -69,7 +69,7 @@ fun SettingsConnectedChoices(
     if (options.isEmpty()) return
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val minItemWidth = if (dynamicExpand && maxWidth != Dp.Infinity && maxWidth > 0.dp) {
-            val totalSpacing = 4.dp * (options.size - 1)
+            val totalSpacing = ButtonGroupDefaults.ConnectedSpaceBetween * (options.size - 1)
             val available = maxWidth - totalSpacing
             if (available > 0.dp) available / options.size else Dp.Unspecified
         } else {
@@ -81,7 +81,7 @@ fun SettingsConnectedChoices(
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .then(if (rowTag == null) Modifier else Modifier.testTag(rowTag)),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
         ) {
             options.forEachIndexed { index, option ->
                 val shapes = when {

@@ -31,7 +31,6 @@ internal fun RecentDateHeaderPill(dateHeader: String) {
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.primary,
-            tonalElevation = 3.dp,
             shadowElevation = 2.dp
         ) {
             Text(

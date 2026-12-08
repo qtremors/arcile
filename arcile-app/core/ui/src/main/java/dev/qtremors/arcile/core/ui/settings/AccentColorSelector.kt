@@ -50,8 +50,7 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.AccentColor
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.ui.theme.bounceCombinedClickable
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import dev.qtremors.arcile.core.ui.theme.buildMonochromeScheme
 import dev.qtremors.arcile.core.ui.theme.buildScheme
 import dev.qtremors.arcile.core.ui.theme.sheet
@@ -257,7 +256,7 @@ fun AccentColorSelector(
                             color = animatedBorderColor,
                             shape = RoundedCornerShape(animatedCornerRadius)
                         )
-                        .bounceCombinedClickable(
+                        .arcileCombinedClickable(
                             onClick = { onAccentSelected(accent) },
                             onLongClick = { showPicker = true }
                         )
@@ -551,7 +550,7 @@ fun LiveAccentPreviewCard(
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(CircleShape)
                                 .background(primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
@@ -597,7 +596,7 @@ fun LiveAccentPreviewCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(14.dp)
-                    .clip(RoundedCornerShape(4.dp)),
+                    .clip(CircleShape),
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Box(modifier = Modifier.weight(1f).fillMaxHeight().background(primary))
@@ -704,7 +703,7 @@ fun ExpressiveColorSwatch(
                 color = borderColor,
                 shape = shape
             )
-            .bounceClickable { onSelect() }
+            .arcileCombinedClickable(onClick = onSelect)
             .semantics {
                 contentDescription = accentLabel
                 selected = isSelected
@@ -752,11 +751,17 @@ fun SpecialAccentItem(
         label = "specialBg"
     )
 
+    val haptics = dev.qtremors.arcile.core.ui.rememberArcileHaptics()
     Surface(
+        selected = isSelected,
+        onClick = {
+            if (!isSelected) haptics.selectionChanged()
+            onClick()
+        },
         shape = ExpressiveShapes.medium,
         color = animatedBg,
         border = if (!isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)) else null,
-        modifier = modifier.bounceClickable { onClick() }
+        modifier = modifier
     ) {
         Row(
             modifier = Modifier.padding(10.dp),

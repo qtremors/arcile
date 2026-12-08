@@ -2,106 +2,64 @@
 
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
 import dev.qtremors.arcile.core.ui.ExpressiveSwitch
 import android.graphics.BitmapFactory
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Loop
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.io.File
-import kotlin.math.ceil
-import kotlin.math.max
 import kotlin.math.roundToLong
-import dev.qtremors.arcile.core.ui.SliderStepHaptics
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
+import dev.qtremors.arcile.core.ui.ArcileSlider
+import dev.qtremors.arcile.core.ui.ArcileRangeSlider
 
 
 @Composable
@@ -116,10 +74,9 @@ internal fun SegmentAndWaveformControls(
     onRemove: (Long) -> Unit,
     onWaveformChanged: (Boolean) -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -134,7 +91,7 @@ internal fun SegmentAndWaveformControls(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
-                TextButton(onClick = onAdd, enabled = enabled && canAdd, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = withTapHaptic(onAdd), enabled = enabled && canAdd, shapes = ButtonDefaults.shapes()) {
                     Icon(Icons.Default.Add, contentDescription = null, Modifier.size(18.dp))
                     Text(stringResource(R.string.audio_editor_add_segment))
                 }
@@ -157,17 +114,16 @@ internal fun SegmentAndWaveformControls(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                selections.forEachIndexed { index, selection ->
-                    FilterChip(
-                        selected = selection.id == activeSelectionId,
-                        onClick = { onSelect(selection.id) },
-                        enabled = enabled,
-                        label = { Text("${index + 1}") }
-                    )
-                }
+                ConnectedChoiceRow(
+                    options = selections.indices.map { "${it + 1}" },
+                    selectedIndex = selections.indexOfFirst { it.id == activeSelectionId },
+                    onSelect = { onSelect(selections[it].id) },
+                    enabled = enabled,
+                    scrollable = false
+                )
                 if (selections.size > 1) {
                     IconButton(
-                        onClick = { onRemove(activeSelectionId) },
+                        onClick = withTapHaptic { onRemove(activeSelectionId) },
                         enabled = enabled,
                         modifier = Modifier.size(40.dp),
                         shapes = IconButtonDefaults.shapes()
@@ -221,17 +177,16 @@ internal fun AudioMetadataSummary(source: AudioEditorSource) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showDetails = false }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(android.R.string.ok))
+                TextButton(onClick = withTapHaptic { showDetails = false }, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(dev.qtremors.arcile.core.ui.R.string.ok))
                 }
             }
         )
     }
-    Card(
-        modifier = Modifier.clickable { showDetails = true },
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+    Surface(
+        onClick = withTapHaptic { showDetails = true },
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
@@ -242,7 +197,7 @@ internal fun AudioMetadataSummary(source: AudioEditorSource) {
                     .size(58.dp)
                     .background(
                         MaterialTheme.colorScheme.primaryContainer,
-                        RoundedCornerShape(12.dp)
+                        MaterialTheme.shapes.medium
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -250,7 +205,7 @@ internal fun AudioMetadataSummary(source: AudioEditorSource) {
                     Image(
                         bitmap = artwork,
                         contentDescription = null,
-                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
+                        modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.medium),
                         contentScale = ContentScale.Crop
                     )
                 } else {
@@ -287,11 +242,9 @@ internal fun ClassicRangeCard(
     enabled: Boolean,
     onSelectionChange: (Long, Long) -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -335,7 +288,7 @@ internal fun ClassicRangeCard(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            RangeSlider(
+            ArcileRangeSlider(
                 value = selectionStartMs.toFloat()..selectionEndMs.toFloat(),
                 onValueChange = { range ->
                     onSelectionChange(
@@ -375,11 +328,9 @@ internal fun PrecisionWaveformCard(
     onZoomChange: (Float) -> Unit,
     onViewportChange: (Long) -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -414,7 +365,7 @@ internal fun PrecisionWaveformCard(
                     .height(176.dp)
                     .background(
                         MaterialTheme.colorScheme.surfaceContainerHighest,
-                        RoundedCornerShape(16.dp)
+                        MaterialTheme.shapes.large
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -455,8 +406,7 @@ internal fun PrecisionWaveformCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.audio_editor_zoom), style = MaterialTheme.typography.labelMedium)
-                SliderStepHaptics(value = zoom, valueRange = 1f..32f, steps = 30)
-                Slider(
+                ArcileSlider(
                     value = zoom,
                     onValueChange = onZoomChange,
                     valueRange = 1f..32f,
@@ -468,7 +418,7 @@ internal fun PrecisionWaveformCard(
             if (zoom > 1.01f) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.audio_editor_position), style = MaterialTheme.typography.labelMedium)
-                    Slider(
+                    ArcileSlider(
                         value = viewportStartMs.toFloat(),
                         onValueChange = { onViewportChange(it.roundToLong()) },
                         valueRange = 0f..maxViewportStart(source.durationMs, zoom).toFloat()
@@ -495,12 +445,15 @@ internal fun PreviewControls(
     onStop: () -> Unit,
     onLoopChanged: (Boolean) -> Unit
 ) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.secondaryContainer
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = if (playing) onPause else onPlay, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = withTapHaptic(if (playing) onPause else onPlay), enabled = enabled, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = stringResource(
@@ -524,7 +477,7 @@ internal fun PreviewControls(
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
-            IconButton(onClick = onStop, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = withTapHaptic(onStop), enabled = enabled, shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.Default.Stop, stringResource(R.string.audio_editor_stop))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -558,19 +511,12 @@ internal fun PrecisionControls(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.audio_editor_precision), fontWeight = FontWeight.SemiBold)
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            PRECISION_STEPS.forEach { step ->
-                FilterChip(
-                    selected = stepMs == step,
-                    onClick = { onStepChange(step) },
-                    enabled = enabled,
-                    label = { Text(formatPrecisionStep(step)) }
-                )
-            }
-        }
+        ConnectedChoiceRow(
+            options = PRECISION_STEPS.map { formatPrecisionStep(it) },
+            selectedIndex = PRECISION_STEPS.indexOf(stepMs),
+            onSelect = { onStepChange(PRECISION_STEPS[it]) },
+            enabled = enabled
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -625,18 +571,17 @@ private fun TimeControl(
     onSetToPlayhead: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    Surface(
         modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        )
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.weight(1f))
                 IconButton(
-                    onClick = onSetToPlayhead,
+                    onClick = withTapHaptic(onSetToPlayhead),
                     enabled = enabled,
                     modifier = Modifier.size(32.dp),
                     shapes = IconButtonDefaults.shapes()
@@ -659,10 +604,10 @@ private fun TimeControl(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                IconButton(onClick = onDecrease, enabled = enabled, modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = withTapHaptic(onDecrease), enabled = enabled, modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Default.Remove, stringResource(R.string.audio_editor_decrease_time))
                 }
-                IconButton(onClick = onIncrease, enabled = enabled, modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = withTapHaptic(onIncrease), enabled = enabled, modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Default.Add, stringResource(R.string.audio_editor_increase_time))
                 }
             }

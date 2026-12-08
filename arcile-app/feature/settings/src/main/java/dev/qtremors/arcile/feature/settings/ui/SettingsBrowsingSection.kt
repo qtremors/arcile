@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.ArcileListSurface
 import dev.qtremors.arcile.core.ui.ArcileSectionHeader
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.settings.AppStartPageSelector
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
 import dev.qtremors.arcile.feature.settings.SettingsPreferences
@@ -31,7 +30,6 @@ internal fun SettingsBrowsingSection(
     actions: SettingsPreferenceActions,
     showHeading: Boolean = true
 ) {
-    val haptics = rememberArcileHaptics()
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         if (showHeading) ArcileSectionHeader(text = stringResource(R.string.section_browsing))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -61,7 +59,6 @@ internal fun SettingsBrowsingSection(
                 onValueChange = actions.homeRecentCarouselLimitChange
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ArcileSectionHeader(text = stringResource(R.string.settings_browsing_files_section))
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -95,6 +92,7 @@ internal fun SettingsBrowsingSection(
                 FileDetailsSelector(theme = theme, onThemeChange = actions.themeChange)
             }
         }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ArcileSectionHeader(text = stringResource(R.string.settings_browsing_layout_section))
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 SettingsSwitchRow(
@@ -107,7 +105,6 @@ internal fun SettingsBrowsingSection(
                     rowTag = "browser_tabs_setting_row",
                     leadingIcon = Icons.Default.Tab,
                     onCheckedChange = { checked ->
-                        haptics.toggleMenu()
                         actions.browserTabsEnabledChange(checked)
                     }
                 )
@@ -134,7 +131,6 @@ internal fun SettingsBrowsingSection(
                     rowTag = "landscape_dual_pane_setting_row",
                     leadingIcon = Icons.Default.ViewColumn,
                     onCheckedChange = { checked ->
-                        haptics.toggleMenu()
                         actions.themeChange(theme.withLandscapeDualPane(checked))
                     }
                 )

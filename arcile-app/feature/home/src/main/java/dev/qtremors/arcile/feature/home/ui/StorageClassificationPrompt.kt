@@ -12,11 +12,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,9 +27,11 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.StorageKind
 import dev.qtremors.arcile.core.storage.domain.StorageVolume
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.core.ui.theme.titleMediumBold
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun StorageClassificationPrompt(
@@ -38,14 +39,12 @@ internal fun StorageClassificationPrompt(
     onClassify: (StorageKind) -> Unit,
     onDecideLater: () -> Unit
 ) {
-    ElevatedCard(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(MaterialTheme.spacing.medium),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.space20)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -75,9 +74,9 @@ internal fun StorageClassificationPrompt(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Button(
-                        onClick = { onClassify(StorageKind.SD_CARD) },
+                        onClick = withTapHaptic { onClassify(StorageKind.SD_CARD) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = ExpressiveShapes.medium
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.sd_card), maxLines = 1)
                     }
@@ -91,9 +90,9 @@ internal fun StorageClassificationPrompt(
 
                 Column(modifier = Modifier.weight(1f)) {
                     OutlinedButton(
-                        onClick = { onClassify(StorageKind.OTG) },
+                        onClick = withTapHaptic { onClassify(StorageKind.OTG) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = ExpressiveShapes.medium
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.otg_usb), maxLines = 1)
                     }
@@ -108,8 +107,8 @@ internal fun StorageClassificationPrompt(
 
             Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
             TextButton(
-                onClick = onDecideLater,
-                shape = ExpressiveShapes.medium,
+                onClick = withTapHaptic(onDecideLater),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
                 Text(stringResource(R.string.decide_later))

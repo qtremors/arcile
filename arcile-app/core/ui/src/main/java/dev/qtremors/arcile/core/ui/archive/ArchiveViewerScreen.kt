@@ -73,7 +73,7 @@ import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
 import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
@@ -211,7 +211,7 @@ fun ArchiveViewerScreen(
             )
         },
         topBar = {
-            LargeTopAppBar(
+            LargeFlexibleTopAppBar(
                 title = {
                     if (isInSelectionMode) {
                         Text(
@@ -246,7 +246,6 @@ fun ArchiveViewerScreen(
                                 onNavigateBack()
                             }
                         },
-                        modifier = Modifier.clip(CircleShape),
                         shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
@@ -259,7 +258,6 @@ fun ArchiveViewerScreen(
                     if (isInSelectionMode) {
                         IconButton(
                             onClick = onSelectAll,
-                            modifier = Modifier.clip(CircleShape),
                             shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.select_all))
@@ -267,7 +265,6 @@ fun ArchiveViewerScreen(
                         IconButton(
                             onClick = { onExtractSelected(null) },
                             enabled = state.extractionEnabled,
-                            modifier = Modifier.clip(CircleShape),
                             shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(Icons.Default.Unarchive, contentDescription = stringResource(R.string.archive_extract_archive))
@@ -276,7 +273,6 @@ fun ArchiveViewerScreen(
                         if (state.archiveFormat == ArchiveFormat.ZIP) {
                             IconButton(
                                 onClick = { showEncodingDialog = true },
-                                modifier = Modifier.clip(CircleShape),
                                 shapes = IconButtonDefaults.shapes()
                             ) {
                                 Icon(Icons.Default.TextFields, contentDescription = state.nameEncoding.displayName)
@@ -286,7 +282,6 @@ fun ArchiveViewerScreen(
                             IconButton(
                                 onClick = { onExtractCurrentFolder(null) },
                                 enabled = state.extractionEnabled,
-                                modifier = Modifier.clip(CircleShape),
                                 shapes = IconButtonDefaults.shapes()
                             ) {
                                 Icon(Icons.Default.Unarchive, contentDescription = stringResource(R.string.archive_extract_folder))
@@ -295,7 +290,6 @@ fun ArchiveViewerScreen(
                         IconButton(
                             onClick = { onExtractAll(null) },
                             enabled = state.extractionEnabled,
-                            modifier = Modifier.clip(CircleShape),
                             shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(Icons.Default.FolderZip, contentDescription = stringResource(R.string.archive_extract_archive))

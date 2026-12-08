@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Lyrics
@@ -21,7 +22,7 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
@@ -63,14 +64,20 @@ internal fun AudioPlayerSongActions(
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit
 ) {
-    val colors = IconButtonDefaults.filledIconButtonColors(
-        containerColor = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (isFavorite) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    FilledIconButton(
-        onClick = onToggleFavorite,
-        shape = CircleShape,
-        colors = colors,
+    val haptics = dev.qtremors.arcile.core.ui.rememberArcileHaptics()
+    FilledIconToggleButton(
+        checked = isFavorite,
+        onCheckedChange = {
+            haptics.toggle(it)
+            onToggleFavorite()
+        },
+        shapes = IconButtonDefaults.toggleableShapes(),
+        colors = IconButtonDefaults.filledIconToggleButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            checkedContainerColor = MaterialTheme.colorScheme.primary,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimary
+        ),
         modifier = Modifier.size(42.dp)
     ) {
         Icon(
@@ -183,7 +190,7 @@ internal fun AudioPlayerMoreMenu(
                     ArcileDropdownMenuItem(
                         text = stringResource(R.string.audio_edit),
                         leadingIcon = {
-                            Icon(Icons.Default.Edit, contentDescription = null)
+                            Icon(Icons.Default.GraphicEq, contentDescription = null)
                         },
                         onClick = {
                             onDismissMenu()

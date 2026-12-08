@@ -1,7 +1,9 @@
 package dev.qtremors.arcile.core.ui.dialogs
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,24 +16,27 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,7 +53,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.material3.ButtonDefaults
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PropertiesDialog(
     properties: PropertiesUiModel?,
@@ -88,8 +95,7 @@ fun PropertiesDialog(
                 .fillMaxWidth(0.94f)
                 .widthIn(max = 560.dp),
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             Column(
                 modifier = Modifier.padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 10.dp)
@@ -101,11 +107,17 @@ fun PropertiesDialog(
                 )
 
                 if (isLoading && properties == null) {
-                    Text(
-                        text = stringResource(R.string.properties_loading),
-                        modifier = Modifier.padding(vertical = 20.dp),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    val loadingLabel = stringResource(R.string.properties_loading)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        LoadingIndicator(
+                            modifier = Modifier.semantics { contentDescription = loadingLabel }
+                        )
+                    }
                 } else {
                     val model = properties ?: return@Column
                     val isPartialTotal = model.accessStatus != PropertiesAccessStatus.Full
@@ -214,9 +226,8 @@ fun PropertiesDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     FilledTonalButton(
-                        onClick = onDismiss,
-                        shape = ExpressiveShapes.medium,
-                        modifier = Modifier.bounceClickable(onClick = onDismiss)
+                        onClick = withTapHaptic(onDismiss),
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Check,

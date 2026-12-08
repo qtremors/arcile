@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +45,7 @@ internal fun OnlyFilesBatchRenameDialog(
                 if (error == null) LinearWavyProgressIndicator()
                 else Text(vaultOperationErrorText(error, R.string.onlyfiles_batch_rename_unavailable).asString())
             },
-            confirmButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.cancel)) } }
+            confirmButton = { TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.cancel)) } }
         )
         return
     }

@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.browser.ui
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.archive.PasswordInputField
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun ArchivePasswordPromptDialog(
@@ -56,12 +57,8 @@ internal fun ArchivePasswordPromptDialog(
             val onConfirmClick = { onConfirm(password) }
             FilledTonalButton(
                 enabled = password.isNotEmpty(),
-                onClick = onConfirmClick,
-                modifier = Modifier.bounceClickable(
-                    enabled = password.isNotEmpty(),
-                    onClick = onConfirmClick
-                ),
-                shape = ExpressiveShapes.medium
+                onClick = withTapHaptic(onConfirmClick),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
@@ -74,9 +71,8 @@ internal fun ArchivePasswordPromptDialog(
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
+                onClick = withTapHaptic(onDismiss),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Text(stringResource(R.string.cancel))
             }

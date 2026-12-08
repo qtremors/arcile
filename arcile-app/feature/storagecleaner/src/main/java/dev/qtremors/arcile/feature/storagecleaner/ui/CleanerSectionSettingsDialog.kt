@@ -1,92 +1,51 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
-import dev.qtremors.arcile.core.ui.ExpressiveSwitch
-import android.graphics.Bitmap
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Settings
-import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.graphics.graphicsLayer
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
-import dev.qtremors.arcile.core.ui.theme.sheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.ui.R
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.draw.clip
-import dev.qtremors.arcile.core.ui.loadApplicationIconBitmap
-import dev.qtremors.arcile.core.ui.keyboardInputField
-import dev.qtremors.arcile.core.storage.domain.CleanerRiskReason
-import dev.qtremors.arcile.core.storage.domain.CleanerCandidate
-import dev.qtremors.arcile.core.storage.domain.CleanerGroup
 import dev.qtremors.arcile.core.storage.domain.CleanerGroupType
-import dev.qtremors.arcile.core.storage.domain.CleanerRiskLevel
 import dev.qtremors.arcile.core.storage.domain.CleanerSectionRule
-import dev.qtremors.arcile.core.storage.domain.StorageCleanerRules
-import dev.qtremors.arcile.core.ui.rememberDateFormatter
-import dev.qtremors.arcile.core.ui.theme.bodyLargeMedium
-import dev.qtremors.arcile.core.ui.theme.bodyMediumBold
-import dev.qtremors.arcile.core.ui.theme.titleMediumBold
-import java.util.Date
-import java.util.Locale
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import dev.qtremors.arcile.core.ui.ArcileToggleRow
+import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
+import dev.qtremors.arcile.core.ui.keyboardInputField
+import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.FieldShape
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
+import dev.qtremors.arcile.core.ui.withTapHaptic
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -135,23 +94,12 @@ internal fun CleanerSectionSettingsDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = ExpressiveShapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainer
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.cleaner_section_enabled),
-                            modifier = Modifier.weight(1f)
-                        )
-                        ExpressiveSwitch(checked = enabled, onCheckedChange = { enabled = it })
-                    }
-                }
+                ArcileToggleRow(
+                    title = stringResource(R.string.cleaner_section_enabled),
+                    checked = enabled,
+                    onCheckedChange = { enabled = it },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
                 if (type == CleanerGroupType.LargeFiles) {
                     OutlinedTextField(
                         value = largeThresholdMb,
@@ -242,9 +190,9 @@ internal fun CleanerSectionSettingsDialog(
                     )
                 )
             }
-            TextButton(
-                onClick = saveClick,
-                shape = ExpressiveShapes.medium
+            FilledTonalButton(
+                onClick = withTapHaptic(saveClick),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Text(stringResource(R.string.apply))
             }
@@ -252,14 +200,14 @@ internal fun CleanerSectionSettingsDialog(
         dismissButton = {
             Row {
                 TextButton(
-                    onClick = onReset,
-                    shape = ExpressiveShapes.medium
+                    onClick = withTapHaptic(onReset),
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Text(stringResource(R.string.reset))
                 }
                 TextButton(
-                    onClick = onDismiss,
-                    shape = ExpressiveShapes.medium
+                    onClick = withTapHaptic(onDismiss),
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
@@ -302,9 +250,9 @@ private fun PatternEditor(
             )
             Spacer(modifier = Modifier.width(8.dp))
             FilledTonalButton(
-                onClick = onAdd,
+                onClick = withTapHaptic(onAdd),
                 enabled = input.trim().isNotBlank(),
-                shape = ExpressiveShapes.medium
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Text(stringResource(R.string.add))
             }
@@ -320,7 +268,7 @@ private fun PatternEditor(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = expressiveSegmentedShapes(index, sortedPatterns.size).shape,
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest
                 ) {
                     Row(
                         modifier = Modifier.padding(start = 12.dp, end = 4.dp),
@@ -334,8 +282,8 @@ private fun PatternEditor(
                             overflow = TextOverflow.Ellipsis
                         )
                         TextButton(
-                            onClick = { onRemove(pattern) },
-                            shape = ExpressiveShapes.medium
+                            onClick = withTapHaptic { onRemove(pattern) },
+                            shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                         ) {
                             Text(stringResource(R.string.remove))
                         }

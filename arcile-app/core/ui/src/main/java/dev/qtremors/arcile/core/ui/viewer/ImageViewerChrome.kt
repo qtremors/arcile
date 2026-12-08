@@ -52,7 +52,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -71,7 +70,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import kotlinx.coroutines.launch
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
@@ -407,14 +406,13 @@ private fun ImageViewerStripThumbnail(
     thumbnailData: ((FileModel, Int) -> Any?)?,
     onClick: () -> Unit
 ) {
-    val animElevation by animateDpAsState(
-        targetValue = if (selected) 6.dp else 0.dp,
-        animationSpec = ArcileMotion.spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "thumbnailElevation"
+    // The current thumbnail rounds out as it grows, instead of lifting on a shadow.
+    val animCorner by animateDpAsState(
+        targetValue = if (selected) 12.dp else 6.dp,
+        animationSpec = ArcileMotion.spatialSpring(),
+        label = "thumbnailCorner"
     )
+    val thumbnailShape = RoundedCornerShape(animCorner)
     val animScale by animateFloatAsState(
         targetValue = if (selected) 1f else 0.82f,
         animationSpec = ArcileMotion.spatialSpring(),
@@ -429,14 +427,13 @@ private fun ImageViewerStripThumbnail(
                 scaleX = animScale
                 scaleY = animScale
             }
-            .shadow(elevation = animElevation, shape = RoundedCornerShape(4.dp))
-            .clip(RoundedCornerShape(4.dp))
+            .clip(thumbnailShape)
             .border(
                 width = if (selected) 2.dp else 0.dp,
                 color = if (selected) Color.White else Color.Transparent,
-                shape = RoundedCornerShape(4.dp)
+                shape = thumbnailShape
             )
-            .bounceClickable(onClick = onClick)
+            .arcileCombinedClickable(onClick = onClick)
     ) {
         val context = LocalContext.current
         val sizePx = with(androidx.compose.ui.platform.LocalDensity.current) { 54.dp.roundToPx() }

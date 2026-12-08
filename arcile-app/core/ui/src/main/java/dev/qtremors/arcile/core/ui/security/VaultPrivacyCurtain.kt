@@ -36,7 +36,7 @@ fun VaultPrivacyCurtain(blocked: Boolean, failed: Boolean, onRetry: () -> Unit, 
             val focus = remember { FocusRequester() }
             Surface(
                 color = MaterialTheme.colorScheme.background,
-                modifier = Modifier.fillMaxSize().clickable(onClick = {})
+                modifier = Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = {})
                     .focusRequester(focus).focusable()
             ) {
                 Column(

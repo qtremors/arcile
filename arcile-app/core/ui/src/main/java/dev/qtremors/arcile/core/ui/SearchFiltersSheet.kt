@@ -45,7 +45,6 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.FileCategories
 import dev.qtremors.arcile.core.storage.domain.SearchFilters
 import androidx.compose.foundation.shape.CircleShape
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
@@ -62,6 +61,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Check
 import dev.qtremors.arcile.core.ui.theme.FieldShape
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 
 
 
@@ -109,7 +109,6 @@ fun SearchFiltersSheet(
     var minDateMillis by rememberSaveable(currentFilters.minDateMillis) { mutableStateOf(currentFilters.minDateMillis) }
     var maxDateMillis by rememberSaveable(currentFilters.maxDateMillis) { mutableStateOf(currentFilters.maxDateMillis) }
 
-    var showDateRangePicker by remember { mutableStateOf(false) }
     var presetName by rememberSaveable(currentFilters.savedPresetName) { mutableStateOf(currentFilters.savedPresetName.orEmpty()) }
 
     fun draftFilters(): SearchFilters = currentFilters.copy(
@@ -168,7 +167,7 @@ fun SearchFiltersSheet(
                 Text(stringResource(R.string.search_filters_title), style = MaterialTheme.typography.titleLarge)
                 TextButton(
                     onClick = ::clearDraft,
-                    shape = ExpressiveShapes.medium
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Text(stringResource(R.string.clear_all))
                 }
@@ -256,77 +255,14 @@ fun SearchFiltersSheet(
                 )
             }
 
-            Text(stringResource(R.string.date_modified), style = MaterialTheme.typography.titleMedium)
-            val presets = remember(anyLabel) { getPresetRanges(anyLabel) }
-            val selectedPreset = presets.find { (_, dateRange) ->
-                minDateMillis == dateRange.first && maxDateMillis == dateRange.second
-            } ?: presets.first()
-
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(presets) { preset ->
-                    ExpressiveFilterChip(
-                        selected = selectedPreset.first == preset.first,
-                        onClick = {
-                            minDateMillis = preset.second.first
-                            maxDateMillis = preset.second.second
-                        },
-                        label = { Text(preset.first) }
-                    )
+            SortDateRangeSection(
+                minDateMillis = minDateMillis,
+                maxDateMillis = maxDateMillis,
+                onDateRangeChange = { start, end ->
+                    minDateMillis = start
+                    maxDateMillis = end
                 }
-            }
-
-            val dateFormatter = rememberDateOnlyFormatter()
-            val customRangeActive = minDateMillis != null || maxDateMillis != null
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = { showDateRangePicker = true },
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.DateRange,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (customRangeActive) {
-                            val startStr = minDateMillis?.let { dateFormatter.format(java.util.Date(it)) } ?: "Any"
-                            val endStr = maxDateMillis?.let { dateFormatter.format(java.util.Date(it)) } ?: "Any"
-                            "$startStr - $endStr"
-                        } else {
-                            "Select custom range"
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (customRangeActive) {
-                    IconButton(
-                        onClick = {
-                            minDateMillis = null
-                            maxDateMillis = null
-                        },
-                        modifier = Modifier.clip(CircleShape),
-                        shapes = IconButtonDefaults.shapes()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.clear_date_filter),
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
+            )
 
 
             ExpressiveFilterChip(
@@ -351,28 +287,12 @@ fun SearchFiltersSheet(
                     shape = FieldShape,
                     modifier = Modifier.fillMaxWidth().keyboardInputField()
                 )
-                ListItem(
-                    content = { Text(stringResource(R.string.filter_include_hidden)) },
-                    leadingContent = {
-                        Icon(
-                            imageVector = if (includeHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = null,
-                            tint = if (includeHidden) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    trailingContent = {
-                        ExpressiveSwitch(
-                            checked = includeHidden,
-                            onCheckedChange = { includeHidden = it }
-                        )
-                    },
-                    colors = ListItemDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(ExpressiveShapes.medium)
-                        .bounceClickable { includeHidden = !includeHidden }
+                ArcileToggleRow(
+                    title = stringResource(R.string.filter_include_hidden),
+                    checked = includeHidden,
+                    onCheckedChange = { includeHidden = it },
+                    icon = if (includeHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 )
                 if (showStorageFilters) {
                     OutlinedTextField(
@@ -447,7 +367,7 @@ fun SearchFiltersSheet(
                     onDismiss()
                 },
                 modifier = Modifier.align(Alignment.End),
-                shape = ExpressiveShapes.medium
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
@@ -461,18 +381,5 @@ fun SearchFiltersSheet(
 
             Spacer(modifier = Modifier.height(32.dp))
         }
-    }
-
-    if (showDateRangePicker) {
-        SearchDateRangeDialog(
-            initialStartMillis = minDateMillis,
-            initialEndMillis = maxDateMillis,
-            onDismiss = { showDateRangePicker = false },
-            onConfirm = { start, end ->
-                minDateMillis = start
-                maxDateMillis = end
-                showDateRangePicker = false
-            }
-        )
     }
 }

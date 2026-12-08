@@ -8,36 +8,24 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.draw.clip
-import androidx.compose.material3.DropdownMenu
 import dev.qtremors.arcile.core.ui.TopBarAction
-import dev.qtremors.arcile.core.ui.theme.menuGroupFirst
-import dev.qtremors.arcile.core.ui.theme.menuGroupLast
-import dev.qtremors.arcile.core.ui.theme.menuGroupMiddle
-import dev.qtremors.arcile.core.ui.theme.menuGroupSingle
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -50,20 +38,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Alignment
 
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 
-import androidx.compose.ui.platform.testTag
 
 data class ArcileTopBarOptions(
     val showBackArrow: Boolean = false,
@@ -135,7 +115,7 @@ fun ArcileTopBar(
         MaterialTheme.colorScheme.surface
     }
 
-    androidx.compose.material3.LargeTopAppBar(
+    androidx.compose.material3.LargeFlexibleTopAppBar(
         scrollBehavior = dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior(scrollBehavior, forceCompact = selectionCount > 0 || !expandable),
         title = {
             val selectionLabel = if (selectionCount > 0) {
@@ -159,48 +139,24 @@ fun ArcileTopBar(
         },
         navigationIcon = {
             if (selectionCount > 0) {
-                Box(
-                    modifier = androidx.compose.ui.Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .bounceClickable { onClearSelection() },
-                    contentAlignment = Alignment.Center
-                ) {
+                IconButton(onClick = withTapHaptic { onClearSelection() }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_selection))
                 }
             } else if (showBackArrow) {
-                Box(
-                    modifier = androidx.compose.ui.Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .bounceClickable { onBackClick() },
-                    contentAlignment = Alignment.Center
-                ) {
+                IconButton(onClick = withTapHaptic { onBackClick() }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
             }
         },
         actions = {
             if (selectionCount > 0) {
-                Box(
-                    modifier = androidx.compose.ui.Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .bounceClickable { onActionSelected(TopBarAction.SelectAll) },
-                    contentAlignment = Alignment.Center
-                ) {
+                IconButton(onClick = withTapHaptic { onActionSelected(TopBarAction.SelectAll) }, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         imageVector = Icons.Default.GridView,
                         contentDescription = stringResource(R.string.select_all)
                     )
                 }
-                Box(
-                    modifier = androidx.compose.ui.Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .bounceClickable { onActionSelected(TopBarAction.InvertSelection) },
-                    contentAlignment = Alignment.Center
-                ) {
+                IconButton(onClick = withTapHaptic { onActionSelected(TopBarAction.InvertSelection) }, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         imageVector = Icons.Default.SelectAll,
                         contentDescription = stringResource(R.string.invert_selection)
@@ -234,17 +190,8 @@ fun ArcileTopBar(
 
 
                     if (showSettingsIcon) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.Transparent,
-                            modifier = androidx.compose.ui.Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .bounceClickable { onSettingsClick() }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title), modifier = androidx.compose.ui.Modifier.size(24.dp))
-                            }
+                        IconButton(onClick = withTapHaptic(onSettingsClick), shapes = IconButtonDefaults.shapes()) {
+                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title))
                         }
                         Spacer(modifier = androidx.compose.ui.Modifier.width(4.dp))
                     }
@@ -255,21 +202,19 @@ fun ArcileTopBar(
                     }
 
                     Box {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = androidx.compose.ui.Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .bounceClickable { showMenu = true }
+                        val haptics = rememberArcileHaptics()
+                        FilledTonalIconToggleButton(
+                            checked = showMenu,
+                            onCheckedChange = {
+                                haptics.toggleMenu()
+                                showMenu = it
+                            },
+                            shapes = IconButtonDefaults.toggleableShapes()
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = stringResource(R.string.action_more_options),
-                                    modifier = androidx.compose.ui.Modifier.size(24.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = stringResource(R.string.action_more_options)
+                            )
                         }
                         val renderedMenuActions = remember(
                             showNewFolderAction,

@@ -1,5 +1,8 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilledTonalButton
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Upload
@@ -41,10 +44,10 @@ import dev.qtremors.arcile.core.vault.domain.VaultBiometricChallenge
 import dev.qtremors.arcile.core.vault.domain.VaultSummary
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import androidx.compose.material.icons.filled.Tab
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import kotlinx.coroutines.launch
 import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.ButtonDefaults
 
 /**
  * The open vault's overflow menu. The list holds actions for the current folder and anything
@@ -123,13 +126,9 @@ internal fun VaultUnlockDialog(
         text = { PasswordField(password, { password = it }, reveal, { reveal = !reveal }) },
         confirmButton = {
             Button(
-                onClick = { onDismiss(); viewModel.unlock(vault.id, password) },
+                onClick = withTapHaptic { onDismiss(); viewModel.unlock(vault.id, password) },
                 enabled = password.isNotEmpty(),
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(enabled = password.isNotEmpty()) {
-                    onDismiss()
-                    viewModel.unlock(vault.id, password)
-                }
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Text(stringResource(R.string.onlyfiles_unlock))
             }
@@ -137,7 +136,7 @@ internal fun VaultUnlockDialog(
         dismissButton = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (biometricEnrolled) {
                 TextButton(
-                    onClick = {
+                    onClick = withTapHaptic {
                         viewModel.prepareBiometricUnlock(vault.id) { challenge ->
                             val activity = context.findActivity() ?: run { challenge.close(); return@prepareBiometricUnlock }
                             showBiometricPrompt(activity, challenge) { result ->
@@ -145,22 +144,11 @@ internal fun VaultUnlockDialog(
                             }
                         }
                     },
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.bounceClickable {
-                        viewModel.prepareBiometricUnlock(vault.id) { challenge ->
-                            val activity = context.findActivity() ?: run { challenge.close(); return@prepareBiometricUnlock }
-                            showBiometricPrompt(activity, challenge) { result ->
-                                if (result.isSuccess) { onDismiss(); viewModel.biometricCompleted(vault.id) }
-                            }
-                        }
-                    }
-                ) { Text(stringResource(R.string.onlyfiles_use_biometric)) }
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_use_biometric)) }
             }
             TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                onClick = withTapHaptic(onDismiss),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_cancel)) }
         } }
     )
 }
@@ -182,18 +170,14 @@ internal fun ChangeVaultPasswordDialog(onDismiss: () -> Unit, onSubmit: (String,
         confirmButton = {
             val enabled = current.isNotEmpty() && replacement.isNotEmpty() && replacement == repeated && (!weak || weakConfirmed)
             Button(
-                onClick = { onSubmit(current, replacement, weakConfirmed) },
+                onClick = withTapHaptic { onSubmit(current, replacement, weakConfirmed) },
                 enabled = enabled,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(enabled = enabled) { onSubmit(current, replacement, weakConfirmed) }
-            ) { Text(stringResource(R.string.onlyfiles_change_password)) }
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_change_password)) }
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                onClick = withTapHaptic(onDismiss),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_cancel)) }
         }
     )
 }
@@ -215,19 +199,20 @@ internal fun DeleteVaultDialog(name: String, onDismiss: () -> Unit, onDelete: (S
         } },
         confirmButton = {
             val enabled = confirmation == name
-            Button(
-                onClick = { onDelete(confirmation) },
+            FilledTonalButton(
+                onClick = withTapHaptic { onDelete(confirmation) },
                 enabled = enabled,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(enabled = enabled) { onDelete(confirmation) }
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                )
             ) { Text(stringResource(R.string.onlyfiles_delete)) }
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                onClick = withTapHaptic(onDismiss),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_cancel)) }
         }
     )
 }
@@ -238,17 +223,13 @@ internal fun ConfirmationDialog(title: String, message: String, onDismiss: () ->
         onDismissRequest = onDismiss, title = { Text(title) }, text = { Text(message) },
         confirmButton = {
             Button(
-                onClick = onConfirm,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable { onConfirm() }
-            ) { Text(stringResource(R.string.onlyfiles_continue)) }
+                onClick = withTapHaptic(onConfirm),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_continue)) }
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                onClick = withTapHaptic(onDismiss),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_cancel)) }
         }
     )
 }

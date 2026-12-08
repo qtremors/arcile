@@ -1,10 +1,9 @@
 package dev.qtremors.arcile.core.ui.archive
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
@@ -13,12 +12,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.FilledTonalButton
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.ArcileToggleRow
+import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +28,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +37,7 @@ import dev.qtremors.arcile.core.storage.domain.ArchiveCompressionLevel
 import dev.qtremors.arcile.core.storage.domain.ArchiveFormat
 import dev.qtremors.arcile.core.ui.dialogs.FileNameInput
 import dev.qtremors.arcile.core.ui.dialogs.validateFileName
+import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,36 +140,28 @@ fun CreateArchiveDialog(
                         leadingIcon = Icons.Default.FolderZip,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    ArchiveDropdown(
-                        label = stringResource(R.string.archive_compression),
-                        selectedOption = effectiveCompressionLevel.displayName,
-                        options = compressionLevels.map { it.displayName },
-                        onOptionSelected = { selected ->
-                            compressionLevel = ArchiveCompressionLevel.entries.first { it.displayName == selected }
-                        },
-                        leadingIcon = Icons.Default.Tune,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                if (format.supportsPassword) {
-                    val onTogglePasswordClick = { usePassword = !usePassword }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .bounceClickable(onClick = onTogglePasswordClick)
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Checkbox(
-                            checked = usePassword,
-                            onCheckedChange = { usePassword = it }
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = stringResource(R.string.archive_password_protect),
-                            style = MaterialTheme.typography.bodyLarge
+                            text = stringResource(R.string.archive_compression),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        ConnectedChoiceRow(
+                            options = compressionLevels.map { stringResource(it.labelRes()) },
+                            selectedIndex = compressionLevels.indexOf(effectiveCompressionLevel),
+                            onSelect = { compressionLevel = compressionLevels[it] },
+                            equalWidth = true,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
+                }
+                if (format.supportsPassword) {
+                    ArcileToggleRow(
+                        title = stringResource(R.string.archive_password_protect),
+                        checked = usePassword,
+                        onCheckedChange = { usePassword = it },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    )
                 }
                 if (usePassword && format.supportsPassword) {
                     PasswordInputField(
@@ -210,9 +200,8 @@ fun CreateArchiveDialog(
             }
             FilledTonalButton(
                 enabled = canCreate,
-                onClick = onConfirmClick,
-                modifier = Modifier.bounceClickable(enabled = canCreate, onClick = onConfirmClick),
-                shape = ExpressiveShapes.medium
+                onClick = withTapHaptic(onConfirmClick),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
@@ -225,9 +214,8 @@ fun CreateArchiveDialog(
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
+                onClick = withTapHaptic(onDismiss),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Text(stringResource(R.string.cancel))
             }
@@ -247,4 +235,11 @@ private fun archiveBaseName(name: String): String {
     } else {
         trimmed
     }
+}
+
+private fun ArchiveCompressionLevel.labelRes(): Int = when (this) {
+    ArchiveCompressionLevel.STORE -> R.string.archive_compression_store
+    ArchiveCompressionLevel.FAST -> R.string.archive_compression_fast
+    ArchiveCompressionLevel.DEFAULT -> R.string.archive_compression_default
+    ArchiveCompressionLevel.MAXIMUM -> R.string.archive_compression_maximum
 }

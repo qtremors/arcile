@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.FilledTonalButton
@@ -33,7 +34,7 @@ internal fun OnlyFilesUndoConfirmationDialog(
         icon = { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null) },
         title = { Text(stringResource(R.string.onlyfiles_undo_confirm_title)) },
         text = { Text(stringResource(message)) },
-        confirmButton = { FilledTonalButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.undo)) } },
-        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.cancel)) } }
+        confirmButton = { FilledTonalButton(onClick = withTapHaptic(onConfirm), shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.undo)) } },
+        dismissButton = { TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.cancel)) } }
     )
 }

@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.core.ui.pdf
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material3.FilledTonalButton
@@ -12,7 +13,7 @@ import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import androidx.compose.material3.ButtonDefaults
 
 /** Printing leaves the vault boundary, so private PDFs explain where decrypted pages go before printing. */
 @Composable
@@ -24,16 +25,14 @@ internal fun PrivatePdfPrintDialog(onDismiss: () -> Unit, onConfirm: () -> Unit)
         text = { Text(stringResource(R.string.pdf_print_private_message)) },
         confirmButton = {
             FilledTonalButton(
-                onClick = onConfirm,
-                modifier = Modifier.bounceClickable(onClick = onConfirm),
-                shape = ExpressiveShapes.medium
+                onClick = withTapHaptic(onConfirm),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) { Text(stringResource(R.string.pdf_print)) }
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.bounceClickable(onClick = onDismiss),
-                shape = ExpressiveShapes.medium
+                onClick = withTapHaptic(onDismiss),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) { Text(stringResource(R.string.cancel)) }
         }
     )

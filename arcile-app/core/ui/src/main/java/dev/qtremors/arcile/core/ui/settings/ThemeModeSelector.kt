@@ -21,7 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.theme.ThemeMode
@@ -87,17 +89,7 @@ fun ThemeModeCard(
     modifier: Modifier = Modifier,
     onClick: (ThemeMode) -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val reducedMotion = LocalReducedMotionEnabled.current
-    
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed && !reducedMotion) 0.92f else 1f,
-        animationSpec = ArcileMotion.spring(
-            dampingRatio = 0.8f,
-            stiffness = Spring.StiffnessMediumLow), label = "cardScale"
-    )
-
+    val haptics = dev.qtremors.arcile.core.ui.rememberArcileHaptics()
     val containerColor by animateColorAsState(
         targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         label = "containerColor"
@@ -108,24 +100,16 @@ fun ThemeModeCard(
     )
 
     Column(
-        modifier = modifier
-            .selectable(
-                selected = isSelected,
-                onClick = { onClick(mode) },
-                role = androidx.compose.ui.semantics.Role.RadioButton,
-                interactionSource = interactionSource,
-                indication = null
-            )
-            .semantics { contentDescription = label }
-            .padding(horizontal = 4.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
+        modifier = modifier.padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Surface(
+            selected = isSelected,
+            onClick = {
+                if (!isSelected) haptics.selectionChanged()
+                onClick(mode)
+            },
             shape = if (isSelected) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
             color = containerColor,
             contentColor = contentColor,
@@ -133,6 +117,10 @@ fun ThemeModeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
+                .semantics {
+                    contentDescription = label
+                    role = androidx.compose.ui.semantics.Role.RadioButton
+                }
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -148,7 +136,9 @@ fun ThemeModeCard(
             style = MaterialTheme.typography.labelLarge,
             color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            // The tile above already announces the label.
+            modifier = Modifier.clearAndSetSemantics { }
         )
     }
 }

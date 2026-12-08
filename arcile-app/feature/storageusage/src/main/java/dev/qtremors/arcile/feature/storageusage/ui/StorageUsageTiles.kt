@@ -1,124 +1,100 @@
 package dev.qtremors.arcile.feature.storageusage.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.ui.theme.bodyLargeMedium
 import dev.qtremors.arcile.core.ui.theme.bodyMediumBold
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.presentation.formatFileSize
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
+import dev.qtremors.arcile.core.ui.withTapHaptic
 
+/**
+ * One row of the storage summary: a tinted category badge, name, share of the volume and size.
+ * Rows passed the same [count] form one connected group; [onClick] makes the row interactive.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun StorageUsageTile(
     name: String,
     sizeBytes: Long,
     percentage: Int,
     icon: ImageVector,
-    color: Color
-) {
-    StorageUsageTileContent(
-        name = name,
-        sizeBytes = sizeBytes,
-        percentage = percentage,
-        icon = icon,
-        color = color
-    )
-}
-
-@Composable
-internal fun CategoryListTile(
-    name: String,
-    sizeBytes: Long,
-    percentage: Int,
-    icon: ImageVector,
     color: Color,
-    onClick: () -> Unit
-) {
-    StorageUsageTileContent(
-        name = name,
-        sizeBytes = sizeBytes,
-        percentage = percentage,
-        icon = icon,
-        color = color,
-        onClick = onClick
-    )
-}
-
-@Composable
-private fun StorageUsageTileContent(
-    name: String,
-    sizeBytes: Long,
-    percentage: Int,
-    icon: ImageVector,
-    color: Color,
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
-    val tileModifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 4.dp)
-        .clip(MaterialTheme.shapes.extraLarge)
-        .let { modifier ->
-            onClick?.let { modifier.bounceClickable(onClick = it) } ?: modifier
-        }
+    val shapes = expressiveSegmentedShapes(index, count)
+    val colors = ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
+    )
+    val leading: @Composable () -> Unit = { StorageUsageBadge(icon = icon, color = color) }
+    val supporting: @Composable () -> Unit = { Text("$percentage%") }
+    val trailing: @Composable () -> Unit = {
+        Text(
+            text = formatFileSize(LocalContext.current, sizeBytes),
+            style = MaterialTheme.typography.bodyMediumBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+    val content: @Composable () -> Unit = {
+        Text(text = name, style = MaterialTheme.typography.bodyLargeMedium)
+    }
+
+    if (onClick != null) {
+        SegmentedListItem(
+            onClick = withTapHaptic(onClick),
+            shapes = shapes,
+            colors = colors,
+            modifier = modifier.fillMaxWidth(),
+            leadingContent = leading,
+            supportingContent = supporting,
+            trailingContent = trailing,
+            content = content
+        )
+    } else {
+        SegmentedListItem(
+            shapes = shapes,
+            colors = colors,
+            modifier = modifier.fillMaxWidth(),
+            leadingContent = leading,
+            supportingContent = supporting,
+            trailingContent = trailing,
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun StorageUsageBadge(icon: ImageVector, color: Color) {
     Surface(
-        modifier = tileModifier,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.extraLarge
+        shape = CircleShape,
+        color = color.copy(alpha = 0.2f),
+        modifier = Modifier.size(48.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(color.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = name,
-                    tint = color,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(modifier = Modifier.size(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.bodyLargeMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "$percentage%",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(
-                text = formatFileSize(androidx.compose.ui.platform.LocalContext.current, sizeBytes),
-                style = MaterialTheme.typography.bodyMediumBold,
-                color = MaterialTheme.colorScheme.onSurface
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(24.dp)
             )
         }
     }

@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -110,13 +112,17 @@ private fun AudioTransportButton(
     iconSize: Dp,
     content: (@Composable () -> Unit)? = null
 ) {
-    Surface(
+    FilledIconButton(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         interactionSource = interactionSource,
-        shape = CircleShape,
-        color = containerColor,
-        contentColor = if (onClick == null) contentColor.copy(alpha = 0.38f) else contentColor,
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+            disabledContainerColor = containerColor,
+            disabledContentColor = contentColor.copy(alpha = 0.38f)
+        ),
         modifier = modifier.semantics { contentDescription = description }
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

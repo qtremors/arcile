@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun SortDateRangeSection(
@@ -85,7 +86,7 @@ internal fun SortDateRangeSection(
         ) {
             OutlinedButton(
                 onClick = { showPicker = true },
-                shape = ExpressiveShapes.medium,
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
                 modifier = Modifier.weight(1f)
             ) {
                 Icon(
@@ -115,7 +116,6 @@ internal fun SortDateRangeSection(
                         maxDateState = null
                         onDateRangeChange(null, null)
                     },
-                    modifier = Modifier.clip(CircleShape),
                     shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(

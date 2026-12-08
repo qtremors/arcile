@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -51,20 +52,19 @@ internal fun PdfSearchChrome(
                 .height(56.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                color = Color(0xFF303134),
-                contentColor = Color.White,
-                shape = CircleShape,
+            FilledIconButton(
+                onClick = onClose,
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = Color(0xFF303134),
+                    contentColor = Color.White
+                ),
                 modifier = Modifier.size(48.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            Icons.Default.Close,
-                            stringResource(R.string.action_close_search)
-                        )
-                    }
-                }
+                Icon(
+                    Icons.Default.Close,
+                    stringResource(R.string.action_close_search)
+                )
             }
             Spacer(Modifier.width(8.dp))
             Surface(

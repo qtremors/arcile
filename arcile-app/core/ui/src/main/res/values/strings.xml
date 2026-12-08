@@ -364,6 +364,10 @@
     <string name="archive_destination_folder">Destination folder</string>
     <string name="archive_type">Type</string>
     <string name="archive_compression">Compression</string>
+    <string name="archive_compression_store">None</string>
+    <string name="archive_compression_fast">Fast</string>
+    <string name="archive_compression_default">Balanced</string>
+    <string name="archive_compression_maximum">Max</string>
     <string name="archive_filename_encoding">Filename encoding</string>
     <string name="archive_resolve_conflicts">Resolve conflicts</string>
     <string name="archive_conflict_inspection_failed">Failed to inspect archive conflicts</string>

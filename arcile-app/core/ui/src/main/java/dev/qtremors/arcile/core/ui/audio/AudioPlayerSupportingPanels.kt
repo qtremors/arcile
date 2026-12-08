@@ -19,6 +19,13 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.OutlinedIconToggleButton
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.IconToggleButtonShapes
+import androidx.compose.material3.IconButtonShapes
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -56,11 +63,11 @@ internal fun AudioPlayerBottomActions(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             AudioQueueAction(
                 icon = Icons.AutoMirrored.Filled.QueueMusic,
                 contentDescription = stringResource(R.string.audio_queue),
-                shape = RoundedCornerShape(topStart = 50.dp, bottomStart = 50.dp, topEnd = 3.dp, bottomEnd = 3.dp),
+                leading = true,
                 onClick = onShowQueue,
                 buttonColor = buttonColor,
                 iconColor = iconColor,
@@ -69,7 +76,7 @@ internal fun AudioPlayerBottomActions(
             AudioQueueAction(
                 icon = Icons.Default.Info,
                 contentDescription = stringResource(R.string.audio_metadata),
-                shape = RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 50.dp, bottomEnd = 50.dp),
+                leading = false,
                 onClick = onShowMetadata,
                 buttonColor = buttonColor,
                 iconColor = iconColor,
@@ -77,11 +84,11 @@ internal fun AudioPlayerBottomActions(
             )
         }
         Spacer(Modifier.size(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             AudioQueueAction(
                 icon = Icons.Default.Shuffle,
                 contentDescription = stringResource(R.string.audio_shuffle),
-                shape = RoundedCornerShape(topStart = 50.dp, bottomStart = 50.dp, topEnd = 3.dp, bottomEnd = 3.dp),
+                leading = true,
                 active = playback.shuffleEnabled,
                 onClick = onToggleShuffle,
                 buttonColor = buttonColor,
@@ -97,7 +104,7 @@ internal fun AudioPlayerBottomActions(
                         AudioRepeatMode.ONE -> R.string.audio_repeat_one
                     }
                 ),
-                shape = RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 50.dp, bottomEnd = 50.dp),
+                leading = false,
                 active = playback.repeatMode != AudioRepeatMode.OFF,
                 onClick = onToggleRepeat,
                 buttonColor = buttonColor,
@@ -107,16 +114,13 @@ internal fun AudioPlayerBottomActions(
         }
         Spacer(Modifier.weight(1f))
         Box {
-            Surface(
+            FilledIconButton(
                 onClick = onShowMore,
-                shape = CircleShape,
-                color = buttonColor,
-                contentColor = iconColor,
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = buttonColor, contentColor = iconColor),
                 modifier = Modifier.size(buttonSize)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.audio_more), modifier = Modifier.size(24.dp))
-                }
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.audio_more), modifier = Modifier.size(24.dp))
             }
             moreMenu()
         }
@@ -126,23 +130,51 @@ internal fun AudioPlayerBottomActions(
 private fun AudioQueueAction(
     icon: ImageVector,
     contentDescription: String,
-    shape: Shape,
+    leading: Boolean,
     onClick: () -> Unit,
     buttonColor: Color,
     iconColor: Color,
     size: Dp,
-    active: Boolean = false
+    active: Boolean? = null
 ) {
-    Surface(
-        onClick = onClick,
-        shape = shape,
-        color = if (active) buttonColor else Color.Transparent,
-        contentColor = if (active) iconColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-        border = if (active) null else BorderStroke(1.dp, buttonColor.copy(alpha = 0.3f)),
-        modifier = Modifier.size(size)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(24.dp))
-        }
+    val shape = if (leading) ButtonGroupDefaults.connectedLeadingButtonShape else ButtonGroupDefaults.connectedTrailingButtonShape
+    val pressedShape = if (leading) {
+        ButtonGroupDefaults.connectedLeadingButtonPressShape
+    } else {
+        ButtonGroupDefaults.connectedTrailingButtonPressShape
+    }
+    val idleColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+    val border = BorderStroke(1.dp, buttonColor.copy(alpha = 0.3f))
+    val content: @Composable () -> Unit = {
+        Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(24.dp))
+    }
+    if (active == null) {
+        OutlinedIconButton(
+            onClick = onClick,
+            shapes = IconButtonShapes(shape = shape, pressedShape = pressedShape),
+            colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = idleColor),
+            border = border,
+            modifier = Modifier.size(size),
+            content = content
+        )
+    } else {
+        // Checked toggles round out, the way connected toggle groups mark the active choice.
+        OutlinedIconToggleButton(
+            checked = active,
+            onCheckedChange = { onClick() },
+            shapes = IconToggleButtonShapes(
+                shape = shape,
+                pressedShape = pressedShape,
+                checkedShape = ButtonGroupDefaults.connectedButtonCheckedShape
+            ),
+            colors = IconButtonDefaults.outlinedIconToggleButtonColors(
+                contentColor = idleColor,
+                checkedContainerColor = buttonColor,
+                checkedContentColor = iconColor
+            ),
+            border = if (active) null else border,
+            modifier = Modifier.size(size),
+            content = content
+        )
     }
 }

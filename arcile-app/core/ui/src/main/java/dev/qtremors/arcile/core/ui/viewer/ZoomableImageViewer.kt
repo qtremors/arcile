@@ -454,7 +454,7 @@ fun ZoomableImageViewer(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Button(onClick = onOpenWith, shapes = ButtonDefaults.shapes()) {
+                Button(onClick = dev.qtremors.arcile.core.ui.withTapHaptic(onOpenWith), shapes = ButtonDefaults.shapes()) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.viewer_open_with))

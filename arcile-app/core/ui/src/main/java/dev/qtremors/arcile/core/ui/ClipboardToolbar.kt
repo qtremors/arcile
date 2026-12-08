@@ -49,7 +49,7 @@ fun ClipboardToolbar(
         ))
         if (onCancel != null) add(ToolbarAction(
             Icons.Default.Close, stringResource(R.string.action_cancel_transfer),
-            tint = Color.White, containerColor = MaterialTheme.colorScheme.error, onClick = onCancel
+            tint = MaterialTheme.colorScheme.onError, containerColor = MaterialTheme.colorScheme.error, onClick = onCancel
         ))
     }
     FloatingSelectionToolbar(

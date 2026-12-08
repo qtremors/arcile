@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.trash
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,23 +8,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.qtremors.arcile.core.ui.ArcileChoiceRow
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.ExpressiveFilterChip
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun TrashFilterRow(
@@ -68,29 +67,26 @@ internal fun TrashSortDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.trash_sort_title)) },
         text = {
-            Column {
-                TrashSortOption.entries.forEach { option ->
-                    ListItem(
-                        content = { Text(trashSortLabel(option)) },
-                        modifier = Modifier
-                            .clip(ExpressiveShapes.medium)
-                            .bounceClickable { onSelect(option) },
-                        colors = ListItemDefaults.colors(
-                            containerColor = if (selected == option) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                Color.Transparent
-                            }
-                        )
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+            ) {
+                val options = TrashSortOption.entries
+                options.forEachIndexed { index, option ->
+                    ArcileChoiceRow(
+                        title = trashSortLabel(option),
+                        selected = selected == option,
+                        onClick = { onSelect(option) },
+                        index = index,
+                        count = options.size
                     )
                 }
             }
         },
         confirmButton = {
             TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
+                onClick = withTapHaptic(onDismiss),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Text(stringResource(R.string.cancel))
             }

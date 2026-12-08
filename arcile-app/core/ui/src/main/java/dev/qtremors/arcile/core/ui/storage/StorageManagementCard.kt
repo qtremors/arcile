@@ -15,8 +15,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,6 +30,7 @@ import dev.qtremors.arcile.core.storage.domain.StorageKind
 import dev.qtremors.arcile.core.storage.domain.StorageVolume
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 fun StorageManagementCard(
@@ -40,10 +39,10 @@ fun StorageManagementCard(
     onResetVolumeClassification: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
@@ -101,7 +100,7 @@ fun StorageManagementCard(
                 TextButton(
                     onClick = onClassifySdClick,
                     enabled = classifySdEnabled,
-                    shape = ExpressiveShapes.medium
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Icon(
                         imageVector = Icons.Default.SdCard,
@@ -117,7 +116,7 @@ fun StorageManagementCard(
                 TextButton(
                     onClick = onClassifyOtgClick,
                     enabled = classifyOtgEnabled,
-                    shape = ExpressiveShapes.medium
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Usb,
@@ -134,7 +133,7 @@ fun StorageManagementCard(
                     TextButton(
                         onClick = onResetClick,
                         enabled = resetEnabled,
-                        shape = ExpressiveShapes.medium
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,

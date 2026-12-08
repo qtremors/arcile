@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.trash.ui
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
@@ -14,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 
 @Composable
 internal fun EmptyTrashDialog(
@@ -29,11 +29,10 @@ internal fun EmptyTrashDialog(
         text = { Text(stringResource(R.string.empty_trash_description)) },
         confirmButton = {
             FilledTonalButton(
-                onClick = {
+                onClick = withTapHaptic {
                     onConfirm()
                 },
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onConfirm),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
@@ -44,9 +43,8 @@ internal fun EmptyTrashDialog(
         },
         dismissButton = {
             TextButton(
-                onClick = onDismissRequest,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismissRequest)
+                onClick = withTapHaptic(onDismissRequest),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Text(stringResource(R.string.cancel))
             }

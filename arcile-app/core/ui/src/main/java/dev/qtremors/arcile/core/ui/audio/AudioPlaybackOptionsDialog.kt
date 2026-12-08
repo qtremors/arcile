@@ -1,10 +1,9 @@
 package dev.qtremors.arcile.core.ui.audio
 
+import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
 import dev.qtremors.arcile.core.ui.R
 import android.content.Context
 import android.media.AudioManager
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,14 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
@@ -38,10 +36,10 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.primaryLocale
 import java.util.Locale
 import kotlin.math.roundToInt
-import dev.qtremors.arcile.core.ui.SliderStepHaptics
 import androidx.compose.material3.ButtonDefaults
 import dev.qtremors.arcile.core.ui.settings.SettingsConnectedChoices
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
+import dev.qtremors.arcile.core.ui.ArcileSlider
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,7 +69,7 @@ internal fun AudioPlaybackSettingsDialog(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     Text(stringResource(R.string.audio_volume), style = MaterialTheme.typography.titleMedium)
-                    Slider(value = volume,
+                    ArcileSlider(value = volume,
                         onValueChange = { volume = it },
                         onValueChangeFinished = {
                             audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, volume.roundToInt(), 0)
@@ -87,8 +85,7 @@ internal fun AudioPlaybackSettingsDialog(
                     Text(stringResource(R.string.audio_speed_and_pitch), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.audio_playback_speed_value,
                         String.format(Locale.ROOT, "%.2f", draftSpeed)))
-                    SliderStepHaptics(value = draftSpeed, valueRange = 0.5f..2f, steps = 29)
-                    Slider(
+                    ArcileSlider(
                         value = draftSpeed,
                         onValueChange = { draftSpeed = it },
                         valueRange = 0.5f..2f,
@@ -96,22 +93,21 @@ internal fun AudioPlaybackSettingsDialog(
                     )
                     Text(stringResource(R.string.audio_playback_pitch_value,
                         String.format(Locale.ROOT, "%.2f", draftPitch)))
-                    SliderStepHaptics(value = draftPitch, valueRange = 0.5f..2f, steps = 29)
-                    Slider(
+                    ArcileSlider(
                         value = draftPitch,
                         onValueChange = { draftPitch = it },
                         valueRange = 0.5f..2f,
                         steps = 29
                     )
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(0.5f, 1f, 1.5f, 2f).forEach { preset ->
-                            FilterChip(selected = draftSpeed == preset,
-                                onClick = { draftSpeed = preset },
-                                label = { Text(stringResource(R.string.audio_speed_preset,
-                                    String.format(locale, "%.1f", preset))) })
-                        }
-                    }
+                    val speedPresets = listOf(0.5f, 1f, 1.5f, 2f)
+                    ConnectedChoiceRow(
+                        options = speedPresets.map { preset ->
+                            stringResource(R.string.audio_speed_preset, String.format(locale, "%.1f", preset))
+                        },
+                        selectedIndex = speedPresets.indexOf(draftSpeed),
+                        onSelect = { draftSpeed = speedPresets[it] },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     TextButton(onClick = {
                         draftSpeed = 1f
                         draftPitch = 1f
@@ -160,12 +156,12 @@ internal fun AudioSleepTimerDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSet(selectedMinutes); onDismiss() }, shapes = ButtonDefaults.shapes()) {
+            FilledTonalButton(onClick = withTapHaptic { onSet(selectedMinutes); onDismiss() }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.audio_set_timer))
             }
         },
         dismissButton = {
-            TextButton(onClick = { if (active) onSet(null); onDismiss() }, shapes = ButtonDefaults.shapes()) {
+            TextButton(onClick = withTapHaptic { if (active) onSet(null); onDismiss() }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(if (active) R.string.audio_cancel_timer
                     else dev.qtremors.arcile.core.ui.R.string.cancel))
             }

@@ -6,7 +6,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.foundation.horizontalScroll
@@ -53,7 +53,7 @@ internal fun AudioLibraryFloatingTopBar(
                         AudioCollectionKind.ALBUMS -> Icons.Default.Album
                         AudioCollectionKind.ARTISTS -> Icons.Default.Person
                         AudioCollectionKind.GENRES -> Icons.Default.Category
-                        AudioCollectionKind.PLAYLISTS -> Icons.Default.QueueMusic
+                        AudioCollectionKind.PLAYLISTS -> Icons.AutoMirrored.Filled.QueueMusic
                     },
                     selected = state.defaultSection == section,
                     onClick = { onDefaultSectionChange(section) }
@@ -176,7 +176,7 @@ internal fun AudioLibraryBottomBar(
                                 AudioCollectionKind.ALBUMS -> Icons.Default.Album
                                 AudioCollectionKind.ARTISTS -> Icons.Default.Person
                                 AudioCollectionKind.GENRES -> Icons.Default.Category
-                                AudioCollectionKind.PLAYLISTS -> Icons.Default.QueueMusic
+                                AudioCollectionKind.PLAYLISTS -> Icons.AutoMirrored.Filled.QueueMusic
                             },
                             selected = currentSection == section,
                             onClick = { onSelectSection(section) }

@@ -1,7 +1,6 @@
 package dev.qtremors.arcile.core.ui.category
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -39,11 +38,18 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +58,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -70,7 +75,6 @@ import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.lists.ActiveFiltersRow
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.storage.domain.SearchFilters
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
@@ -172,24 +176,22 @@ fun CategoryFloatingTopBar(
             haptics.selectionChanged()
             onNavigateBack()
         }
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 4.dp,
-            shadowElevation = 4.dp,
+        FilledTonalIconButton(
+            onClick = navigateBack,
+            shapes = IconButtonDefaults.shapes(),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ),
             modifier = Modifier
                 .size(48.dp)
                 .align(Alignment.CenterStart)
-                .bounceClickable(onClick = navigateBack)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+                modifier = Modifier.size(24.dp)
+            )
         }
 
         Box(
@@ -223,25 +225,24 @@ fun CategoryFloatingTopBar(
                     minWidth = 48.dp,
                     iconSize = 24.dp
                 )
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .bounceClickable {
-                            haptics.toggleMenu()
-                            showOverflow = true
-                        }
+                FilledTonalIconToggleButton(
+                    checked = showOverflow,
+                    onCheckedChange = {
+                        haptics.toggleMenu()
+                        showOverflow = it
+                    },
+                    shapes = IconButtonDefaults.toggleableShapes(),
+                    colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.action_more_options),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.action_more_options),
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
 
@@ -334,12 +335,10 @@ fun CategorySelectionTopBar(
                         haptics.selectionChanged()
                         onClearSelection()
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .bounceClickable(onClick = clearSelection),
-                        contentAlignment = Alignment.Center
+                    IconButton(
+                        onClick = clearSelection,
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -412,12 +411,10 @@ private fun CategorySelectionIconButton(
     description: String,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .bounceClickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+    IconButton(
+        onClick = onClick,
+        shapes = IconButtonDefaults.shapes(),
+        modifier = Modifier.size(44.dp)
     ) {
         Icon(
             imageVector = icon,
@@ -452,61 +449,53 @@ fun CategoryNavigationBar(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CategoryTabItem(tab: CategoryTabSpec) {
-    val backgroundColor by animateColorAsState(
-        targetValue = if (tab.selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            Color.Transparent
-        },
-        label = "categoryTabBackground"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (tab.selected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        label = "categoryTabContent"
-    )
+    val haptics = rememberArcileHaptics()
     val horizontalPadding by animateDpAsState(
         targetValue = if (tab.selected) 16.dp else 12.dp,
         label = "categoryTabPadding"
     )
 
-    Surface(
-        shape = CircleShape,
-        color = backgroundColor,
-        contentColor = contentColor,
-        modifier = Modifier
-            .height(44.dp)
-            .clip(CircleShape)
-            .bounceClickable(onClick = tab.onClick)
+    ToggleButton(
+        checked = tab.selected,
+        onCheckedChange = {
+            if (!tab.selected) haptics.selectionChanged()
+            tab.onClick()
+        },
+        shapes = ToggleButtonShapes(
+            shape = CircleShape,
+            pressedShape = ToggleButtonDefaults.pressedShape,
+            checkedShape = CircleShape
+        ),
+        colors = ToggleButtonDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ),
+        contentPadding = PaddingValues(horizontal = horizontalPadding),
+        modifier = Modifier.height(44.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = horizontalPadding),
-            verticalAlignment = Alignment.CenterVertically
+        Icon(
+            imageVector = tab.icon,
+            contentDescription = if (tab.selected) null else tab.label,
+            modifier = Modifier.size(20.dp)
+        )
+        AnimatedVisibility(
+            visible = tab.selected,
+            enter = expandHorizontally() + fadeIn(),
+            exit = shrinkHorizontally() + fadeOut()
         ) {
-            Icon(
-                imageVector = tab.icon,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
-            AnimatedVisibility(
-                visible = tab.selected,
-                enter = expandHorizontally() + fadeIn(),
-                exit = shrinkHorizontally() + fadeOut()
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = tab.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
             }
         }
     }

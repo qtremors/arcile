@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +36,7 @@ import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.R as CoreUiR
+import dev.qtremors.arcile.core.ui.theme.LocalSemanticColors
 
 @Composable
 internal fun AudioClipboardToolbar(
@@ -65,14 +66,14 @@ internal fun AudioClipboardToolbar(
         } ?: 0f
         val displayedProgress = if (operation?.terminalStatus != null) 1f else rawProgress
         val progressColor = when (operation?.terminalStatus) {
-            OperationCompletionStatus.SUCCESS -> Color(0xFF4CAF50).copy(alpha = 0.25f)
+            OperationCompletionStatus.SUCCESS -> LocalSemanticColors.current.success.copy(alpha = 0.25f)
             OperationCompletionStatus.FAILED,
             OperationCompletionStatus.CANCELLED ->
                 MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
             null -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
         }
         Surface(
-            onClick = {
+            onClick = withTapHaptic {
                 if (operation == null && clipboard != null) onShowContents()
             },
             shape = CircleShape,
@@ -147,7 +148,12 @@ internal fun AudioClipboardToolbar(
                                 )
                             }
                             ?: if (operation != null) {
-                                "${operation.completedItems}/${operation.totalItems}"
+                                pluralStringResource(
+                                    CoreUiR.plurals.transfer_progress_items,
+                                    operation.totalItems,
+                                    operation.completedItems,
+                                    operation.totalItems
+                                )
                             } else if (clipboard != null) {
                                 formatFileSize(androidx.compose.ui.platform.LocalContext.current, clipboard.totalSize)
                             } else {

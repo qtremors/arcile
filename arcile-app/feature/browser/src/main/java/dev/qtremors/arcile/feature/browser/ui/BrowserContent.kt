@@ -3,7 +3,6 @@ package dev.qtremors.arcile.feature.browser.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -29,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -59,8 +56,6 @@ import dev.qtremors.arcile.core.ui.rememberDateOnlyFormatter
 import dev.qtremors.arcile.core.ui.scrollbar.ArcileFastScrollbar
 import dev.qtremors.arcile.core.ui.scrollbar.LazyGridScrollbarState
 import dev.qtremors.arcile.core.ui.scrollbar.LazyListScrollbarState
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.spacing
 import java.util.Date
 
@@ -116,6 +111,7 @@ internal fun BrowserContent(
             if (state.archiveContext != null) {
                 ArchiveBreadcrumbs(
                     archiveName = state.archiveContext.archiveName,
+                    archivePath = state.archiveContext.archivePath,
                     entryPrefix = state.archiveContext.entryPrefix,
                     onArchiveRootClick = { navigationIntents.onNavigateTo(state.archiveContext.archivePath) },
                     onEntryClick = {
@@ -240,50 +236,32 @@ internal fun BrowserContent(
     }
 }
 
+/** The archive is the root crumb and each entry folder inside it follows, the same as a folder path. */
 @Composable
 private fun ArchiveBreadcrumbs(
     archiveName: String,
+    archivePath: String,
     entryPrefix: String?,
     onArchiveRootClick: () -> Unit,
     onEntryClick: (String) -> Unit
 ) {
-    val segments = entryPrefix
-        ?.trim('/')
-        ?.split('/')
-        ?.filter { it.isNotBlank() }
-        .orEmpty()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = archiveName,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .clip(ExpressiveShapes.medium)
-                .bounceClickable(onClick = onArchiveRootClick)
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-        )
-        var running = ""
-        segments.forEach { segment ->
-            Text("/", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            running = if (running.isBlank()) segment else "$running/$segment"
-            val target = running
-            Text(
-                text = segment,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(ExpressiveShapes.medium)
-                    .bounceClickable { onEntryClick(target) }
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
+    val segments = remember(entryPrefix) {
+        val names = entryPrefix
+            ?.trim('/')
+            ?.split('/')
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
+        names.runningReduce { running, segment -> "$running/$segment" }
+            .mapIndexed { index, prefix -> names[index] to prefix }
     }
+    Breadcrumbs(
+        rootLabel = archiveName,
+        rootKey = archivePath,
+        segments = segments,
+        onSegmentClick = { key ->
+            if (key == archivePath) onArchiveRootClick() else onEntryClick(key)
+        }
+    )
 }
 
 @Composable

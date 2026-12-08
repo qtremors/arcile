@@ -18,8 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -84,9 +82,9 @@ fun ConflictCard(
         val isWide = maxWidth >= ConflictWideLayoutMinWidth
         val orientationTag = if (isWide) "conflict_orientation_side_by_side" else "conflict_orientation_stacked"
 
-        Card(
+        Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = containerColor),
+            color = containerColor,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(orientationTag)

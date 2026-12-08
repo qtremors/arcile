@@ -1,10 +1,11 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import androidx.compose.material3.Surface
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,14 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
@@ -43,7 +42,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
@@ -62,7 +60,6 @@ import dev.qtremors.arcile.core.storage.domain.BuiltInFileOpen
 import dev.qtremors.arcile.core.vault.domain.VaultNodeMetadata
 import dev.qtremors.arcile.core.vault.domain.VaultNodeRef
 import dev.qtremors.arcile.core.vault.domain.VaultSeekableReader
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.dialogs.RenameDialog
 import dev.qtremors.arcile.core.ui.viewer.ViewerActionPolicy
 import dev.qtremors.arcile.core.ui.viewer.ImageViewerBottomChrome
@@ -192,7 +189,7 @@ internal fun ViewerScreen(
                         ) {
                             Text(stringResource(R.string.onlyfiles_android_package), color = Color.White)
                             if (ViewerFileAction.OpenWith in allowedActions) {
-                                Button(onClick = { installRequested = true }, shapes = ButtonDefaults.shapes()) {
+                                Button(onClick = withTapHaptic { installRequested = true }, shapes = ButtonDefaults.shapes()) {
                                     Text(stringResource(R.string.onlyfiles_open_installer))
                                 }
                             }
@@ -203,7 +200,7 @@ internal fun ViewerScreen(
                     ) {
                         Text(stringResource(R.string.onlyfiles_preview_unavailable), color = Color.White)
                         if (ViewerFileAction.OpenWith in allowedActions) {
-                            Button(onClick = { externalAction = ExternalAction.OPEN_WITH }, shapes = ButtonDefaults.shapes()) {
+                            Button(onClick = withTapHaptic { externalAction = ExternalAction.OPEN_WITH }, shapes = ButtonDefaults.shapes()) {
                                 Text(stringResource(R.string.onlyfiles_open_with))
                             }
                         }
@@ -220,34 +217,33 @@ internal fun ViewerScreen(
                     .align(Alignment.TopCenter),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.5f))
-                        .bounceClickable { navigateBack() },
-                    contentAlignment = Alignment.Center
+                FilledIconButton(
+                    onClick = withTapHaptic { navigateBack() },
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = Color.Black.copy(alpha = 0.5f),
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.onlyfiles_back),
-                        tint = Color.White
+                        contentDescription = stringResource(R.string.onlyfiles_back)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.Black.copy(alpha = 0.5f))
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = Color.Black.copy(alpha = 0.5f),
+                    contentColor = Color.White,
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text(
                         text = node.name,
-                        color = Color.White,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -437,8 +433,10 @@ private fun VaultImage(
         value = decodeVaultViewerImage(node, targetWidth, targetHeight, openReader)
     }
     when {
-        decoded == null -> LoadingIndicator()
-        decoded?.getOrNull() == null -> Text(stringResource(R.string.onlyfiles_error_image))
+        decoded == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+        decoded?.getOrNull() == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.onlyfiles_error_image), color = Color.White, modifier = Modifier.padding(24.dp))
+        }
         else -> ZoomableImageViewer(
             requestData = requireNotNull(decoded?.getOrNull()),
             rotation = rotation,

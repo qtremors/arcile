@@ -3,35 +3,30 @@
 package dev.qtremors.arcile.feature.settings.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.SharedFilePreferences
 import dev.qtremors.arcile.core.ui.ArcileListSurface
 import dev.qtremors.arcile.core.ui.ArcileSectionHeader
-import dev.qtremors.arcile.core.ui.ExpressiveSwitch
+import dev.qtremors.arcile.core.ui.ArcileSlider
+import dev.qtremors.arcile.core.ui.ArcileToggleRow
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.settings.AccentColorSelector
@@ -40,7 +35,7 @@ import dev.qtremors.arcile.core.ui.settings.SettingsConnectedChoices
 import dev.qtremors.arcile.core.ui.settings.ThemeModeSelector
 import dev.qtremors.arcile.core.ui.theme.ThemePreset
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
-import dev.qtremors.arcile.core.ui.theme.titleMediumBold
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 
 internal enum class FilenameDisplayMode {
     SINGLE_LINE,
@@ -101,7 +96,6 @@ internal fun SettingsAppearanceSection(
     actions: SettingsPreferenceActions,
     showHeading: Boolean = true
 ) {
-    val haptics = rememberArcileHaptics()
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         if (showHeading) ArcileSectionHeader(text = stringResource(R.string.section_appearance))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,7 +136,6 @@ internal fun SettingsAppearanceSection(
                 rowTag = "harmonize_colors_setting_row",
                 leadingIcon = Icons.Default.Palette,
                 onCheckedChange = { checked ->
-                    haptics.toggleMenu()
                     actions.themeChange(theme.copy(harmonizeColors = checked))
                 }
             )
@@ -166,7 +159,6 @@ internal fun SettingsAppearanceSection(
                 rowTag = "vibrations_setting_row",
                 leadingIcon = Icons.Default.Vibration,
                 onCheckedChange = { checked ->
-                    haptics.toggleMenu()
                     actions.themeChange(theme.copy(vibrationsEnabled = checked))
                 }
             )
@@ -188,46 +180,17 @@ internal fun SettingsSwitchRow(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    SegmentedListItem(
+    ArcileToggleRow(
+        title = title,
         checked = checked,
         onCheckedChange = onCheckedChange,
+        modifier = Modifier.testTag(rowTag),
+        description = description,
+        icon = leadingIcon,
+        index = index,
+        count = count,
         enabled = enabled,
-        shapes = dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes(index = index, count = count),
-        leadingContent = if (leadingIcon != null) {
-            {
-                Box(
-                    modifier = Modifier.fillMaxHeight(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = leadingIcon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        } else null,
-        content = { Text(title) },
-        supportingContent = if (!description.isNullOrBlank()) { { Text(description) } } else null,
-        trailingContent = {
-            Box(
-                modifier = Modifier.fillMaxHeight(),
-                contentAlignment = Alignment.Center
-            ) {
-                ExpressiveSwitch(
-                    checked = checked,
-                    onCheckedChange = onCheckedChange,
-                    enabled = enabled,
-                    modifier = Modifier.testTag(switchTag)
-                )
-            }
-        },
-        colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        modifier = Modifier
-            .testTag(rowTag)
-            .height(IntrinsicSize.Min)
+        switchModifier = Modifier.testTag(switchTag)
     )
 }
 
@@ -261,10 +224,8 @@ internal fun HomeRecentCarouselLimit(
     value: Int,
     onValueChange: (Int) -> Unit
 ) {
-    val haptics = rememberArcileHaptics()
     SegmentedListItem(
-        onClick = {},
-        shapes = dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes(index = index, count = count),
+        shapes = expressiveSegmentedShapes(index = index, count = count),
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
@@ -276,17 +237,16 @@ internal fun HomeRecentCarouselLimit(
                     text = if (value == 0) {
                         stringResource(R.string.settings_home_recent_carousel_hidden)
                     } else {
-                        androidx.compose.ui.res.pluralStringResource(R.plurals.settings_home_recent_carousel_count, value, value)
+                        pluralStringResource(R.plurals.settings_home_recent_carousel_count, value, value)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Slider(
+                ArcileSlider(
                     value = value.toFloat(),
                     onValueChange = { changed ->
                         val rounded = changed.toInt()
                         if (rounded != value) {
-                            haptics.tick()
                             onValueChange(rounded)
                         }
                     },

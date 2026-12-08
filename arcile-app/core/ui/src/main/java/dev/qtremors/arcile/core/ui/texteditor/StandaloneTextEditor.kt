@@ -4,7 +4,6 @@ package dev.qtremors.arcile.core.ui.texteditor
 
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import android.content.Context
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.core.net.toUri
@@ -22,12 +21,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -39,7 +36,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material3.AlertDialog
+import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
+import androidx.compose.material3.FilledTonalButton
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +58,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -308,14 +306,16 @@ fun StandaloneTextEditor(
             title = { Text(stringResource(R.string.text_editor_recover_draft)) },
             text = { Text(stringResource(R.string.text_editor_recover_draft_message)) },
             confirmButton = {
-                TextButton(onClick = {
-                    textState = TextFieldValue(draft.text)
-                    recoveryDraft = null
-                },
-                    shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.text_editor_recover_draft)) }
+                FilledTonalButton(
+                    onClick = withTapHaptic {
+                        textState = TextFieldValue(draft.text)
+                        recoveryDraft = null
+                    },
+                    shapes = ButtonDefaults.shapes()
+                ) { Text(stringResource(R.string.text_editor_recover_draft)) }
             },
             dismissButton = {
-                TextButton(onClick = { recoveryDraft = null }, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = withTapHaptic { recoveryDraft = null }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.text_editor_keep_current))
                 }
             }
@@ -329,7 +329,6 @@ fun StandaloneTextEditor(
         Box(Modifier.fillMaxSize()) {
             when (val state = loadState) {
                 TextLoadState.Loading -> LoadingIndicator(
-                    color = Color.White,
                     modifier = Modifier.align(Alignment.Center)
                 )
                 is TextLoadState.Failed -> LoadFailure(
@@ -454,23 +453,28 @@ fun StandaloneTextEditor(
             title = { Text(stringResource(R.string.text_editor_unsaved_changes)) },
             text = { Text(stringResource(R.string.text_editor_unsaved_changes_message)) },
             confirmButton = {
-                TextButton(onClick = {
-                    showUnsavedDialog = false
-                    performSave(onSuccess = onNavigateBack)
-                },
-                    shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.text_editor_save_and_exit)) }
+                FilledTonalButton(
+                    onClick = withTapHaptic {
+                        showUnsavedDialog = false
+                        performSave(onSuccess = onNavigateBack)
+                    },
+                    shapes = ButtonDefaults.shapes()
+                ) { Text(stringResource(R.string.text_editor_save_and_exit)) }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { showUnsavedDialog = false }, shapes = ButtonDefaults.shapes()) {
+                    TextButton(onClick = withTapHaptic { showUnsavedDialog = false }, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.cancel))
                     }
-                    TextButton(onClick = {
-                        showUnsavedDialog = false
-                        if (!privateSession) clearDraft(context, reference)
-                        onNavigateBack()
-                    },
-                        shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.text_editor_discard)) }
+                    TextButton(
+                        onClick = withTapHaptic {
+                            showUnsavedDialog = false
+                            if (!privateSession) clearDraft(context, reference)
+                            onNavigateBack()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) { Text(stringResource(R.string.text_editor_discard)) }
                 }
             }
         )

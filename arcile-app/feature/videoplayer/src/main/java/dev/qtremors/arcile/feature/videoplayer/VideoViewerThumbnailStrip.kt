@@ -1,6 +1,5 @@
 package dev.qtremors.arcile.feature.videoplayer
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -20,7 +19,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
@@ -33,7 +31,7 @@ import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import dev.qtremors.arcile.core.storage.domain.FileModel
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 private const val VIDEO_STRIP_PAINTER_CACHE_SIZE = 64
@@ -52,14 +50,13 @@ internal fun VideoViewerStripThumbnail(
     painterCache: VideoStripLoadedValueCache<Painter>,
     onClick: () -> Unit
 ) {
-    val animElevation by animateDpAsState(
-        targetValue = if (selected) 6.dp else 0.dp,
-        animationSpec = ArcileMotion.spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "thumbnailElevation"
+    // The current thumbnail rounds out as it grows, instead of lifting on a shadow.
+    val animCorner by animateDpAsState(
+        targetValue = if (selected) 12.dp else 6.dp,
+        animationSpec = ArcileMotion.spatialSpring(),
+        label = "thumbnailCorner"
     )
+    val shape = RoundedCornerShape(animCorner)
     val animScale by animateFloatAsState(
         targetValue = if (selected) 1f else 0.82f,
         animationSpec = ArcileMotion.spatialSpring(),
@@ -74,19 +71,18 @@ internal fun VideoViewerStripThumbnail(
                 scaleX = animScale
                 scaleY = animScale
             }
-            .shadow(elevation = animElevation, shape = RoundedCornerShape(4.dp))
-            .clip(RoundedCornerShape(4.dp))
+            .clip(shape)
             .background(Color.White.copy(alpha = 0.12f))
             .border(
                 width = if (selected) 2.dp else 0.dp,
                 color = if (selected) Color.White else Color.Transparent,
-                shape = RoundedCornerShape(4.dp)
+                shape = shape
             )
             .semantics {
                 contentDescription = file.name
                 this.selected = selected
             }
-            .bounceClickable(onClick = onClick)
+            .arcileCombinedClickable(onClick = onClick)
     ) {
         val loadedPainter = entry?.let { painterCache[it.cacheKey] }
         if (loadedPainter != null) {

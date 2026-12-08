@@ -44,6 +44,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
 import dev.qtremors.arcile.core.ui.EmptyState
 import dev.qtremors.arcile.core.ui.EmptyStateVariant
+import dev.qtremors.arcile.core.ui.category.CategorySectionHeader
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.scrollbar.ArcileFastScrollbar
 import dev.qtremors.arcile.core.ui.scrollbar.LazyGridScrollbarState
@@ -287,7 +288,7 @@ internal fun MediaGalleryContent(
                                     groupedFiles.forEach { (section, filesInSection) ->
                                         if (filesInSection.isNotEmpty()) {
                                             item(span = StaggeredGridItemSpan.FullLine) {
-                                                GallerySectionHeader(section.label)
+                                                CategorySectionHeader(section.label)
                                             }
                                             items(filesInSection, key = { it.reference }) { file ->
                                                 GalleryMediaItem(
@@ -345,7 +346,7 @@ internal fun MediaGalleryContent(
                                     groupedFiles.forEach { (section, filesInSection) ->
                                         if (filesInSection.isNotEmpty()) {
                                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                                GallerySectionHeader(section.label)
+                                                CategorySectionHeader(section.label)
                                             }
                                             items(filesInSection, key = { it.reference }) { file ->
                                                 GalleryMediaItem(
@@ -393,7 +394,7 @@ internal fun MediaGalleryContent(
                                 groupedFiles.forEach { (section, filesInSection) ->
                                     if (filesInSection.isNotEmpty()) {
                                         item {
-                                            GallerySectionHeader(
+                                            CategorySectionHeader(
                                                 title = section.label
                                             )
                                         }

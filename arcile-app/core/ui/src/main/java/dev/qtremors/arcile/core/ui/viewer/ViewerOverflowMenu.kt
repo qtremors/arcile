@@ -1,6 +1,5 @@
 package dev.qtremors.arcile.core.ui.viewer
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -14,15 +13,15 @@ import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -33,11 +32,6 @@ import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.ui.theme.menuGroupFirst
-import dev.qtremors.arcile.core.ui.theme.menuGroupLast
-import dev.qtremors.arcile.core.ui.theme.menuGroupMiddle
-import dev.qtremors.arcile.core.ui.theme.menuGroupSingle
 
 data class ViewerOverflowExtraAction(
     val label: String,
@@ -45,6 +39,7 @@ data class ViewerOverflowExtraAction(
     val onClick: () -> Unit
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ViewerOverflowMenu(
     currentFile: FileModel?,
@@ -62,30 +57,26 @@ fun ViewerOverflowMenu(
     val haptics = rememberArcileHaptics()
 
     Box(modifier = modifier) {
-        Surface(
-            onClick = {
-                haptics.selectionStart()
-                expanded = true
+        FilledIconToggleButton(
+            checked = expanded,
+            onCheckedChange = {
+                haptics.toggleMenu()
+                expanded = it
             },
-            shape = buttonShape,
-            color = buttonColor,
-            modifier = Modifier
-                .size(48.dp)
-                .bounceClickable(
-                    onClick = {
-                        haptics.selectionStart()
-                        expanded = true
-                    }
-                )
+            shapes = IconButtonDefaults.toggleableShapes(shape = buttonShape),
+            colors = IconButtonDefaults.filledIconToggleButtonColors(
+                containerColor = buttonColor,
+                contentColor = buttonContentColor,
+                checkedContainerColor = buttonContentColor,
+                checkedContentColor = buttonColor.copy(alpha = 1f)
+            ),
+            modifier = Modifier.size(48.dp)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.action_more_options),
-                    tint = buttonContentColor,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.action_more_options),
+                modifier = Modifier.size(24.dp)
+            )
         }
 
         val menuItems = buildList<@Composable () -> Unit> {

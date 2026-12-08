@@ -51,6 +51,7 @@ import java.util.Date
 import java.util.Locale
 
 import dev.qtremors.arcile.core.ui.R
+import androidx.compose.material3.ButtonDefaults
 data class AudioFileDetails(val bitrate: Int?, val sampleRate: Int?, val channels: Int?)
 data class AudioListeningInfo(val playCount: Long, val lastPlayedAt: Long?)
 
@@ -138,7 +139,8 @@ fun AudioMetadataSheet(
 @Composable
 private fun AudioMetadataEditButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) {
     FilledTonalButton(onClick = onClick, modifier = modifier.height(56.dp),
-        shape = ExpressiveShapes.medium, contentPadding = PaddingValues(horizontal = 12.dp)) {
+        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium), contentPadding = PaddingValues(horizontal = 12.dp)
+    ) {
         Icon(icon, null, Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)

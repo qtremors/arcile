@@ -1,7 +1,9 @@
 package dev.qtremors.arcile.feature.audio
 
+import androidx.compose.material3.FilledTonalButton
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.audio.AudioTextField
-import androidx.compose.material3.AlertDialog
+import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -48,8 +50,8 @@ internal fun AudioQueueSheet(
                 )
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
+                FilledTonalButton(
+                    onClick = withTapHaptic {
                         onSaveQueue(name.trim(), queue.map { it.file.reference })
                         showSaveDialog = false
                     },
@@ -58,7 +60,7 @@ internal fun AudioQueueSheet(
                 ) { Text(stringResource(R.string.audio_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showSaveDialog = false }, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = withTapHaptic { showSaveDialog = false }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
                 }
             }

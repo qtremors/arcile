@@ -1,6 +1,6 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
-import dev.qtremors.arcile.core.ui.ExpressiveSwitch
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -38,7 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -136,11 +136,11 @@ private fun OnlyFilesSettingsScaffold(
         modifier = modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         snackbarHost = { ArcileSnackbarHost(snackbarHost, severityFor = { severity() }) },
         topBar = {
-            LargeTopAppBar(
+            LargeFlexibleTopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior),
                 navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = withTapHaptic(onBack), shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(CoreR.string.back))
                     }
                 }
@@ -200,7 +200,7 @@ private fun LazyListScope.appSettingsItems(state: OnlyFilesUiState, viewModel: O
                 enabled = state.activeExternalGrants > 0,
                 trailing = {
                     FilledTonalButton(
-                        onClick = viewModel::revokeAllVaultExternalAccess,
+                        onClick = withTapHaptic(viewModel::revokeAllVaultExternalAccess),
                         enabled = state.activeExternalGrants > 0,
                         shapes = ButtonDefaults.shapes()
                     ) { Text(stringResource(CoreR.string.onlyfiles_revoke_all)) }
@@ -226,7 +226,7 @@ private fun LazyListScope.appSettingsItems(state: OnlyFilesUiState, viewModel: O
                 Icons.Default.Image,
                 enabled = !state.isSettingsBusy,
                 trailing = {
-                    FilledTonalButton(onClick = viewModel::clearVaultThumbnails, enabled = !state.isSettingsBusy, shapes = ButtonDefaults.shapes()) {
+                    FilledTonalButton(onClick = withTapHaptic(viewModel::clearVaultThumbnails), enabled = !state.isSettingsBusy, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(CoreR.string.settings_clear_thumbnail_cache))
                     }
                 },
@@ -366,11 +366,11 @@ private fun VaultSettingsDialogs(
             title = { Text(stringResource(R.string.onlyfiles_reset_vault_folder_views)) },
             text = { Text(stringResource(R.string.onlyfiles_reset_vault_folder_views_message)) },
             confirmButton = {
-                Button(onClick = { close(); viewModel.resetVaultFolderViews() }, shapes = ButtonDefaults.shapes()) {
+                Button(onClick = withTapHaptic { close(); viewModel.resetVaultFolderViews() }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.onlyfiles_reset_vault_folder_views))
                 }
             },
-            dismissButton = { TextButton(onClick = close, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) } }
+            dismissButton = { TextButton(onClick = withTapHaptic(close), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) } }
         )
         VaultSettingDialog.REMOVE_REGISTRATION -> ConfirmationDialog(
             stringResource(R.string.onlyfiles_remove_registration),
@@ -396,7 +396,7 @@ private fun SettingsActionRow(
 ) {
     val accent = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     SegmentedListItem(
-        onClick = onClick,
+        onClick = withTapHaptic(onClick),
         enabled = enabled,
         shapes = expressiveSegmentedShapes(index = index, count = count),
         leadingContent = { CenteredIcon(icon, accent) },
@@ -421,20 +421,14 @@ private fun SettingsToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    SegmentedListItem(
+    dev.qtremors.arcile.core.ui.ArcileToggleRow(
+        title = title,
         checked = checked,
         onCheckedChange = onCheckedChange,
-        shapes = expressiveSegmentedShapes(index = index, count = count),
-        leadingContent = { CenteredIcon(icon, MaterialTheme.colorScheme.primary) },
-        content = { Text(title) },
-        supportingContent = description?.let { { Text(it) } },
-        trailingContent = {
-            Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-                ExpressiveSwitch(checked = checked, onCheckedChange = onCheckedChange)
-            }
-        },
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        modifier = Modifier.height(IntrinsicSize.Min)
+        description = description,
+        icon = icon,
+        index = index,
+        count = count
     )
 }
 

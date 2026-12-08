@@ -2,7 +2,6 @@ package dev.qtremors.arcile.feature.gallery
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.category.CategorySelectionTopBar
 

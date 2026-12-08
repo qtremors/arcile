@@ -1,14 +1,18 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.ui.window.Dialog
@@ -30,12 +34,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,7 +48,7 @@ import dev.qtremors.arcile.core.ui.lists.StorageLocationRow
 import dev.qtremors.arcile.core.ui.R as UiR
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
@@ -133,9 +135,9 @@ internal fun OnlyFilesStoragePicker(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             val topBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
             Column(Modifier.fillMaxSize().systemBarsPadding().arcileTopAppBarNestedScroll(topBarScrollBehavior)) {
-                LargeTopAppBar(
+                LargeFlexibleTopAppBar(
                     navigationIcon = {
-                        IconButton(onClick = if (atRoots) onDismiss else onUp, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = withTapHaptic(if (atRoots) onDismiss else onUp), shapes = IconButtonDefaults.shapes()) {
                             Icon(
                                 if (atRoots) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
                                 stringResource(if (atRoots) UiR.string.cancel else UiR.string.back)
@@ -189,8 +191,8 @@ internal fun OnlyFilesStoragePicker(
                                         path = file.reference.takeIf { atRoots },
                                         isVolume = atRoots,
                                         selected = selectedPaths?.let { file.reference in it }.takeUnless { file.isDirectory },
-                                        onClick = {
-                                            if (loading) return@StorageLocationRow
+                                        onClick = withTapHaptic {
+                                            if (loading) return@withTapHaptic
                                             if (file.isDirectory) onOpenDirectory(file.reference)
                                             else onToggleFile(file.reference)
                                         }
@@ -224,40 +226,35 @@ private fun PickerActions(
     modifier: Modifier = Modifier
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Surface(
-            onClick = onDismiss,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 4.dp,
-            shadowElevation = 3.dp,
+        FilledTonalButton(
+            onClick = withTapHaptic(onDismiss),
+            shapes = ButtonDefaults.shapes(),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ),
+            elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 3.dp),
+            contentPadding = PaddingValues(0.dp),
             modifier = Modifier.size(56.dp)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Close, stringResource(UiR.string.cancel))
-            }
+            Icon(Icons.Default.Close, stringResource(UiR.string.cancel))
         }
         val label = stringResource(confirmLabel)
-        Surface(
-            onClick = onChoose,
+        Button(
+            onClick = withTapHaptic(onChoose),
             enabled = canChoose,
-            shape = CircleShape,
-            color = if (canChoose) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = if (canChoose) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-            shadowElevation = if (canChoose) 3.dp else 0.dp,
+            shapes = ButtonDefaults.shapes(),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp, disabledElevation = 0.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp),
             modifier = Modifier.height(56.dp).animateContentSize()
         ) {
-            Row(
-                Modifier.padding(horizontal = 24.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(Icons.Default.Check, contentDescription = null)
-                Text(
-                    if (selectedCount > 0) "$label \u00b7 $selectedCount" else label,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1
-                )
-            }
+            Icon(Icons.Default.Check, contentDescription = null)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                if (selectedCount > 0) "$label \u00b7 $selectedCount" else label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1
+            )
         }
     }
 }

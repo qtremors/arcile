@@ -1,6 +1,5 @@
 package dev.qtremors.arcile.feature.quickaccess
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +31,7 @@ import dev.qtremors.arcile.core.ui.menus.ExpandableFabMenu
 import dev.qtremors.arcile.core.ui.menus.FabMenuItem
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun QuickAccessCustomPathDialog(
@@ -71,13 +71,13 @@ internal fun QuickAccessCustomPathDialog(
             TextButton(
                 enabled = canConfirm,
                 onClick = onConfirm,
-                shape = ExpressiveShapes.medium
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Text(stringResource(R.string.add))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shape = ExpressiveShapes.medium) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
                 Text(stringResource(R.string.cancel))
             }
         }
@@ -91,10 +91,6 @@ internal fun QuickAccessAddFab(
     onRequestCustomPath: () -> Unit,
     actions: QuickAccessActions
 ) {
-    val rotation = animateFloatAsState(
-        targetValue = if (expanded) 45f else 0f,
-        label = "quickAccessFabRotation"
-    ).value
     val filesItem = remember { quickAccessShortcut("handoff_files_app", "Files", "", QuickAccessType.FILES_APP) }
     val dataItem = remember {
         quickAccessShortcut("handoff_android_data", "Android/data", "Android/data", QuickAccessType.EXTERNAL_HANDOFF)
@@ -108,7 +104,6 @@ internal fun QuickAccessAddFab(
             ExpandableFabMenu(
                 isExpanded = expanded,
                 onToggleExpand = { onExpandedChange(!expanded) },
-                fabIconRotation = rotation,
                 items = listOf(
                     FabMenuItem(
                         label = stringResource(R.string.select_folder),
@@ -151,7 +146,7 @@ private fun shortcutFabItem(
             item = item,
             fallbackIcon = Icons.Default.FolderSpecial,
             modifier = Modifier.size(24.dp),
-            fallbackTint = MaterialTheme.colorScheme.onSecondaryContainer
+            fallbackTint = MaterialTheme.colorScheme.onPrimaryContainer
         )
     }
 )

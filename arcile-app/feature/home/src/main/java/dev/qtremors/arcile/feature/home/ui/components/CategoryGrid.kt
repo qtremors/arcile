@@ -1,7 +1,5 @@
 package dev.qtremors.arcile.feature.home.ui.components
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +19,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.AudioFile
@@ -39,9 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
@@ -50,7 +49,7 @@ import dev.qtremors.arcile.core.ui.theme.LocalCategoryColors
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.shimmer
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.ui.graphics.compositeOver
 
 @Composable
@@ -141,32 +140,30 @@ internal fun CategoryItem(
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.90f else 1f,
+    // The icon squircles in on press, the same shape morph expressive buttons use.
+    val iconCorner by animateDpAsState(
+        targetValue = if (isPressed) 16.dp else 28.dp,
         animationSpec = ArcileMotion.rememberPressSpring(),
-        label = "categoryScale"
+        label = "categoryCorner"
     )
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(MaterialTheme.shapes.extraLarge)
             .clickable(
                 interactionSource = interactionSource,
                 indication = androidx.compose.foundation.LocalIndication.current,
-                onClick = onClick
+                role = Role.Button,
+                onClick = withTapHaptic(onClick)
             )
             .padding(8.dp)
     ) {
         // Each category's circle takes its own color, so the grid no longer shares one gray with
         // the toolbar buttons, Quick Access and menus.
         Surface(
-            shape = MaterialTheme.shapes.extraLarge,
+            shape = RoundedCornerShape(iconCorner),
             color = color.copy(alpha = CATEGORY_CIRCLE_ALPHA).compositeOver(MaterialTheme.colorScheme.surface),
             modifier = Modifier.size(64.dp)
         ) {

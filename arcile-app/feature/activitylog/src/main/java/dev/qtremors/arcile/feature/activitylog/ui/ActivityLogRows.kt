@@ -9,11 +9,15 @@ import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.HighlightOff
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -22,89 +26,104 @@ import dev.qtremors.arcile.core.storage.domain.ActivityLogEntry
 import dev.qtremors.arcile.core.storage.domain.ActivityLogPage
 import dev.qtremors.arcile.core.storage.domain.ActivityLogOperationStatus
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 
 @Composable
-internal fun ActivityLogRow(entry: ActivityLogEntry) {
+internal fun ActivityLogRow(
+    entry: ActivityLogEntry,
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier
+) {
+    val shapes = expressiveSegmentedShapes(index, count)
     when (entry) {
-        is ActivityLogEntry.FolderOpened -> FolderOpenedRow(entry)
-        is ActivityLogEntry.FileOpened -> FileOpenedRow(entry)
-        is ActivityLogEntry.PageVisited -> PageVisitedRow(entry)
-        is ActivityLogEntry.FileOperation -> FileOperationRow(entry)
+        is ActivityLogEntry.FolderOpened -> FolderOpenedRow(entry, shapes, modifier)
+        is ActivityLogEntry.FileOpened -> FileOpenedRow(entry, shapes, modifier)
+        is ActivityLogEntry.PageVisited -> PageVisitedRow(entry, shapes, modifier)
+        is ActivityLogEntry.FileOperation -> FileOperationRow(entry, shapes, modifier)
+    }
+}
+
+/** Activity rows are records, not actions: the non-interactive segmented row. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ActivityRow(
+    shapes: ListItemShapes,
+    modifier: Modifier,
+    icon: ImageVector,
+    title: String,
+    supporting: String,
+    supportingMaxLines: Int,
+    timestampMillis: Long
+) {
+    SegmentedListItem(
+        shapes = shapes,
+        modifier = modifier,
+        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        leadingContent = { Icon(icon, contentDescription = null) },
+        supportingContent = {
+            Text(text = supporting, maxLines = supportingMaxLines, overflow = TextOverflow.Ellipsis)
+        },
+        trailingContent = {
+            Text(activityTime(timestampMillis), style = MaterialTheme.typography.labelSmall)
+        }
+    ) {
+        Text(title)
     }
 }
 
 @Composable
-private fun FileOpenedRow(entry: ActivityLogEntry.FileOpened) {
-    ListItem(
-        leadingContent = { Icon(Icons.AutoMirrored.Filled.InsertDriveFile, contentDescription = null) },
-        content = { Text(entry.path.displayName()) },
-        supportingContent = {
-            Text(
-                text = "${stringResource(R.string.activity_log_file_opened)} • ${entry.path}",
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        trailingContent = {
-            Text(activityTime(entry.timestampMillis), style = MaterialTheme.typography.labelSmall)
-        }
+private fun FileOpenedRow(entry: ActivityLogEntry.FileOpened, shapes: ListItemShapes, modifier: Modifier) {
+    ActivityRow(
+        shapes = shapes,
+        modifier = modifier,
+        icon = Icons.AutoMirrored.Filled.InsertDriveFile,
+        title = entry.path.displayName(),
+        supporting = "${stringResource(R.string.activity_log_file_opened)} • ${entry.path}",
+        supportingMaxLines = 2,
+        timestampMillis = entry.timestampMillis
     )
 }
 
 @Composable
-private fun FolderOpenedRow(entry: ActivityLogEntry.FolderOpened) {
-    ListItem(
-        leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
-        content = { Text(entry.path.displayName()) },
-        supportingContent = {
-            Text(
-                text = "${stringResource(R.string.activity_log_folder_opened)} • ${entry.path}",
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        trailingContent = {
-            Text(activityTime(entry.timestampMillis), style = MaterialTheme.typography.labelSmall)
-        }
+private fun FolderOpenedRow(entry: ActivityLogEntry.FolderOpened, shapes: ListItemShapes, modifier: Modifier) {
+    ActivityRow(
+        shapes = shapes,
+        modifier = modifier,
+        icon = Icons.Default.FolderOpen,
+        title = entry.path.displayName(),
+        supporting = "${stringResource(R.string.activity_log_folder_opened)} • ${entry.path}",
+        supportingMaxLines = 2,
+        timestampMillis = entry.timestampMillis
     )
 }
 
 @Composable
-private fun PageVisitedRow(entry: ActivityLogEntry.PageVisited) {
-    ListItem(
-        leadingContent = { Icon(Icons.Default.History, contentDescription = null) },
-        content = { Text(stringResource(entry.page.activityLogPageNameRes())) },
-        supportingContent = {
-            Text(
-                text = listOfNotNull(
-                    stringResource(R.string.activity_log_page_visited),
-                    entry.detail?.takeIf(String::isNotBlank)
-                ).joinToString(" • "),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        trailingContent = {
-            Text(activityTime(entry.timestampMillis), style = MaterialTheme.typography.labelSmall)
-        }
+private fun PageVisitedRow(entry: ActivityLogEntry.PageVisited, shapes: ListItemShapes, modifier: Modifier) {
+    ActivityRow(
+        shapes = shapes,
+        modifier = modifier,
+        icon = Icons.Default.History,
+        title = stringResource(entry.page.activityLogPageNameRes()),
+        supporting = listOfNotNull(
+            stringResource(R.string.activity_log_page_visited),
+            entry.detail?.takeIf(String::isNotBlank)
+        ).joinToString(" • "),
+        supportingMaxLines = 2,
+        timestampMillis = entry.timestampMillis
     )
 }
 
 @Composable
-private fun FileOperationRow(entry: ActivityLogEntry.FileOperation) {
-    ListItem(
-        leadingContent = { Icon(operationStatusIcon(entry.status), contentDescription = null) },
-        content = { Text(operationTitle(entry.operationType, entry.status)) },
-        supportingContent = {
-            Text(
-                text = operationDescription(entry),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        trailingContent = {
-            Text(activityTime(entry.timestampMillis), style = MaterialTheme.typography.labelSmall)
-        }
+private fun FileOperationRow(entry: ActivityLogEntry.FileOperation, shapes: ListItemShapes, modifier: Modifier) {
+    ActivityRow(
+        shapes = shapes,
+        modifier = modifier,
+        icon = operationStatusIcon(entry.status),
+        title = operationTitle(entry.operationType, entry.status),
+        supporting = operationDescription(entry),
+        supportingMaxLines = 3,
+        timestampMillis = entry.timestampMillis
     )
 }
 

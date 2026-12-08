@@ -1,16 +1,18 @@
 package dev.qtremors.arcile.feature.settings.ui
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,12 +22,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.asString
+import dev.qtremors.arcile.core.ui.backup.PreferencesBackupFailure
 import dev.qtremors.arcile.core.ui.backup.PreferencesBackupItem
 import dev.qtremors.arcile.core.ui.backup.PreferencesBackupItemStatus
 import dev.qtremors.arcile.core.ui.backup.PreferencesBackupOperationResult
 import dev.qtremors.arcile.feature.settings.PreferencesBackupUiState
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun SettingsBackupDialogs(
@@ -107,9 +111,8 @@ internal fun SettingsBackupDialogs(
 @Composable
 private fun DialogButton(text: String, onClick: () -> Unit) {
     TextButton(
-        onClick = onClick,
-        shape = ExpressiveShapes.medium,
-        modifier = Modifier.bounceClickable(onClick = onClick)
+        onClick = withTapHaptic(onClick),
+        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
     ) {
         Text(text)
     }
@@ -120,17 +123,7 @@ private fun BackupItemList(
     description: String,
     items: List<PreferencesBackupItem>
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(description, style = MaterialTheme.typography.bodyMedium)
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .heightIn(max = 360.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
-            items.forEach { BackupItemRow(it) }
-        }
-    }
+    BackupResultGroup(description = description, items = items, failures = emptyList())
 }
 
 @Composable
@@ -138,69 +131,57 @@ private fun BackupResultList(
     description: String,
     result: PreferencesBackupOperationResult
 ) {
+    BackupResultGroup(description = description, items = result.items, failures = result.failures)
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun BackupResultGroup(
+    description: String,
+    items: List<PreferencesBackupItem>,
+    failures: List<PreferencesBackupFailure>
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(description, style = MaterialTheme.typography.bodyMedium)
+        val count = items.size + failures.size
         Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             modifier = Modifier
                 .heightIn(max = 360.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            result.items.forEach { BackupItemRow(it) }
-            result.failures.forEach { failure ->
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                        Text(
-                            failure.label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                        Text(
-                            failure.message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                }
+            items.forEachIndexed { index, item ->
+                SegmentedListItem(
+                    shapes = expressiveSegmentedShapes(index, count),
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                    supportingContent = { Text(stringResource(item.status.labelRes())) },
+                    content = { Text(item.label) }
+                )
+            }
+            failures.forEachIndexed { index, failure ->
+                SegmentedListItem(
+                    shapes = expressiveSegmentedShapes(items.size + index, count),
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        supportingContentColor = MaterialTheme.colorScheme.onErrorContainer
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                    supportingContent = { Text(failure.message) },
+                    content = { Text(failure.label) }
+                )
             }
         }
     }
 }
 
-@Composable
-private fun BackupItemRow(item: PreferencesBackupItem) {
-    val status = when (item.status) {
-        PreferencesBackupItemStatus.Exported -> R.string.settings_backup_status_exported
-        PreferencesBackupItemStatus.WillRestore -> R.string.settings_backup_status_will_restore
-        PreferencesBackupItemStatus.WillReset -> R.string.settings_backup_status_will_reset
-        PreferencesBackupItemStatus.Restored -> R.string.settings_backup_status_restored
-        PreferencesBackupItemStatus.Reset -> R.string.settings_backup_status_reset
-    }
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(item.label, style = MaterialTheme.typography.bodyMedium)
-            Surface(
-                shape = ExpressiveShapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            ) {
-                Text(
-                    text = stringResource(status),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
-        }
-    }
+private fun PreferencesBackupItemStatus.labelRes(): Int = when (this) {
+    PreferencesBackupItemStatus.Exported -> R.string.settings_backup_status_exported
+    PreferencesBackupItemStatus.WillRestore -> R.string.settings_backup_status_will_restore
+    PreferencesBackupItemStatus.WillReset -> R.string.settings_backup_status_will_reset
+    PreferencesBackupItemStatus.Restored -> R.string.settings_backup_status_restored
+    PreferencesBackupItemStatus.Reset -> R.string.settings_backup_status_reset
 }

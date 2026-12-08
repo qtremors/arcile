@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -7,14 +8,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -28,7 +29,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.presentation.UiText
@@ -38,10 +38,11 @@ import dev.qtremors.arcile.core.ui.ArcileFeedbackSeverity
 import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.feature.storagecleaner.StorageCleanerState
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
@@ -99,12 +100,11 @@ internal fun StorageCleanerScreen(
         modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            LargeTopAppBar(
+            LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.storage_cleaner_title)) },
                 navigationIcon = {
                     IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.clip(CircleShape),
+                        onClick = withTapHaptic(onNavigateBack),
                         shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
@@ -115,8 +115,7 @@ internal fun StorageCleanerScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = { showIgnoredItems = true },
-                        modifier = Modifier.clip(CircleShape),
+                        onClick = withTapHaptic { showIgnoredItems = true },
                         shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
@@ -152,7 +151,8 @@ internal fun StorageCleanerScreen(
                     top = 12.dp,
                     bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
                         MaterialTheme.spacing.screenGutter
-                )
+                ),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
                 if (state.isScanning) {
                     item {
@@ -175,12 +175,16 @@ internal fun StorageCleanerScreen(
                 item {
                     CleanerThumbnailCacheCard(
                         state = state.thumbnailCache,
-                        onClear = onClearThumbnailCache
+                        onClear = onClearThumbnailCache,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                     )
                 }
-                items(CleanerGroupType.entries, key = { it.name }) { type ->
+                itemsIndexed(CleanerGroupType.entries, key = { _, type -> type.name }) { index, type ->
                     CleanerCategoryCard(
                         group = state.group(type),
+                        index = index,
+                        count = CleanerGroupType.entries.size,
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         isScanning = type in state.scanningGroups,
                         scanProgress = state.scanProgress.takeIf { type in state.scanningGroups },
                         isLoaded = type in state.loadedGroups,

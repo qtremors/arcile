@@ -55,6 +55,9 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -184,22 +187,25 @@ internal fun CategoryLibrarySelectionActions(
             iconSize = 24.dp
         )
         Box {
-            Surface(
-                onClick = { showMore = true },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                tonalElevation = 4.dp,
-                shadowElevation = 4.dp,
+            val haptics = rememberArcileHaptics()
+            FilledIconToggleButton(
+                checked = showMore,
+                onCheckedChange = {
+                    haptics.toggleMenu()
+                    showMore = it
+                },
+                shapes = IconButtonDefaults.toggleableShapes(),
+                colors = IconButtonDefaults.filledIconToggleButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
                 modifier = Modifier.size(48.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.action_more_options),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+                Icon(
+                    Icons.Default.MoreVert,
+                    contentDescription = stringResource(R.string.action_more_options),
+                    modifier = Modifier.size(24.dp)
+                )
             }
             ArcileDropdownMenu(
                 expanded = showMore,

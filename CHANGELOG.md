@@ -1,10 +1,36 @@
 # Arcile Changelog
 
 > **Project:** Arcile
-> **Version:** 2.5.1
-> **Last Updated:** 2026-12-05
+> **Version:** 2.5.2
+> **Last Updated:** 2026-12-09
 
 ---
+
+## [2.5.2] - 2026-12-09
+
+### Changed
+- Toggle rows switch from anywhere on the row.
+- Option lists in Tools, Plugins, storage, backup, the activity log, and trash are connected groups.
+- Selection bars are tinted and close with an X.
+- Selected rows change shape; the playing track stands out in the audio library.
+- Empty states use expressive shapes.
+- Dialogs share one style: tonal confirm, red for anything destructive.
+- The audio mini player ring is wavy while playing and flat when paused.
+- Archive compression and file size units are connected buttons.
+- Open As lists file types as rows with icons.
+- Home layout, restore, and cleaner confirmations list items as rows.
+- Recent files on Home open their menu on long-press.
+- Video player errors and seek feedback are rounded, and the back button is filled.
+- Plugins follow the wallpaper colors.
+- Buttons and toolbar actions give a tap haptic.
+
+### Fixed
+- Pull to refresh inside an OnlyFiles vault uses the expressive indicator.
+- Storage rows no longer vanish in the light theme.
+- The text editor loading indicator shows in the light theme.
+- The Save to Arcile bar no longer sits under the gesture bar.
+- Long-press no longer buzzes twice in gallery and category lists.
+- Trash group labels are translated.
 
 ## [2.5.1] - 2026-12-05
 

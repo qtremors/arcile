@@ -21,10 +21,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,7 +34,9 @@ import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.StorageUsageNode
 import dev.qtremors.arcile.core.storage.domain.StorageUsageNodeKind
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.bodyMediumBold
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import dev.qtremors.arcile.core.ui.theme.titleMediumBold
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -48,6 +52,7 @@ internal fun StorageUsageSegmentList(
     val locale = LocalLocale.current.platformLocale
     val doubleTapTimeoutMillis = LocalViewConfiguration.current.doubleTapTimeoutMillis
     val openLabel = stringResource(R.string.open)
+    val haptics = rememberArcileHaptics()
     val itemColors = ListItemDefaults.segmentedColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainer
     )
@@ -73,10 +78,10 @@ internal fun StorageUsageSegmentList(
                 } else {
                     0.0
                 }
-                val context = androidx.compose.ui.platform.LocalContext.current
+                val context = LocalContext.current
                 val sizeText = formatFileSize(context, node.sizeBytes)
                 val shareText = String.format(locale, "%.1f%%", share)
-                val segmentDescription = androidx.compose.ui.res.pluralStringResource(
+                val segmentDescription = pluralStringResource(
                     R.plurals.storage_usage_map_segment_description,
                     node.childCount,
                     node.name,
@@ -87,6 +92,7 @@ internal fun StorageUsageSegmentList(
                 SegmentedListItem(
                     selected = isSelected,
                     onClick = {
+                        haptics.selectionChanged()
                         val now = SystemClock.uptimeMillis()
                         val isDoubleTap = lastTappedPath == node.path &&
                             now - lastTapUptimeMillis <= doubleTapTimeoutMillis
@@ -105,15 +111,15 @@ internal fun StorageUsageSegmentList(
                         }
                     },
                     onLongClick = if (canOpen) {
-                        { onOpenNode(node) }
+                        {
+                            haptics.tap()
+                            onOpenNode(node)
+                        }
                     } else {
                         null
                     },
                     onLongClickLabel = if (canOpen) openLabel else null,
-                    shapes = ListItemDefaults.segmentedShapes(
-                        index = index,
-                        count = root.children.size
-                    ),
+                    shapes = expressiveSegmentedShapes(index, root.children.size),
                     colors = itemColors,
                     modifier = Modifier
                         .fillMaxWidth()

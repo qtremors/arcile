@@ -1,8 +1,8 @@
 package dev.qtremors.arcile.core.ui.archive
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
@@ -22,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -32,7 +31,6 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.ArcileCardDropdownMenuItem
 import dev.qtremors.arcile.core.ui.ArcileCardExposedDropdownMenu
 import dev.qtremors.arcile.core.ui.keyboardInputField
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.FieldShape
 import androidx.compose.material3.IconButtonDefaults
 
@@ -83,10 +81,7 @@ fun PasswordInputField(
                     }
                 )
                 IconButton(
-                    onClick = onToggleVisibility,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .bounceClickable(onClick = onToggleVisibility),
+                    onClick = withTapHaptic(onToggleVisibility),
                     shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(icon, contentDescription = contentDescription)

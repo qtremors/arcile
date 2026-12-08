@@ -2,7 +2,6 @@ package dev.qtremors.arcile.feature.home.ui.components
 
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,14 +18,8 @@ import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -64,11 +56,7 @@ import dev.qtremors.arcile.core.ui.image.ThumbnailKey
 import dev.qtremors.arcile.core.ui.image.ThumbnailPolicy
 import dev.qtremors.arcile.core.ui.image.ThumbnailTargetSize
 import dev.qtremors.arcile.core.ui.image.ThumbnailType
-import dev.qtremors.arcile.core.ui.theme.menuGroupFirst
-import dev.qtremors.arcile.core.ui.theme.menuGroupLast
-import dev.qtremors.arcile.core.ui.theme.menuGroupMiddle
-import dev.qtremors.arcile.core.ui.theme.menuGroupSingle
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -162,14 +150,17 @@ internal fun RecentFileCarouselItem(
             .build()
     }
 
-    Card(
+    var showMenu by remember { mutableStateOf(false) }
+    Surface(
         modifier = modifier
             .height(itemHeight)
-            .bounceClickable { onClick() },
+            .arcileCombinedClickable(
+                onLongClickLabel = stringResource(R.string.action_more_options),
+                onLongClick = { showMenu = true },
+                onClick = onClick
+            ),
         shape = RoundedCornerShape(0.dp), // Let maskClip handle the shape
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-        )
+        color = MaterialTheme.colorScheme.surfaceContainerHighest
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (usesFullBleedThumbnail) {
@@ -274,8 +265,6 @@ internal fun RecentFileCarouselItem(
                 )
             }
 
-            var showMenu by remember { mutableStateOf(false) }
-
             FileTypeBadge(
                 icon = previewIcon,
                 tint = if (usesFullBleedThumbnail) Color.White else previewAccent,
@@ -289,22 +278,6 @@ internal fun RecentFileCarouselItem(
                     .align(Alignment.TopEnd)
                     .padding(8.dp)
             ) {
-                Surface(
-                    onClick = { showMenu = true },
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.4f),
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.action_more_options),
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                
                 val menuActions = remember(onClick, file, onNavigateToPath, onShareFile) {
                     mutableListOf<@Composable () -> Unit>().apply {
                         add {

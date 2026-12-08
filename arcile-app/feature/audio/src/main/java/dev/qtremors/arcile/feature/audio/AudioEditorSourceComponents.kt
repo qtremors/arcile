@@ -1,100 +1,50 @@
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Surface
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import android.graphics.BitmapFactory
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.LibraryAdd
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Loop
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.io.File
-import kotlin.math.ceil
 import kotlin.math.max
-import kotlin.math.roundToLong
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -116,9 +66,10 @@ internal fun AudioEditorSourceCard(
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
         }
     }
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    Surface(
+        shape = expressiveSegmentedShapes(index, count).shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -153,7 +104,7 @@ internal fun AudioEditorSourceCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onMoveUp, enabled = index > 0, modifier = Modifier.size(38.dp), shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = withTapHaptic(onMoveUp), enabled = index > 0, modifier = Modifier.size(38.dp), shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         Icons.Default.ArrowUpward,
                         stringResource(R.string.audio_editor_move_up),
@@ -161,7 +112,7 @@ internal fun AudioEditorSourceCard(
                     )
                 }
                 IconButton(
-                    onClick = onMoveDown,
+                    onClick = withTapHaptic(onMoveDown),
                     enabled = index < count - 1,
                     modifier = Modifier.size(38.dp),
                     shapes = IconButtonDefaults.shapes()
@@ -172,7 +123,7 @@ internal fun AudioEditorSourceCard(
                         Modifier.size(20.dp)
                     )
                 }
-                IconButton(onClick = onRemove, modifier = Modifier.size(38.dp), shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = withTapHaptic(onRemove), modifier = Modifier.size(38.dp), shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         Icons.Default.DeleteOutline,
                         stringResource(R.string.audio_editor_remove_audio),
@@ -239,7 +190,7 @@ internal fun ExportProgress(state: AudioEditorState, onCancelExport: () -> Unit)
                 stringResource(R.string.audio_editor_exporting)
             }
         )
-        OutlinedButton(onClick = onCancelExport, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+        FilledTonalButton(onClick = withTapHaptic(onCancelExport), modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.audio_editor_cancel_export))
         }
     }
@@ -247,14 +198,14 @@ internal fun ExportProgress(state: AudioEditorState, onCancelExport: () -> Unit)
 
 @Composable
 internal fun CompletionCard(outputPath: String, warnings: List<String>) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (warnings.isEmpty()) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.tertiaryContainer
-            }
-        )
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = if (warnings.isEmpty()) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.tertiaryContainer
+        },
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -306,7 +257,7 @@ internal fun metadataRows(source: AudioEditorSource): List<Pair<String, String>>
     source.metadata.bitrate?.toLongOrNull()?.let { bitrate ->
         add(
             stringResource(R.string.audio_editor_info_bitrate) to
-                "${bitrate / 1_000} kbps"
+                stringResource(R.string.audio_bitrate_value, (bitrate / 1_000).toInt())
         )
     }
     source.metadata.mimeType?.let {

@@ -21,9 +21,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 
 data class CategoryItemInfo(
     val title: String,
@@ -65,16 +65,21 @@ fun CategoryListItem(
         animationSpec = ArcileMotion.spatialSpring(),
         label = "categoryListItemScale"
     )
+    val itemShape = if (selected || highlighted) MaterialTheme.shapes.large else MaterialTheme.shapes.extraLarge
     Row(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer(scaleX = scale, scaleY = scale)
-            .clip(MaterialTheme.shapes.extraLarge)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .clip(itemShape)
+            .combinedClickable(
+                hapticFeedbackEnabled = false,
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
             .background(
                 when {
-                    selected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                    highlighted -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                    selected -> MaterialTheme.colorScheme.primaryContainer
+                    highlighted -> MaterialTheme.colorScheme.secondaryContainer
                     else -> Color.Transparent
                 }
             )
@@ -132,17 +137,19 @@ fun CategoryGridItem(
         .fillMaxWidth()
         .graphicsLayer(scaleX = scale, scaleY = scale)
         .clip(shape)
-        .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+        .combinedClickable(
+                hapticFeedbackEnabled = false,
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
     if (showInfo) {
-        Card(
+        Surface(
             shape = shape,
-            colors = CardDefaults.cardColors(
-                containerColor = when {
-                    selected -> MaterialTheme.colorScheme.primaryContainer
-                    highlighted -> MaterialTheme.colorScheme.secondaryContainer
-                    else -> MaterialTheme.colorScheme.surfaceContainer
-                }
-            ),
+            color = when {
+                selected -> MaterialTheme.colorScheme.primaryContainer
+                highlighted -> MaterialTheme.colorScheme.secondaryContainer
+                else -> MaterialTheme.colorScheme.surfaceContainer
+            },
             modifier = itemModifier
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -216,7 +223,7 @@ private fun BoxScope.CategorySelectionOverlay(selected: Boolean) {
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    Icons.Default.CheckCircle,
+                    Icons.Default.Check,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp)
                 )
@@ -235,15 +242,13 @@ fun CategoryFolderGridItem(
     preview: @Composable BoxScope.() -> Unit
 ) {
     val shape = ExpressiveShapes.large
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
         shape = shape,
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .arcileCombinedClickable(onLongClick = onLongClick, onClick = onClick)
     ) {
         Column(Modifier.fillMaxWidth()) {
             Box(
@@ -279,10 +284,8 @@ fun CategorySectionHeader(
     ) {
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.primary,
-            tonalElevation = 3.dp,
-            shadowElevation = 2.dp
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         ) {
             Text(
                 text = title,

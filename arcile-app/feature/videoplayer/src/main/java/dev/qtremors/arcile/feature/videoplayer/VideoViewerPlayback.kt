@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.videoplayer
 
+import androidx.compose.material3.Surface
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.activity.compose.PredictiveBackHandler
@@ -399,31 +401,35 @@ internal fun VideoPlayerItemView(
             }
 
             playbackError?.let { error ->
-                Row(
-                    modifier = Modifier
-                        .background(Color.Black.copy(alpha = 0.8f))
-                        .padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = Color.Black.copy(alpha = 0.8f),
+                    contentColor = Color.White,
+                    modifier = Modifier.padding(horizontal = 24.dp)
                 ) {
-                    Text(
-                        error.localizedMessage ?: playbackFailed,
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    TextButton(
-                        onClick = {
-                            player.prepare()
-                            player.play()
-                        },
-                        shapes = ButtonDefaults.shapes()
+                    Row(
+                        modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Replay, contentDescription = null, tint = Color.White)
                         Text(
-                            stringResource(R.string.video_player_retry),
-                            color = Color.White,
-                            modifier = Modifier.padding(start = 8.dp)
+                            error.localizedMessage ?: playbackFailed,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
+                        TextButton(
+                            onClick = withTapHaptic {
+                                player.prepare()
+                                player.play()
+                            },
+                            shapes = ButtonDefaults.shapes(),
+                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
+                        ) {
+                            Icon(Icons.Default.Replay, contentDescription = null)
+                            Text(
+                                stringResource(R.string.video_player_retry),
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
                     }
                 }
             }

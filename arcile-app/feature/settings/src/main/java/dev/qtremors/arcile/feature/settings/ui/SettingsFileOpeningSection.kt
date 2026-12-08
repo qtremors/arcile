@@ -8,8 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,6 +84,9 @@ import dev.qtremors.arcile.core.storage.domain.FileCategories
 import dev.qtremors.arcile.core.storage.domain.FileOpenBehavior
 import dev.qtremors.arcile.core.storage.domain.FileOpenPreferences
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import dev.qtremors.arcile.core.ui.settings.SettingsSection
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.LocalCategoryColors
@@ -109,7 +110,9 @@ internal fun SettingsFileOpeningSection(
     pluginExtensions: Set<String> = emptySet(),
     onBehaviorChange: (String, FileOpenBehavior) -> Unit,
     onBehaviorRemove: (String) -> Unit,
-    showHeading: Boolean = true
+    showHeading: Boolean = true,
+    index: Int = 0,
+    count: Int = 1
 ) {
     var showSheet by remember { mutableStateOf(false) }
 
@@ -117,29 +120,13 @@ internal fun SettingsFileOpeningSection(
         title = stringResource(R.string.settings_file_opening_title),
         showTitle = showHeading
     ) {
-        SegmentedListItem(
-            onClick = { showSheet = true },
-            shapes = expressiveSegmentedShapes(index = 0, count = 1),
-            content = { Text(stringResource(R.string.settings_file_opening_title)) },
-            supportingContent = { Text(stringResource(R.string.settings_file_opening_summary)) },
-            leadingContent = {
-                Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, null, tint = MaterialTheme.colorScheme.primary)
-                }
-            },
-            trailingContent = {
-                Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
-            colors = ListItemDefaults.segmentedColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            ),
-            modifier = Modifier.height(IntrinsicSize.Min)
+        SettingsNavigationRow(
+            title = stringResource(R.string.settings_file_opening_title),
+            description = stringResource(R.string.settings_file_opening_summary),
+            icon = Icons.AutoMirrored.Filled.OpenInNew,
+            index = index,
+            count = count,
+            onClick = { showSheet = true }
         )
     }
 
@@ -203,9 +190,12 @@ internal fun SettingsFileOpeningSection(
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 12.dp)
                 )
 
-                groups.forEach { group ->
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                groups.forEachIndexed { groupIndex, group ->
                     ExtensionGroupCard(
                         group = group,
+                        index = groupIndex,
+                        count = groups.size,
                         expanded = expandedGroup == group.id,
                         behaviors = behaviors,
                         removableExtensions = if (group.id == "other") userAddedExtensions else emptySet(),
@@ -257,7 +247,7 @@ internal fun SettingsFileOpeningSection(
                                                 .testTag("custom_file_extension")
                                         )
                                         FilledTonalIconButton(
-                                            onClick = {
+                                            onClick = withTapHaptic {
                                                 normalizedExtension(customExtension)?.let { extension ->
                                                     onBehaviorChange(
                                                         FileOpenPreferences.extensionKey(extension),
@@ -268,7 +258,7 @@ internal fun SettingsFileOpeningSection(
                                             },
                                             enabled = normalizedExtension(customExtension)
                                                 ?.let { it !in knownExtensions && it !in additionalExtensions } == true,
-                                            shape = CircleShape,
+                                            shapes = IconButtonDefaults.shapes(shape = CircleShape),
                                             modifier = Modifier
                                                 .size(56.dp)
                                                 .testTag("custom_file_extension_add")
@@ -284,6 +274,7 @@ internal fun SettingsFileOpeningSection(
                         } else null
                     )
                 }
+                }
                 Spacer(Modifier.height(12.dp))
             }
         }
@@ -294,6 +285,8 @@ internal fun SettingsFileOpeningSection(
 @Composable
 private fun ExtensionGroupCard(
     group: ExtensionGroup,
+    index: Int,
+    count: Int,
     expanded: Boolean,
     behaviors: Map<String, FileOpenBehavior>,
     removableExtensions: Set<String>,
@@ -316,7 +309,7 @@ private fun ExtensionGroupCard(
     }
     var extensionPendingDeletion by rememberSaveable { mutableStateOf<String?>(null) }
     Surface(
-        shape = ExpressiveShapes.medium,
+        shape = expressiveSegmentedShapes(index, count).shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -324,7 +317,7 @@ private fun ExtensionGroupCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onToggle)
+                    .arcileCombinedClickable(onClick = onToggle)
                     .testTag("file_open_group_${group.id}")
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -397,7 +390,7 @@ private fun ExtensionGroupCard(
                                             .weight(1f)
                                             .heightIn(min = 44.dp)
                                             .clip(CircleShape)
-                                            .combinedClickable(
+                                            .arcileCombinedClickable(
                                                 onClick = {
                                                     if (extensionPendingDeletion != null) {
                                                         extensionPendingDeletion = null
@@ -433,7 +426,7 @@ private fun ExtensionGroupCard(
                                         exit = fadeOut() + shrinkHorizontally()
                                     ) {
                                         IconButton(
-                                            onClick = {
+                                            onClick = withTapHaptic {
                                                 onBehaviorRemove(FileOpenPreferences.extensionKey(extension))
                                                 extensionPendingDeletion = null
                                             },
@@ -472,6 +465,7 @@ private fun ExtensionChoiceGroup(
     rowTag: String? = null
 ) {
     if (extensions.isEmpty()) return
+    val haptics = rememberArcileHaptics()
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()
@@ -486,6 +480,7 @@ private fun ExtensionChoiceGroup(
             ToggleButton(
                 checked = selected,
                 onCheckedChange = { checked ->
+                    haptics.selectionChanged()
                     onBehaviorChange(
                         FileOpenPreferences.extensionKey(extension),
                         if (checked) FileOpenBehavior.ARCILE else FileOpenBehavior.EXTERNAL

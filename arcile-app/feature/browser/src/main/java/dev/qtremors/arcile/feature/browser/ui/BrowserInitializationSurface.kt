@@ -11,6 +11,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.asString
 import dev.qtremors.arcile.feature.browser.BrowserInitializationState
 import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.withTapHaptic
 
 @Composable
 internal fun BrowserInitializationSurface(
@@ -32,7 +33,7 @@ internal fun BrowserInitializationSurface(
             emptyVariant = EmptyStateVariant.StorageAccess,
             emptyTitle = state.error.asString(),
             emptyAction = {
-                TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = withTapHaptic(onRetry), shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.browser_restore_retry))
                 }
             },

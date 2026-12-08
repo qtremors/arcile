@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.quickaccess
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -38,6 +40,7 @@ internal fun QuickAccessSections(
 
     LazyColumn(
         modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         contentPadding = PaddingValues(
             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
                 MaterialTheme.spacing.toolbarBottomGap
@@ -115,7 +118,7 @@ private fun LazyListScope.quickAccessSection(
             onMoveUp = { actions.movePinnedItem(item.id, -1) },
             onMoveDown = { actions.movePinnedItem(item.id, 1) },
             modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 3.dp)
+                .padding(horizontal = 16.dp)
                 .animateItem()
         )
     }

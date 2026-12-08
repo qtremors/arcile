@@ -1,6 +1,6 @@
 package dev.qtremors.arcile.feature.browser.ui
 
-import androidx.compose.foundation.background
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +22,12 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,7 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,11 +53,7 @@ import dev.qtremors.arcile.core.ui.FloatingSelectionOverflowButton
 import dev.qtremors.arcile.core.ui.fileSelectionToolbarActions
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.ui.theme.menuGroupFirst
-import dev.qtremors.arcile.core.ui.theme.menuGroupLast
-import dev.qtremors.arcile.core.ui.theme.menuGroupMiddle
-import dev.qtremors.arcile.core.ui.theme.menuGroupSingle
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun BrowserRecoveryToolbar(
@@ -70,7 +65,6 @@ internal fun BrowserRecoveryToolbar(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        tonalElevation = 4.dp,
         shadowElevation = 2.dp,
         modifier = Modifier
             .navigationBarsPadding()
@@ -108,10 +102,9 @@ internal fun BrowserRecoveryToolbar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val onDismissClick = { operationIntents.onDismissRecoveredOperation(recovery.operationId) }
-                OutlinedButton(
-                    onClick = onDismissClick,
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.bounceClickable(onClick = onDismissClick)
+                TextButton(
+                    onClick = withTapHaptic(onDismissClick),
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
@@ -119,9 +112,8 @@ internal fun BrowserRecoveryToolbar(
                 }
                 val onCleanupClick = { operationIntents.onCleanupRecoveredOperation(recovery.operationId) }
                 OutlinedButton(
-                    onClick = onCleanupClick,
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.bounceClickable(onClick = onCleanupClick)
+                    onClick = withTapHaptic(onCleanupClick),
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
@@ -129,9 +121,8 @@ internal fun BrowserRecoveryToolbar(
                 }
                 val onRetryClick = { operationIntents.onRetryRecoveredOperation(recovery.operationId) }
                 Button(
-                    onClick = onRetryClick,
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.bounceClickable(onClick = onRetryClick)
+                    onClick = withTapHaptic(onRetryClick),
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))

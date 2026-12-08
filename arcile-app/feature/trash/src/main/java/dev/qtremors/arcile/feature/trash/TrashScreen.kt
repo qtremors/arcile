@@ -3,11 +3,8 @@ package dev.qtremors.arcile.feature.trash
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,43 +14,25 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import dev.qtremors.arcile.core.ui.theme.spacing
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
 import dev.qtremors.arcile.core.ui.ToolbarAction
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
-import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.core.ui.ArcileFeedbackSeverity
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
-import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -61,32 +40,19 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import dev.qtremors.arcile.core.ui.SearchTopBar
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 
 
 import kotlinx.coroutines.delay
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.storage.domain.isIndexed
-import dev.qtremors.arcile.feature.trash.TrashFilter
-import dev.qtremors.arcile.feature.trash.TrashPropertiesUiModel
 import dev.qtremors.arcile.feature.trash.TrashState
-import dev.qtremors.arcile.feature.trash.TrashSortOption
-import dev.qtremors.arcile.core.ui.EmptyState
-import dev.qtremors.arcile.core.ui.EmptyStateVariant
 import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
 import dev.qtremors.arcile.feature.trash.ui.EmptyTrashDialog
-import dev.qtremors.arcile.feature.trash.ui.TrashList
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.R
@@ -230,7 +196,7 @@ internal fun TrashScreen(
                         placeholder = stringResource(R.string.search_trash_placeholder)
                     )
                 } else {
-                    LargeTopAppBar(
+                    LargeFlexibleTopAppBar(
                         title = {
                             Text(
                                 text = if (isSelectionMode) androidx.compose.ui.res.pluralStringResource(R.plurals.selected_count, state.selectedFiles.size, state.selectedFiles.size) else stringResource(R.string.trash_bin),
@@ -242,16 +208,14 @@ internal fun TrashScreen(
                         navigationIcon = {
                             if (isSelectionMode) {
                                 IconButton(
-                                    onClick = onClearSelection,
-                                    modifier = Modifier.clip(CircleShape),
+                                    onClick = withTapHaptic(onClearSelection),
                                     shapes = IconButtonDefaults.shapes()
                                 ) {
                                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_selection))
                                 }
                             } else {
                                 IconButton(
-                                    onClick = onNavigateBack,
-                                    modifier = Modifier.clip(CircleShape),
+                                    onClick = withTapHaptic(onNavigateBack),
                                     shapes = IconButtonDefaults.shapes()
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -276,9 +240,10 @@ internal fun TrashScreen(
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = if (isSelectionMode) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            titleContentColor = MaterialTheme.colorScheme.onSurface
+                            containerColor = if (isSelectionMode) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            scrolledContainerColor = if (isSelectionMode) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                            titleContentColor = if (isSelectionMode) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                            navigationIconContentColor = if (isSelectionMode) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                         )
                     )
                 }
@@ -291,7 +256,7 @@ internal fun TrashScreen(
                     modifier = Modifier.navigationBarsPadding(),
                     text = { Text(stringResource(R.string.empty_trash)) },
                     icon = { Icon(Icons.Default.DeleteSweep, contentDescription = null) },
-                    onClick = { showEmptyTrashConfirmation = true },
+                    onClick = withTapHaptic { showEmptyTrashConfirmation = true },
                     shape = ExpressiveShapes.large,
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,

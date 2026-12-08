@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +38,7 @@ internal fun OnlyFilesBackupDialogs(state: OnlyFilesUiState, viewModel: OnlyFile
             },
             text = { LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth()) },
             confirmButton = {
-                TextButton(onClick = viewModel::cancelBackup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                TextButton(onClick = withTapHaptic(viewModel::cancelBackup), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) }
             }
         )
     }
@@ -87,13 +88,13 @@ private fun VaultBackupCredentialsDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSubmit(label.trim(), password, weakConfirmed) },
+                onClick = withTapHaptic { onSubmit(label.trim(), password, weakConfirmed) },
                 enabled = valid,
-                shape = ExpressiveShapes.medium
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) { Text(action) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shape = ExpressiveShapes.medium) {
+            TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
                 Text(stringResource(R.string.onlyfiles_cancel))
             }
         }

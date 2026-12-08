@@ -36,8 +36,9 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.FileListingPreferences
 import dev.qtremors.arcile.core.storage.domain.CategoryGrouping
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.rememberArcileHaptics
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,7 +57,6 @@ internal fun GalleryViewOptionsSheet(
     onShowFileDetailsChange: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val haptics = rememberArcileHaptics()
     var items by remember(itemPresentation) {
         mutableStateOf(itemPresentation.normalized())
     }
@@ -128,18 +128,14 @@ internal fun GalleryViewOptionsSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(
-                        onClick = {
-                            haptics.selectionChanged()
-                            onDismiss()
-                        },
-                        shape = ExpressiveShapes.medium
+                        onClick = withTapHaptic(onDismiss),
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.cancel))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     FilledTonalButton(
-                        onClick = {
-                            haptics.selectionChanged()
+                        onClick = withTapHaptic {
                             if (currentTab == CategoryLibraryPage.ITEMS) {
                                 onItemsPresentationChange(items.normalized())
                                 onItemsAspectRatioChange(aspectRatio)
@@ -150,7 +146,7 @@ internal fun GalleryViewOptionsSheet(
                             }
                             onDismiss()
                         },
-                        shape = ExpressiveShapes.medium
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         androidx.compose.material3.Icon(
                             imageVector = Icons.Default.Check,

@@ -1,6 +1,7 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +23,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.feature.storagecleaner.StorageCleanerState
 
 private val cleanerPathSetSaver = Saver<Set<String>, ArrayList<String>>(
@@ -143,8 +145,8 @@ internal fun StorageCleanerGroupScreen(
                 )
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
+                FilledTonalButton(
+                    onClick = withTapHaptic {
                         if (isSelectionValidated) {
                             showDeleteConfirm = false
                             onCleanFiles(selectedCandidates.map { it.absolutePath }, highRiskAcknowledged)
@@ -152,19 +154,22 @@ internal fun StorageCleanerGroupScreen(
                         }
                     },
                     enabled = isSelectionValidated && (!hasHighRisk || highRiskAcknowledged),
-                    shape = ExpressiveShapes.medium,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
                 ) {
                     Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = {
+                    onClick = withTapHaptic {
                         showDeleteConfirm = false
                         confirmPaths = emptySet()
                     },
-                    shape = ExpressiveShapes.medium
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Text(stringResource(R.string.cancel))
                 }

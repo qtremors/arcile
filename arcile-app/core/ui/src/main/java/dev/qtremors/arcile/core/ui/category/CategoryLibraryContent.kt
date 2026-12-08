@@ -55,6 +55,8 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -131,6 +133,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
+import dev.qtremors.arcile.core.ui.theme.LocalSemanticColors
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -388,20 +391,22 @@ private fun CategoryFolderWithPasteAction(
     Box(modifier = modifier.fillMaxWidth()) {
         folderItem(folder, { onOpenFolder(folder) }, Modifier.fillMaxWidth())
         if (clipboardAvailable) {
-            Surface(
+            FilledIconButton(
                 onClick = { onPasteToFolder(folder.path) },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                tonalElevation = 3.dp,
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(8.dp)
+                    .size(38.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.ContentPaste,
                     contentDescription = stringResource(R.string.action_paste_here),
-                    modifier = Modifier.padding(9.dp).size(20.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -434,7 +439,7 @@ internal fun CategoryClipboardToolbar(
         } ?: 0f
         val displayedProgress = if (operation?.terminalStatus != null) 1f else rawProgress
         val progressColor = when (operation?.terminalStatus) {
-            OperationCompletionStatus.SUCCESS -> androidx.compose.ui.graphics.Color(0xFF4CAF50)
+            OperationCompletionStatus.SUCCESS -> LocalSemanticColors.current.success
                 .copy(alpha = 0.25f)
             OperationCompletionStatus.FAILED,
             OperationCompletionStatus.CANCELLED -> MaterialTheme.colorScheme.error.copy(alpha = 0.25f)

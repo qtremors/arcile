@@ -87,12 +87,19 @@ fun rememberArcileHaptics(): ArcileHaptics {
     return remember(view, enabled) { ArcileHaptics(view, enabled) }
 }
 
-/**
- * Ticks each time a stepped slider moves to a new step. Place it next to the slider with the same
- * value, range and steps; the first composition is silent.
- */
+/** A button click that plays the app's tap first; official buttons have no haptic of their own. */
 @Composable
-fun SliderStepHaptics(
+fun withTapHaptic(onClick: () -> Unit): () -> Unit {
+    val haptics = rememberArcileHaptics()
+    return {
+        haptics.tap()
+        onClick()
+    }
+}
+
+/** Ticks each time a stepped slider moves to a new step; [ArcileSlider] calls it. The first composition is silent. */
+@Composable
+internal fun SliderStepHaptics(
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
     steps: Int

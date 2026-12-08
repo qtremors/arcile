@@ -1,6 +1,5 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,43 +17,39 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.ui.theme.sheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.CleanerCandidate
-import dev.qtremors.arcile.core.storage.domain.CleanerRiskReason
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.rememberDateFormatter
+import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
+import dev.qtremors.arcile.core.ui.theme.sheet
 import dev.qtremors.arcile.core.ui.theme.titleMediumBold
-import dev.qtremors.arcile.core.presentation.formatFileSize
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import java.util.Date
-import androidx.compose.material3.IconButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,10 +118,13 @@ internal fun DuplicateCompareSheet(
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
-                    onClick = { onRequestClean(selectedComparePaths) },
+                    onClick = withTapHaptic { onRequestClean(selectedComparePaths) },
                     enabled = selectedComparePaths.isNotEmpty(),
-                    shape = ExpressiveShapes.medium,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp)
@@ -137,7 +135,7 @@ internal fun DuplicateCompareSheet(
                         text = stringResource(
                             R.string.clean_selected_summary,
                             selectedComparePaths.size,
-                            formatFileSize(androidx.compose.ui.platform.LocalContext.current, files.filter { it.absolutePath in selectedComparePaths }.sumOf { it.size })
+                            formatFileSize(LocalContext.current, files.filter { it.absolutePath in selectedComparePaths }.sumOf { it.size })
                         )
                     )
                 }
@@ -162,28 +160,20 @@ private fun DuplicateComparePane(
     val dateString = remember(file.lastModified) {
         runCatching { formatter.format(Date(file.lastModified)) }.getOrDefault("")
     }
-    val deleteDescription = stringResource(R.string.cleaner_delete_this_file)
     val appContext = rememberCleanerAppContext(file)
-    val reasonLabels = mutableListOf<String>()
-    for (reason in file.riskReasons.take(2)) {
-        if (reason != CleanerRiskReason.AppLikeFolder || appContext?.icon == null) {
-            reasonLabels += cleanerRiskReason(reason)
-        }
-    }
-    val reasons = reasonLabels.joinToString(", ")
 
-    Card(
+    Surface(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = MaterialTheme.shapes.large
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.extraLarge
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 CleanerFilePreview(
                     file = file,
                     size = 56.dp,
@@ -191,7 +181,7 @@ private fun DuplicateComparePane(
                     modifier = Modifier
                         .clip(CircleShape)
                         .testTag("cleaner_thumbnail_${file.absolutePath}")
-                        .bounceClickable {
+                        .arcileCombinedClickable {
                             if (file.isDirectory) {
                                 onOpenContainingFolder(file.absolutePath)
                             } else {
@@ -208,72 +198,30 @@ private fun DuplicateComparePane(
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .testTag("cleaner_location_${file.absolutePath}")
-                            .clip(MaterialTheme.shapes.small)
-                            .bounceClickable { onOpenContainingFolder(file.absolutePath) }
+                        modifier = Modifier.testTag("cleaner_location_${file.absolutePath}")
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${formatFileSize(androidx.compose.ui.platform.LocalContext.current, file.size)}  •  $dateString",
+                        text = "${formatFileSize(LocalContext.current, file.size)}  •  $dateString",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("cleaner_duplicate_timestamp_${file.absolutePath}")
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        val appIcon = appContext?.icon
-                        if (appIcon != null) {
-                            Image(
-                                bitmap = appIcon.asImageBitmap(),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clip(CircleShape)
-                            )
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = cleanerRiskColor(file.riskLevel).copy(alpha = 0.16f)
-                        ) {
-                            Text(
-                                text = cleanerRiskLabel(file.riskLevel),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = cleanerRiskColor(file.riskLevel),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                        if (reasons.isNotBlank()) {
-                            Text(
-                                text = reasons,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = cleanerRiskColor(file.riskLevel),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                        }
-                    }
+                    CleanerRiskSummary(file = file, appContext = appContext)
                 }
             }
 
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .bounceClickable { onOpenContainingFolder(file.absolutePath) },
+                onClick = withTapHaptic { onOpenContainingFolder(file.absolutePath) },
+                modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium
+                shape = MaterialTheme.shapes.large
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.properties_location),
@@ -292,55 +240,53 @@ private fun DuplicateComparePane(
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(ExpressiveShapes.medium)
-                        .bounceClickable(onClick = onToggle)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                FilledTonalButton(
+                    onClick = withTapHaptic(onToggle),
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
+                    colors = if (selected) {
+                        ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    } else {
+                        ButtonDefaults.filledTonalButtonColors()
+                    },
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = if (selected) Icons.Default.Delete else Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = if (selected) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(ButtonDefaults.IconSize)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                     Text(
                         text = stringResource(
                             if (selected) R.string.cleaner_move_file_to_trash else R.string.cleaner_keep_file
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                TextButton(
+                    onClick = withTapHaptic { onIgnoreFile(file.absolutePath) },
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
+                ) {
+                    Text(stringResource(R.string.cleaner_ignore_file))
+                }
                 IconButton(
-                    onClick = onDelete,
-                    modifier = Modifier
-                        .padding(end = 8.dp)
-                        .clip(CircleShape)
-                        .semantics { contentDescription = deleteDescription },
+                    onClick = withTapHaptic(onDelete),
                     shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.cleaner_delete_this_file),
                         tint = MaterialTheme.colorScheme.error
                     )
-                }
-                TextButton(
-                    onClick = { onIgnoreFile(file.absolutePath) },
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.padding(end = 8.dp)
-                ) {
-                    Text(stringResource(R.string.cleaner_ignore_file))
                 }
             }
         }

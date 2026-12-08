@@ -3,6 +3,7 @@ package dev.qtremors.arcile.feature.settings.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -27,10 +30,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -51,6 +55,7 @@ import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import dev.qtremors.arcile.core.ui.theme.spacing
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.IconButtonDefaults
 
 private enum class SettingsPage(val title: Int) {
@@ -83,7 +88,7 @@ internal fun SettingsScreen(
         ArcileScreenScaffold(
             modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
             topBar = {
-                LargeTopAppBar(
+                LargeFlexibleTopAppBar(
                     title = {
                         Text(
                             stringResource(page?.title ?: R.string.settings_title),
@@ -93,7 +98,7 @@ internal fun SettingsScreen(
                     },
                     scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior),
                     navigationIcon = {
-                        IconButton(onClick = navigateBack, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = withTapHaptic(navigateBack), shapes = IconButtonDefaults.shapes()) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.back)
@@ -113,73 +118,85 @@ internal fun SettingsScreen(
                     bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
                         MaterialTheme.spacing.screenGutter
                 ),
-                verticalArrangement = Arrangement.spacedBy(if (page == null) 8.dp else 24.dp)
+                verticalArrangement = Arrangement.spacedBy(if (page == null) 16.dp else 24.dp)
             ) {
                 if (page == null) {
                     item {
-                        SettingsDestinationRow(
-                            title = stringResource(R.string.section_appearance),
-                            description = stringResource(R.string.settings_appearance_summary),
-                            icon = Icons.Default.Palette,
-                            onClick = { pageName = SettingsPage.APPEARANCE.name }
-                        )
+                        SettingsDestinationGroup {
+                            SettingsDestinationRow(
+                                title = stringResource(R.string.section_appearance),
+                                description = stringResource(R.string.settings_appearance_summary),
+                                icon = Icons.Default.Palette,
+                                index = 0,
+                                count = 3,
+                                onClick = { pageName = SettingsPage.APPEARANCE.name }
+                            )
+                            SettingsDestinationRow(
+                                title = stringResource(R.string.section_browsing),
+                                description = stringResource(R.string.settings_browsing_summary),
+                                icon = Icons.Default.FolderOpen,
+                                index = 1,
+                                count = 3,
+                                onClick = { pageName = SettingsPage.BROWSING.name }
+                            )
+                            SettingsFileOpeningSection(
+                                behaviors = state.preferences.fileOpenBehaviors,
+                                pluginExtensions = pluginExtensions,
+                                onBehaviorChange = preferenceActions.fileOpenBehaviorChange,
+                                onBehaviorRemove = preferenceActions.fileOpenBehaviorRemove,
+                                showHeading = false,
+                                index = 2,
+                                count = 3
+                            )
+                        }
                     }
                     item {
-                        SettingsDestinationRow(
-                            title = stringResource(R.string.section_browsing),
-                            description = stringResource(R.string.settings_browsing_summary),
-                            icon = Icons.Default.FolderOpen,
-                            onClick = { pageName = SettingsPage.BROWSING.name }
-                        )
+                        SettingsDestinationGroup {
+                            SettingsDestinationRow(
+                                title = stringResource(R.string.section_activity_privacy),
+                                description = stringResource(R.string.settings_privacy_summary),
+                                icon = Icons.Default.History,
+                                index = 0,
+                                count = 3,
+                                onClick = { pageName = SettingsPage.PRIVACY.name }
+                            )
+                            SettingsDestinationRow(
+                                title = stringResource(R.string.section_storage),
+                                description = stringResource(R.string.settings_storage_summary),
+                                icon = Icons.Default.Storage,
+                                index = 1,
+                                count = 3,
+                                onClick = { pageName = SettingsPage.STORAGE.name }
+                            )
+                            SettingsDestinationRow(
+                                title = stringResource(R.string.section_setup),
+                                description = stringResource(R.string.settings_backup_summary),
+                                icon = Icons.Default.Restore,
+                                index = 2,
+                                count = 3,
+                                onClick = { pageName = SettingsPage.BACKUP.name }
+                            )
+                        }
                     }
                     item {
-                        SettingsFileOpeningSection(
-                            behaviors = state.preferences.fileOpenBehaviors,
-                            pluginExtensions = pluginExtensions,
-                            onBehaviorChange = preferenceActions.fileOpenBehaviorChange,
-                            onBehaviorRemove = preferenceActions.fileOpenBehaviorRemove,
-                            showHeading = false
-                        )
-                    }
-                    item {
-                        SettingsDestinationRow(
-                            title = stringResource(R.string.section_activity_privacy),
-                            description = stringResource(R.string.settings_privacy_summary),
-                            icon = Icons.Default.History,
-                            onClick = { pageName = SettingsPage.PRIVACY.name }
-                        )
-                    }
-                    item {
-                        SettingsDestinationRow(
-                            title = stringResource(R.string.section_storage),
-                            description = stringResource(R.string.settings_storage_summary),
-                            icon = Icons.Default.Storage,
-                            onClick = { pageName = SettingsPage.STORAGE.name }
-                        )
-                    }
-                    item {
-                        SettingsDestinationRow(
-                            title = stringResource(R.string.section_setup),
-                            description = stringResource(R.string.settings_backup_summary),
-                            icon = Icons.Default.Restore,
-                            onClick = { pageName = SettingsPage.BACKUP.name }
-                        )
-                    }
-                    item {
-                        SettingsDestinationRow(
-                            title = stringResource(R.string.plugins_title),
-                            description = stringResource(R.string.plugins_settings_description),
-                            icon = Icons.Default.Extension,
-                            onClick = navigationActions.navigateToPlugins
-                        )
-                    }
-                    item {
-                        SettingsDestinationRow(
-                            title = stringResource(R.string.about_headline),
-                            description = stringResource(R.string.about_description),
-                            icon = Icons.Default.Info,
-                            onClick = navigationActions.navigateToAbout
-                        )
+                        SettingsDestinationGroup {
+                            SettingsDestinationRow(
+                                title = stringResource(R.string.plugins_title),
+                                description = stringResource(R.string.plugins_settings_description),
+                                icon = Icons.Default.Extension,
+                                index = 0,
+                                count = 2,
+                                onClick = navigationActions.navigateToPlugins
+                            )
+                            SettingsDestinationRow(
+                                title = stringResource(R.string.about_headline),
+                                description = stringResource(R.string.about_description),
+                                icon = Icons.Default.Info,
+                                index = 1,
+                                count = 2,
+                                onClick = navigationActions.navigateToAbout
+                            )
+                        }
                     }
                 } else {
                     item {
@@ -223,22 +240,62 @@ internal fun SettingsScreen(
     }
 }
 
+@Composable
+private fun SettingsDestinationGroup(content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        content()
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SettingsDestinationRow(
     title: String,
     description: String,
     icon: ImageVector,
+    index: Int,
+    count: Int,
     onClick: () -> Unit
 ) {
+    SettingsNavigationRow(
+        title = title,
+        description = description,
+        icon = icon,
+        index = index,
+        count = count,
+        onClick = onClick
+    )
+}
+
+/** A row that opens another page or sheet: tinted icon badge, title, summary and a chevron. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SettingsNavigationRow(
+    title: String,
+    description: String,
+    icon: ImageVector,
+    index: Int,
+    count: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     SegmentedListItem(
-        onClick = onClick,
-        shapes = expressiveSegmentedShapes(index = 0, count = 1),
+        onClick = withTapHaptic(onClick),
+        shapes = expressiveSegmentedShapes(index = index, count = count),
         content = { Text(title) },
         supportingContent = { Text(description) },
         leadingContent = {
             Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                    }
+                }
             }
         },
         trailingContent = {
@@ -253,6 +310,6 @@ private fun SettingsDestinationRow(
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
-        modifier = Modifier.height(IntrinsicSize.Min)
+        modifier = modifier.height(IntrinsicSize.Min)
     )
 }

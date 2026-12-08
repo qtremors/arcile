@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,10 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import dev.qtremors.arcile.core.ui.theme.menuGroupFirst
-import dev.qtremors.arcile.core.ui.theme.menuGroupLast
-import dev.qtremors.arcile.core.ui.theme.menuGroupMiddle
-import dev.qtremors.arcile.core.ui.theme.menuGroupSingle
 import dev.qtremors.arcile.core.vault.domain.VaultHealthSeverity
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import dev.qtremors.arcile.core.storage.domain.FileOpenAsType
@@ -62,7 +60,6 @@ import dev.qtremors.arcile.core.storage.domain.FileSortOption
 import dev.qtremors.arcile.core.storage.domain.FileViewMode
 import dev.qtremors.arcile.core.vault.domain.VaultViewOptions
 import dev.qtremors.arcile.core.ui.asString
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.pluralStringResource
@@ -256,14 +253,14 @@ internal fun HealthDialog(
             }
         },
         confirmButton = {
-            if (needsRecovery) Button(onClick = onRecover, enabled = !busy, shape = ExpressiveShapes.medium) {
+            if (needsRecovery) Button(onClick = withTapHaptic(onRecover), enabled = !busy, shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
                 Text(stringResource(R.string.onlyfiles_recover_transaction))
-            } else TextButton(onClick = onDismiss, shape = ExpressiveShapes.medium) {
+            } else TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
                 Text(stringResource(R.string.onlyfiles_close))
             }
         },
         dismissButton = {
-            if (needsRecovery) TextButton(onClick = onDismiss, enabled = !busy, shape = ExpressiveShapes.medium) {
+            if (needsRecovery) TextButton(onClick = withTapHaptic(onDismiss), enabled = !busy, shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
                 Text(stringResource(R.string.onlyfiles_close))
             }
         }
@@ -277,18 +274,13 @@ private fun HealthIssueRow(severity: VaultHealthSeverity, text: String, index: I
         VaultHealthSeverity.WARNING -> Icons.Default.Warning to MaterialTheme.colorScheme.tertiary
         VaultHealthSeverity.INFO -> Icons.Default.Info to MaterialTheme.colorScheme.primary
     }
-    val shape = when {
-        count == 1 -> MaterialTheme.shapes.menuGroupSingle
-        index == 0 -> MaterialTheme.shapes.menuGroupFirst
-        index == count - 1 -> MaterialTheme.shapes.menuGroupLast
-        else -> MaterialTheme.shapes.menuGroupMiddle
-    }
+    val shape = expressiveSegmentedShapes(index, count).shape
     val severityLabel = stringResource(vaultHealthSeverityLabel(severity))
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .semantics(mergeDescendants = true) { contentDescription = "$severityLabel: $text" }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -309,17 +301,13 @@ internal fun VaultMoveToTrashDialog(onDismiss: () -> Unit, onMove: () -> Unit) {
         text = { Text(stringResource(R.string.onlyfiles_move_to_main_trash_message)) },
         confirmButton = {
             Button(
-                onClick = onMove,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onMove)
-            ) { Text(stringResource(R.string.onlyfiles_move_to_main_trash)) }
+                onClick = withTapHaptic(onMove),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_move_to_main_trash)) }
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                onClick = withTapHaptic(onDismiss),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_cancel)) }
         }
     )
 }
@@ -338,19 +326,16 @@ internal fun BoundaryTransferDialog(
         },
         confirmButton = {
             Button(
-                onClick = onChooseDestination,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable { onChooseDestination() }
+                onClick = withTapHaptic(onChooseDestination),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Text(stringResource(R.string.onlyfiles_choose_destination))
             }
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                onClick = withTapHaptic(onDismiss),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_cancel)) }
         }
     )
 }
@@ -383,7 +368,7 @@ internal fun VaultExternalAccessDialogs(
             else R.string.onlyfiles_external_warning))
         },
         confirmButton = {
-            Button(onClick = {
+            Button(onClick = withTapHaptic {
                 onDismiss()
                 val launch: (List<VaultExternalGrant>) -> Unit = { grants ->
                     runCatchingCancellable {
@@ -405,11 +390,11 @@ internal fun VaultExternalAccessDialogs(
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!compatibilityCopy && plugin == null) {
-                    TextButton(onClick = { compatibilityCopy = true }, shapes = ButtonDefaults.shapes()) {
+                    TextButton(onClick = withTapHaptic { compatibilityCopy = true }, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.onlyfiles_compatibility_copy))
                     }
                 }
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) }
             }
         }
     )
@@ -453,18 +438,14 @@ internal fun PasswordDialog(title: String, actionLabel: String, onDismiss: () ->
         text = { PasswordField(password, { password = it }, reveal, { reveal = !reveal }) },
         confirmButton = {
             Button(
-                onClick = { onSubmit(password) },
+                onClick = withTapHaptic { onSubmit(password) },
                 enabled = password.isNotEmpty(),
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(enabled = password.isNotEmpty()) { onSubmit(password) }
-            ) { Text(actionLabel) }
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(actionLabel) }
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                onClick = withTapHaptic(onDismiss),
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_cancel)) }
         }
     )
 }
@@ -475,6 +456,6 @@ internal fun OnlyFilesSecurityDisclosureDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(dev.qtremors.arcile.core.ui.R.string.onlyfiles_security_disclosure_title)) },
         text = { Text(stringResource(dev.qtremors.arcile.core.ui.R.string.onlyfiles_security_disclosure)) },
-        confirmButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) } }
+        confirmButton = { TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_close)) } }
     )
 }

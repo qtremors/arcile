@@ -35,6 +35,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.QuickAccessItem
 import dev.qtremors.arcile.core.storage.domain.QuickAccessType
 import dev.qtremors.arcile.core.ui.QuickAccessAppIcon
+import dev.qtremors.arcile.core.ui.withTapHaptic
 
 @Composable
 internal fun QuickAccessGrid(
@@ -69,7 +70,7 @@ internal fun QuickAccessGrid(
                         }
                     }
                     Surface(
-                        onClick = openFolder,
+                        onClick = withTapHaptic(openFolder),
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier

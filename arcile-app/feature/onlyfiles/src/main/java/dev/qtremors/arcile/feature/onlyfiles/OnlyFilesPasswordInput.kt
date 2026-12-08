@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -88,7 +90,7 @@ internal fun PasswordField(
             label = { Text(stringResource(label)) },
             visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = vaultPasswordKeyboardOptions(allowKeyboardSwitch && keyboard.numeric),
-            trailingIcon = { IconButton(onClick = onReveal, shapes = IconButtonDefaults.shapes()) {
+            trailingIcon = { IconButton(onClick = withTapHaptic(onReveal), shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     if (reveal) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                     stringResource(if (reveal) R.string.onlyfiles_hide_password else R.string.onlyfiles_show_password)
@@ -109,6 +111,7 @@ internal fun PasswordField(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PasswordKeyboardToggle(numeric: Boolean, onNumericChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val haptics = rememberArcileHaptics()
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         listOf(false to R.string.onlyfiles_keyboard_letters, true to R.string.onlyfiles_keyboard_numbers)
             .forEachIndexed { index, (isNumeric, label) ->
@@ -117,7 +120,12 @@ private fun PasswordKeyboardToggle(numeric: Boolean, onNumericChange: (Boolean) 
                 )
                 ToggleButton(
                     checked = numeric == isNumeric,
-                    onCheckedChange = { if (it) onNumericChange(isNumeric) },
+                    onCheckedChange = {
+                        if (it && numeric != isNumeric) {
+                            haptics.selectionChanged()
+                            onNumericChange(isNumeric)
+                        }
+                    },
                     shapes = if (index == 0) ButtonGroupDefaults.connectedLeadingButtonShapes()
                     else ButtonGroupDefaults.connectedTrailingButtonShapes(),
                     modifier = Modifier.semantics { contentDescription = description }
