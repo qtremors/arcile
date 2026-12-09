@@ -63,7 +63,7 @@ internal fun StorageUsageBreadcrumbs(
             ) {
                 stringResource(R.string.internal_storage)
             } else {
-                node.name
+                node.displayName()
             }
             ExpressiveFilterChip(
                 selected = index == breadcrumbs.lastIndex,

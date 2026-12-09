@@ -6,7 +6,20 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import dev.qtremors.arcile.core.ui.ArcileListDetailLayout
+import dev.qtremors.arcile.core.ui.EmptyState
+import dev.qtremors.arcile.core.ui.EmptyStateVariant
+import dev.qtremors.arcile.core.ui.R
 import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,20 +63,53 @@ fun NavGraphBuilder.registerStorageCleanerRoute(
         ) { entry ->
             val viewModel = sharedStorageCleanerViewModel(navController, entry)
             val state by viewModel.state.collectAsStateWithLifecycle()
-            StorageCleanerScreen(
-                state = state,
-                onNavigateBack = onNavigateBack,
-                onRefresh = { viewModel.scan(pullToRefresh = true) },
-                onOpenGroup = { type ->
-                    navController.navigate(AppRoutes.StorageCleanerGroup(type.name)) {
-                        launchSingleTop = true
-                    }
+            var splitGroupName by rememberSaveable { mutableStateOf<String?>(null) }
+            val splitGroup = CleanerGroupType.entries.firstOrNull { it.name == splitGroupName }
+            ArcileListDetailLayout(
+                detailOpen = false,
+                list = { isSplit ->
+                    StorageCleanerScreen(
+                        state = state,
+                        onNavigateBack = onNavigateBack,
+                        onRefresh = { viewModel.scan(pullToRefresh = true) },
+                        onOpenGroup = { type ->
+                            if (isSplit) {
+                                splitGroupName = type.name
+                            } else {
+                                navController.navigate(AppRoutes.StorageCleanerGroup(type.name)) {
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
+                        selectedGroup = splitGroup.takeIf { isSplit },
+                        onClearThumbnailCache = viewModel::clearThumbnailCache,
+                        onUndoClean = viewModel::undoClean,
+                        onClearMessages = viewModel::clearMessages,
+                        onUnignorePath = viewModel::unignorePath,
+                        onFeedback = onFeedback
+                    )
                 },
-                onClearThumbnailCache = viewModel::clearThumbnailCache,
-                onUndoClean = viewModel::undoClean,
-                onClearMessages = viewModel::clearMessages,
-                onUnignorePath = viewModel::unignorePath,
-                onFeedback = onFeedback
+                detail = {
+                    if (splitGroup == null) {
+                        EmptyState(
+                            variant = EmptyStateVariant.Generic,
+                            icon = Icons.Default.CleaningServices,
+                            title = stringResource(R.string.cleaner_pick_group),
+                            description = stringResource(R.string.cleaner_pick_group_description),
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        key(splitGroup) {
+                            StorageCleanerGroupHost(
+                                viewModel = viewModel,
+                                type = splitGroup,
+                                onNavigateBack = null,
+                                onDestination = onDestination,
+                                onFeedback = onFeedback
+                            )
+                        }
+                    }
+                }
             )
         }
 
@@ -79,41 +125,58 @@ fun NavGraphBuilder.registerStorageCleanerRoute(
                 LaunchedEffect(route.type) { navController.popBackStack() }
                 return@depthComposable
             }
-            val viewModel = sharedStorageCleanerViewModel(navController, entry)
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            DisposableEffect(entry) {
-                onDispose { viewModel.refreshThumbnailCache() }
-            }
-            LaunchedEffect(type) { viewModel.scanGroup(type) }
-            StorageCleanerGroupScreen(
-                state = state,
+            StorageCleanerGroupHost(
+                viewModel = sharedStorageCleanerViewModel(navController, entry),
                 type = type,
                 onNavigateBack = { navController.popBackStack() },
-                onRefresh = { viewModel.refreshGroup(type, pullToRefresh = true) },
-                onCleanFiles = viewModel::clean,
-                onUndoClean = viewModel::undoClean,
-                onClearMessages = viewModel::clearMessages,
-                onOpenFile = { path ->
-                    onDestination(StorageCleanerDestination.OpenFile(path))
-                },
-                onOpenContainingFolder = { focusPath ->
-                    val parentPath = storageParentPath(focusPath).orEmpty()
-                    if (parentPath.isNotBlank()) {
-                        onDestination(
-                            StorageCleanerDestination.ContainingFolder(
-                                path = parentPath,
-                                focusPath = focusPath
-                            )
-                        )
-                    }
-                },
-                onUpdateSectionRule = viewModel::updateSectionRule,
-                onResetSectionRule = viewModel::resetSectionRule,
-                onIgnorePath = viewModel::ignorePath,
+                onDestination = onDestination,
                 onFeedback = onFeedback
             )
         }
     }
+}
+
+/** One cleaner group's page, as its own route on phones or beside the cleaner list on large screens. */
+@Composable
+private fun StorageCleanerGroupHost(
+    viewModel: StorageCleanerViewModel,
+    type: CleanerGroupType,
+    onNavigateBack: (() -> Unit)?,
+    onDestination: (StorageCleanerDestination) -> Unit,
+    onFeedback: (ArcileFeedbackEvent) -> Unit
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    DisposableEffect(type) {
+        onDispose { viewModel.refreshThumbnailCache() }
+    }
+    LaunchedEffect(type) { viewModel.scanGroup(type) }
+    StorageCleanerGroupScreen(
+        state = state,
+        type = type,
+        onNavigateBack = onNavigateBack,
+        onRefresh = { viewModel.refreshGroup(type, pullToRefresh = true) },
+        onCleanFiles = viewModel::clean,
+        onUndoClean = viewModel::undoClean,
+        onClearMessages = viewModel::clearMessages,
+        onOpenFile = { path ->
+            onDestination(StorageCleanerDestination.OpenFile(path))
+        },
+        onOpenContainingFolder = { focusPath ->
+            val parentPath = storageParentPath(focusPath).orEmpty()
+            if (parentPath.isNotBlank()) {
+                onDestination(
+                    StorageCleanerDestination.ContainingFolder(
+                        path = parentPath,
+                        focusPath = focusPath
+                    )
+                )
+            }
+        },
+        onUpdateSectionRule = viewModel::updateSectionRule,
+        onResetSectionRule = viewModel::resetSectionRule,
+        onIgnorePath = viewModel::ignorePath,
+        onFeedback = onFeedback
+    )
 }
 
 @Composable

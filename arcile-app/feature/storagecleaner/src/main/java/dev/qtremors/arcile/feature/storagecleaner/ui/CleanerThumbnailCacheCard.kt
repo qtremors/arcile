@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
+import dev.qtremors.arcile.core.ui.TextButtonLabelInset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
@@ -61,6 +63,8 @@ internal fun CleanerThumbnailCacheCard(
         },
         trailingContent = {
             TextButton(
+                // The trailing slot already leaves 16 dp; this keeps the label there, not 32 dp in.
+                modifier = Modifier.offset(x = TextButtonLabelInset),
                 onClick = withTapHaptic(onClear),
                 enabled = !state.isLoading && !state.isClearing,
                 shapes = ButtonDefaults.shapes()

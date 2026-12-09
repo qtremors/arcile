@@ -1,6 +1,6 @@
 <resources>
     <string name="onlyfiles_undo_complete">Operation undone</string>
-    <string name="onlyfiles_undo_confirm_title">Undo outside the vault?</string>
+    <string name="onlyfiles_undo_confirm_title">Undo Outside the Vault?</string>
     <string name="onlyfiles_undo_move_in_message">Unchanged items go back to their original folder, unencrypted, and leave the vault.</string>
     <string name="onlyfiles_undo_move_out_message">Unchanged items are encrypted back into the vault and the exported copies are deleted.</string>
     <string name="onlyfiles_undo_export_message">Deletes the unchanged exported copies. The vault keeps its originals.</string>
@@ -59,11 +59,11 @@
     <string name="onlyfiles_reveal_in_folder">Show in folder</string>
     <string name="onlyfiles_reveal_unavailable">This item is unavailable in the folder listing.</string>
     <string name="onlyfiles_reset_folder_view">Reset folder view settings</string>
-    <string name="onlyfiles_selecting_rows">Selecting across pages…</string>
+    <string name="onlyfiles_selecting_rows">Selecting Across Pages…</string>
     <string name="onlyfiles_title">OnlyFiles</string>
     <string name="onlyfiles_create">Create vault</string>
     <string name="onlyfiles_empty">Create your first encrypted vault.</string>
-    <string name="onlyfiles_create_title">New encrypted vault</string>
+    <string name="onlyfiles_create_title">New Encrypted Vault</string>
     <string name="onlyfiles_name">Vault name</string>
     <string name="onlyfiles_password">Password</string>
     <string name="onlyfiles_confirm_password">Confirm password</string>
@@ -74,13 +74,14 @@
     <string name="onlyfiles_add_existing">Add existing</string>
     <string name="onlyfiles_user_folder">Chosen folder</string>
     <string name="onlyfiles_app_storage">App storage</string>
-    <string name="onlyfiles_folder_unavailable">Folder unavailable — add it again to reconnect</string>
+    <string name="onlyfiles_folder_unavailable">Folder unavailable. Add it again to reconnect.</string>
     <string name="onlyfiles_storage_locations">Storage locations</string>
     <string name="onlyfiles_use_this_folder">Use this folder</string>
     <string name="onlyfiles_add_this_vault">Add this vault</string>
     <string name="onlyfiles_cancel">Cancel</string>
     <string name="onlyfiles_unlock">Unlock</string>
     <string name="onlyfiles_lock">Lock</string>
+    <string name="onlyfiles_lock_vault">Lock vault</string>
     <string name="onlyfiles_lock_all">Lock all</string>
     <string name="onlyfiles_biometric_enabled">Biometric unlock enabled</string>
     <string name="onlyfiles_show_password">Show password</string>
@@ -140,7 +141,7 @@
     <string name="onlyfiles_health_result">Vault health</string>
     <string name="onlyfiles_health_ok">No problems found. Every file can be opened.</string>
     <string name="onlyfiles_health_problems">Some files need attention.</string>
-    <string name="onlyfiles_health_counts">Checked %1$d items and %2$d data blocks. %3$d problems.</string>
+    <string name="onlyfiles_health_counts">Checked %1$d items and %2$d data blocks. Problems: %3$d.</string>
     <string name="onlyfiles_resume_partial_export">Resume partial export</string>
     <string name="onlyfiles_interrupted_transfers">Interrupted transfers</string>
     <string name="onlyfiles_recovery_empty">No interrupted transfers for this vault.</string>
@@ -148,7 +149,7 @@
     <string name="onlyfiles_recovery_export">Export from vault</string>
     <string name="onlyfiles_recovery_paste">Vault paste</string>
     <string name="onlyfiles_recovery_unreadable">Recovery information unavailable</string>
-    <string name="onlyfiles_recovery_counts">%1$d processed · %2$d remaining</string>
+    <string name="onlyfiles_recovery_counts">%1$d processed • %2$d remaining</string>
     <string name="onlyfiles_recovery_uncertain">Item %1$d was in progress, so resume skips it. Check it before retrying.</string>
     <string name="onlyfiles_recovery_move">Resume as copy keeps the remaining originals.</string>
     <string name="onlyfiles_recovery_unlock_source">Unlock the source vault and reopen this list to resume.</string>
@@ -276,7 +277,7 @@
     <string name="onlyfiles_remove_registration_description">Hide it from OnlyFiles. Its files stay where they are.</string>
     <string name="onlyfiles_delete_vault_description">Permanently erase this vault and everything in it</string>
     <string name="onlyfiles_pinned_vaults">Pinned</string>
-    <string name="onlyfiles_other_vaults">Other vaults</string>
+    <string name="onlyfiles_other_vaults">Other Vaults</string>
     <string name="onlyfiles_short_password_title">Short or simple password</string>
     <string name="onlyfiles_short_password_allow">Easier to guess. Turn on to use it anyway.</string>
     <string name="onlyfiles_keyboard_letters">ABC</string>

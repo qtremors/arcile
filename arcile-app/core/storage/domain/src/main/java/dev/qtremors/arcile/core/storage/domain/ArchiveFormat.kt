@@ -43,9 +43,9 @@ enum class ArchiveFormat(
     }
 }
 
-enum class ArchiveCompressionLevel(val displayName: String) {
-    STORE("No compression"),
-    FAST("Fast compression"),
-    DEFAULT("Balanced"),
-    MAXIMUM("Maximum compression")
+enum class ArchiveCompressionLevel {
+    STORE,
+    FAST,
+    DEFAULT,
+    MAXIMUM
 }

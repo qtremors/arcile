@@ -317,7 +317,7 @@ class StorageCleanerScreenTest {
         }
 
         composeRule.onNode(hasTestTag("cleaner_row_${highRisk.absolutePath}")).performTouchInput { longClick() }
-        composeRule.onNodeWithContentDescription("Delete selected").performClick()
+        composeRule.onNodeWithContentDescription("Move selected to Trash").performClick()
         composeRule.onNodeWithText("I reviewed these high-risk files and still want to move them to Trash.").assertExists()
         composeRule.onNodeWithText("Delete").assertIsNotEnabled()
     }
@@ -346,7 +346,7 @@ class StorageCleanerScreenTest {
         }
 
         composeRule.onNode(hasTestTag("cleaner_row_${highRisk.absolutePath}")).performTouchInput { longClick() }
-        composeRule.onNodeWithContentDescription("Delete selected").performClick()
+        composeRule.onNodeWithContentDescription("Move selected to Trash").performClick()
         composeRule.runOnIdle { state.value = StorageCleanerState() }
         composeRule.onNodeWithText("Delete").assertIsNotEnabled()
         composeRule.runOnIdle {
@@ -431,11 +431,11 @@ class StorageCleanerScreenTest {
 
         composeRule.onNode(hasTestTag("cleaner_row_${file.absolutePath}")).performTouchInput { longClick() }
         composeRule.runOnIdle { state.value = StorageCleanerState() }
-        composeRule.onNodeWithContentDescription("Delete selected").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Move selected to Trash").assertIsNotEnabled()
         composeRule.runOnIdle {
             state.value = stateWith(CleanerGroupType.Junk, file)
         }
-        composeRule.onNodeWithContentDescription("Delete selected").assertIsEnabled()
+        composeRule.onNodeWithContentDescription("Move selected to Trash").assertIsEnabled()
     }
 
     private fun stateWith(type: CleanerGroupType, vararg candidates: CleanerCandidate) =

@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
+import dev.qtremors.arcile.core.ui.TopBarActionGroup
+import dev.qtremors.arcile.core.ui.ToolbarAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,7 +62,7 @@ import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
@@ -81,7 +83,7 @@ internal fun CleanerDetailsScreen(
     isPullToRefreshing: Boolean = false,
     scanProgress: StorageCleanerScanProgress? = null,
     onRefresh: () -> Unit = {},
-    onNavigateBack: () -> Unit,
+    onNavigateBack: (() -> Unit)?,
     selectedFiles: Set<String>,
     onSelectedFilesChange: (Set<String>) -> Unit,
     onRequestClean: (Set<String>) -> Unit,
@@ -113,7 +115,7 @@ internal fun CleanerDetailsScreen(
     Scaffold(
         modifier = Modifier.arcileTopAppBarNestedScroll(topBarScrollBehavior),
         topBar = {
-            LargeFlexibleTopAppBar(
+            ArcileLargeTopAppBar(
                 title = {
                     if (isInSelectionMode) {
                         Text(pluralStringResource(R.plurals.selected_count, selectedFiles.size, selectedFiles.size))
@@ -122,12 +124,13 @@ internal fun CleanerDetailsScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(
+                    // Beside the cleaner list the page has nothing to go back to; only selection closes.
+                    if (isInSelectionMode || onNavigateBack != null) IconButton(
                         onClick = withTapHaptic {
                             if (isInSelectionMode) {
                                 onSelectedFilesChange(emptySet())
                             } else {
-                                onNavigateBack()
+                                onNavigateBack?.invoke()
                             }
                         },
                         shapes = IconButtonDefaults.shapes()
@@ -141,61 +144,48 @@ internal fun CleanerDetailsScreen(
                     }
                 },
                 actions = {
-                    if (isInSelectionMode) {
-                        IconButton(
-                            onClick = withTapHaptic { onRequestClean(selectedFiles) },
-                            enabled = isLoaded && !isCleaning && !isScanning,
-                                shapes = IconButtonDefaults.shapes()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = stringResource(R.string.cleaner_delete_selected),
-                                tint = MaterialTheme.colorScheme.error
-                            )
+                    val deleteDesc = stringResource(R.string.cleaner_delete_selected)
+                    val selectAllDesc = stringResource(
+                        if (allSelectableSelected) R.string.clear_selection else R.string.cleaner_select_all
+                    )
+                    val settingsDesc = stringResource(R.string.cleaner_section_settings_title, cleanerTitle(group.type))
+                    val riskDesc = stringResource(R.string.cleaner_risk_info_title)
+                    val toggleSelectAll = {
+                        val selectablePaths = selectableCandidates.map { it.absolutePath }.toSet()
+                        if (allSelectableSelected) {
+                            onSelectedFilesChange(selectedFiles - selectablePaths)
+                        } else {
+                            onSelectedFilesChange(selectedFiles + selectablePaths)
                         }
                     }
-                    IconButton(
-                        onClick = withTapHaptic {
-                            val selectablePaths = selectableCandidates.map { it.absolutePath }.toSet()
-                            if (allSelectableSelected) {
-                                onSelectedFilesChange(selectedFiles - selectablePaths)
-                            } else {
-                                onSelectedFilesChange(selectedFiles + selectablePaths)
-                            }
-                        },
-                        shapes = IconButtonDefaults.shapes()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SelectAll,
-                            contentDescription = stringResource(
-                                if (allSelectableSelected) R.string.clear_selection else R.string.cleaner_select_all
-                            ),
-                            tint = if (allSelectableSelected) MaterialTheme.colorScheme.primary else LocalContentColor.current
-                        )
-                    }
-                    if (!isInSelectionMode) {
-                        IconButton(
-                            onClick = withTapHaptic { showSectionSettings = true },
-                                shapes = IconButtonDefaults.shapes()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = stringResource(
-                                    R.string.cleaner_section_settings_title,
-                                    cleanerTitle(group.type)
-                                )
+                    val selectAllAction = ToolbarAction(
+                        icon = Icons.Default.SelectAll,
+                        contentDescription = selectAllDesc,
+                        containerColor = if (allSelectableSelected) MaterialTheme.colorScheme.primaryContainer else null,
+                        tint = if (allSelectableSelected) MaterialTheme.colorScheme.onPrimaryContainer else null,
+                        onClick = toggleSelectAll
+                    )
+                    TopBarActionGroup(
+                        actions = if (isInSelectionMode) {
+                            listOf(
+                                ToolbarAction(
+                                    icon = Icons.Default.Delete,
+                                    contentDescription = deleteDesc,
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    enabled = isLoaded && !isCleaning && !isScanning,
+                                    onClick = { onRequestClean(selectedFiles) }
+                                ),
+                                selectAllAction
+                            )
+                        } else {
+                            listOf(
+                                selectAllAction,
+                                ToolbarAction(Icons.Default.Tune, settingsDesc, onClick = { showSectionSettings = true }),
+                                ToolbarAction(Icons.Default.Info, riskDesc, onClick = { showRiskInfo = true })
                             )
                         }
-                        IconButton(
-                            onClick = withTapHaptic { showRiskInfo = true },
-                                shapes = IconButtonDefaults.shapes()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = stringResource(R.string.cleaner_risk_info_title)
-                            )
-                        }
-                    }
+                    )
                 },
                 scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior, forceCompact = isInSelectionMode),
                 colors = if (isInSelectionMode) {

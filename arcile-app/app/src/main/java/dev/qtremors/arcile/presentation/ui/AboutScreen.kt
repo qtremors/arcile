@@ -10,17 +10,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Assignment
@@ -36,7 +33,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -77,6 +74,7 @@ import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.operation.android.apk.ApkUpdateCandidate
 import dev.qtremors.arcile.core.operation.android.apk.OnDeviceApkDiscovery
 import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -138,7 +136,7 @@ fun AboutScreen(
     ArcileScreenScaffold(
         modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         topBar = {
-            LargeFlexibleTopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(stringResource(R.string.about_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 scrollBehavior = dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior(scrollBehavior),
                 navigationIcon = {
@@ -152,15 +150,11 @@ fun AboutScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = padding.calculateTopPadding())
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(
-                top = 16.dp,
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + MaterialTheme.spacing.screenGutter
-            ),
+        ReadableLazyColumn(
+            modifier = Modifier.padding(top = padding.calculateTopPadding()),
+            minHorizontalPadding = 16.dp,
+            topPadding = 16.dp,
+            bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + MaterialTheme.spacing.screenGutter,
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             item {

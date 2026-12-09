@@ -1,4 +1,5 @@
 package dev.qtremors.arcile.core.ui
+import androidx.compose.foundation.layout.size
 import dev.qtremors.arcile.core.ui.R
 import androidx.compose.ui.res.stringResource
 
@@ -18,8 +19,6 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
 import dev.qtremors.arcile.core.ui.TopBarAction
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconToggleButton
@@ -57,7 +56,8 @@ data class ArcileTopBarOptions(
     val showAboutAction: Boolean = false,
     val showHiddenFilesAction: Boolean = false,
     val areHiddenFilesShown: Boolean = false,
-    val isGridView: Boolean = false
+    val isGridView: Boolean = false,
+    val showNowPlaying: Boolean = false
 )
 
 data class ArcileTopBarActions(
@@ -73,6 +73,8 @@ data class ArcileTopBarMenuAction(
     val label: String,
     val icon: ImageVector,
     val selected: Boolean = false,
+    /** Group 1 items, such as a choice between options, go in the menu's second group. */
+    val group: Int = 0,
     val onClick: () -> Unit
 )
 
@@ -115,7 +117,7 @@ fun ArcileTopBar(
         MaterialTheme.colorScheme.surface
     }
 
-    androidx.compose.material3.LargeFlexibleTopAppBar(
+    ArcileLargeTopAppBar(
         scrollBehavior = dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior(scrollBehavior, forceCompact = selectionCount > 0 || !expandable),
         title = {
             val selectionLabel = if (selectionCount > 0) {
@@ -163,14 +165,24 @@ fun ArcileTopBar(
                     )
                 }
             } else {
+                // With the bar's own 4 dp inset, the last action ends 12 dp from the edge, like search.
                 Row(
-                    modifier = androidx.compose.ui.Modifier.padding(end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = androidx.compose.ui.Modifier.padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
                 ) {
                     val searchDesc = stringResource(R.string.action_search)
                     val sortDesc = stringResource(R.string.action_sort)
-                    val topActions = remember(showSearchAction, showSortAction, searchDesc, sortDesc) {
+                    val settingsDesc = stringResource(R.string.settings_title)
+                    val topActions = remember(showSettingsIcon, showSearchAction, showSortAction, settingsDesc, searchDesc, sortDesc) {
                         mutableListOf<ToolbarAction>().apply {
+                            if (showSettingsIcon) {
+                                add(ToolbarAction(
+                                    icon = Icons.Default.Settings,
+                                    contentDescription = settingsDesc,
+                                    onClick = onSettingsClick
+                                ))
+                            }
                             if (showSearchAction) {
                                 add(ToolbarAction(
                                     icon = Icons.Default.Search,
@@ -189,16 +201,9 @@ fun ArcileTopBar(
                     }
 
 
-                    if (showSettingsIcon) {
-                        IconButton(onClick = withTapHaptic(onSettingsClick), shapes = IconButtonDefaults.shapes()) {
-                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title))
-                        }
-                        Spacer(modifier = androidx.compose.ui.Modifier.width(4.dp))
-                    }
-
+                    if (options.showNowPlaying) LocalTopBarNowPlaying.current?.invoke()
                     if (topActions.isNotEmpty()) {
-                        SplitButtonGroup(actions = topActions)
-                        Spacer(modifier = androidx.compose.ui.Modifier.width(4.dp))
+                        SplitButtonGroup(actions = topActions, height = TopBarActionSize, minWidth = TopBarActionSize)
                     }
 
                     Box {
@@ -209,7 +214,8 @@ fun ArcileTopBar(
                                 haptics.toggleMenu()
                                 showMenu = it
                             },
-                            shapes = IconButtonDefaults.toggleableShapes()
+                            shapes = IconButtonDefaults.toggleableShapes(),
+                            modifier = androidx.compose.ui.Modifier.size(TopBarActionSize)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.MoreVert,
@@ -228,7 +234,7 @@ fun ArcileTopBar(
                             menuActions
                         ) {
                             mutableListOf<@Composable () -> Unit>().apply {
-                                menuActions.forEach { menuAction ->
+                                menuActions.filter { it.group == 0 }.forEach { menuAction ->
                                     add {
                                         ArcileDropdownMenuItem(
                                             text = { Text(menuAction.label) },
@@ -322,10 +328,24 @@ fun ArcileTopBar(
                         if (overflowContent != null) {
                             overflowContent(showMenu) { showMenu = false }
                         } else {
+                            val secondaryMenuActions = menuActions.filter { it.group != 0 }.map { menuAction ->
+                                @Composable {
+                                    ArcileDropdownMenuItem(
+                                        text = { Text(menuAction.label) },
+                                        isSelected = menuAction.selected,
+                                        leadingIcon = { Icon(menuAction.icon, contentDescription = null) },
+                                        onClick = {
+                                            showMenu = false
+                                            menuAction.onClick()
+                                        }
+                                    )
+                                }
+                            }
                             ArcileDropdownMenu(
                                 expanded = showMenu,
                                 onDismissRequest = { showMenu = false },
-                                items = renderedMenuActions
+                                items = renderedMenuActions,
+                                secondaryItems = secondaryMenuActions
                             )
                         }
                     }

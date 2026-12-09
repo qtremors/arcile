@@ -35,7 +35,7 @@ private val cleanerPathSetSaver = Saver<Set<String>, ArrayList<String>>(
 internal fun StorageCleanerGroupScreen(
     state: StorageCleanerState,
     type: CleanerGroupType,
-    onNavigateBack: () -> Unit,
+    onNavigateBack: (() -> Unit)?,
     onRefresh: () -> Unit,
     onCleanFiles: (List<String>, Boolean) -> Unit,
     onUndoClean: (List<String>) -> Unit = {},

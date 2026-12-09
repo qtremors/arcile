@@ -35,7 +35,7 @@ import dev.qtremors.arcile.core.ui.FloatingSelectionToolbar
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
 @Composable
@@ -45,7 +45,7 @@ internal fun RecentSelectionTopBar(
     onClearSelection: () -> Unit
 ) {
     // The same large bar as the list, pinned collapsed while selecting, as in the file browser.
-    LargeFlexibleTopAppBar(
+    ArcileLargeTopAppBar(
         scrollBehavior = arcileTopAppBarScrollBehavior(forceCompact = true),
         title = {
             Column {

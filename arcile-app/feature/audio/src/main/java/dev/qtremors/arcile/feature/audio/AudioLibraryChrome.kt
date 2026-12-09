@@ -79,6 +79,7 @@ internal fun AudioLibraryFloatingTopBar(
         }
     }
     CategoryFloatingTopBar(
+        showNowPlaying = false,
         query = state.query,
         searchPlaceholder = stringResource(R.string.audio_search),
         showSearchBar = showSearchBar,

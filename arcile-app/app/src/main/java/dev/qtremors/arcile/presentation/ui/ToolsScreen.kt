@@ -3,7 +3,6 @@ package dev.qtremors.arcile.presentation.ui
 import dev.qtremors.arcile.core.ui.ExpressiveSwitch
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -24,6 +23,7 @@ import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.utilities.ArcileUtilityCatalog
 import dev.qtremors.arcile.core.ui.utilities.UtilityAction
 import dev.qtremors.arcile.core.ui.utilities.UtilityDefinition
+import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -63,15 +63,12 @@ fun ToolsScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-            contentPadding = PaddingValues(
-                start = MaterialTheme.spacing.screenGutter,
-                end = MaterialTheme.spacing.screenGutter,
-                top = MaterialTheme.spacing.small,
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-                    MaterialTheme.spacing.screenGutter
-            ),
+        ReadableLazyColumn(
+            modifier = Modifier.padding(top = padding.calculateTopPadding()),
+            minHorizontalPadding = MaterialTheme.spacing.screenGutter,
+            topPadding = MaterialTheme.spacing.small,
+            bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                MaterialTheme.spacing.screenGutter,
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             item {
@@ -79,7 +76,7 @@ fun ToolsScreen(
                     stringResource(R.string.tools_home_description),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 12.dp)
+                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
                 )
             }
             itemsIndexed(displayed, key = { _, definition -> definition.id }) { index, definition ->
@@ -88,9 +85,9 @@ fun ToolsScreen(
                 SegmentedListItem(
                     onClick = withTapHaptic { open(definition) },
                     shapes = expressiveSegmentedShapes(index, displayed.size),
+                    // Neutral rows like Manage Quick Access; the badge and switch carry the state.
                     colors = ListItemDefaults.segmentedColors(
-                        containerColor = if (shown) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainer
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -98,14 +95,14 @@ fun ToolsScreen(
                     leadingContent = {
                         Surface(
                             shape = CircleShape,
-                            color = if (shown) MaterialTheme.colorScheme.primary
+                            color = if (shown) MaterialTheme.colorScheme.primaryContainer
                             else MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Icon(
                                 definition.icon,
                                 contentDescription = null,
                                 modifier = Modifier.padding(10.dp).size(24.dp),
-                                tint = if (shown) MaterialTheme.colorScheme.onPrimary
+                                tint = if (shown) MaterialTheme.colorScheme.onPrimaryContainer
                                 else MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         }

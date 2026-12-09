@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.core.ui.settings
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -27,7 +29,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.theme.ThemeMode
-import dev.qtremors.arcile.core.ui.theme.titleMediumBold
 
 import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
 import androidx.compose.ui.res.stringResource
@@ -40,17 +41,12 @@ fun ThemeModeSelector(
     onModeSelected: (ThemeMode) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Text(
-            text = stringResource(R.string.theme_mode),
-            style = MaterialTheme.typography.titleMediumBold,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
+        SettingsChoiceHeader(
+            title = stringResource(R.string.theme_mode),
+            description = stringResource(R.string.settings_theme_mode_description),
+            icon = Icons.Default.Contrast
         )
-        Text(
-            text = stringResource(R.string.settings_theme_mode_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-        )
+        Spacer(Modifier.height(16.dp))
 
         Row(
             modifier = Modifier

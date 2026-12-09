@@ -337,7 +337,7 @@ private fun ConflictFileInfoPanel(
                             add(formattedSize)
                         }
                         add(formattedDate)
-                    }.joinToString(" · ")
+                    }.joinToString(" • ")
                 }
 
                 Text(

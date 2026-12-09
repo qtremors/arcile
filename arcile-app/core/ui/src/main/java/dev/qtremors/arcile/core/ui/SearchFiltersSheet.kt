@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.core.ui
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -146,7 +146,7 @@ fun SearchFiltersSheet(
         showAdvanced = false
     }
 
-    ModalBottomSheet(
+    ArcileModalSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = ExpressiveShapes.sheet
@@ -167,6 +167,7 @@ fun SearchFiltersSheet(
                 Text(stringResource(R.string.search_filters_title), style = MaterialTheme.typography.titleLarge)
                 TextButton(
                     onClick = ::clearDraft,
+                    modifier = Modifier.offset(x = TextButtonLabelInset),
                     shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Text(stringResource(R.string.clear_all))

@@ -45,7 +45,7 @@ import androidx.compose.foundation.layout.height
 
 import kotlinx.coroutines.delay
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -196,7 +196,7 @@ internal fun TrashScreen(
                         placeholder = stringResource(R.string.search_trash_placeholder)
                     )
                 } else {
-                    LargeFlexibleTopAppBar(
+                    ArcileLargeTopAppBar(
                         title = {
                             Text(
                                 text = if (isSelectionMode) androidx.compose.ui.res.pluralStringResource(R.plurals.selected_count, state.selectedFiles.size, state.selectedFiles.size) else stringResource(R.string.trash_bin),
@@ -236,7 +236,12 @@ internal fun TrashScreen(
                                         onClick = { showSortDialog = true }
                                     )
                                 )
-                                dev.qtremors.arcile.core.ui.SplitButtonGroup(actions = topActions)
+                                dev.qtremors.arcile.core.ui.SplitButtonGroup(
+                                    actions = topActions,
+                                    height = dev.qtremors.arcile.core.ui.TopBarActionSize,
+                                    minWidth = dev.qtremors.arcile.core.ui.TopBarActionSize,
+                                    modifier = Modifier.padding(end = dev.qtremors.arcile.core.ui.TopBarActionsEndPadding)
+                                )
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(

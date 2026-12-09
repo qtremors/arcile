@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.text.KeyboardOptions
@@ -52,6 +51,7 @@ import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import kotlinx.coroutines.launch
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -247,7 +247,7 @@ fun AudioMetadataEditorSheet(
             }
         }
     } else {
-        ModalBottomSheet(onDismissRequest = { if (!saving) onDismiss() }) { content() }
+        ArcileModalSheet(onDismissRequest = { if (!saving) onDismiss() }) { content() }
     }
 }
 

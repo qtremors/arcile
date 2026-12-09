@@ -1,5 +1,5 @@
 <resources>
-    <string name="storage_usage_map_unavailable_title">Usage map unavailable</string>
+    <string name="storage_usage_map_unavailable_title">Usage Map Unavailable</string>
     <string name="storage_usage_map_unavailable_description">Temporary storage stays browsable, but folder usage mapping is available only for indexed internal storage and SD cards.</string>
     <string name="storage_usage_map_scanning">Scanning folders</string>
     <plurals name="storage_usage_map_scan_progress">
@@ -20,4 +20,6 @@
         <item quantity="one">%1$s, %2$s, %3$d item</item>
         <item quantity="other">%1$s, %2$s, %3$d items</item>
     </plurals>
+    <string name="storage_usage_other_small_items">Other small items</string>
+    <string name="storage_usage_system_other">System &amp; other</string>
 </resources>

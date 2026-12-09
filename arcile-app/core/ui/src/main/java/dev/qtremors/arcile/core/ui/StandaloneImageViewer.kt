@@ -396,7 +396,8 @@ private fun StandaloneImageMetadata(
                         uri = stringResource(R.string.viewer_metadata_label_uri),
                         path = stringResource(R.string.viewer_metadata_label_path),
                         mimeType = stringResource(R.string.viewer_metadata_label_mime_type),
-                        extension = stringResource(R.string.viewer_metadata_label_extension)
+                        extension = stringResource(R.string.viewer_metadata_label_extension),
+                        aspectRatio = stringResource(R.string.viewer_metadata_label_aspect_ratio)
                     )
                     MediaMetadataSections(
                         fileRows = buildMediaMetadataDetailRows(

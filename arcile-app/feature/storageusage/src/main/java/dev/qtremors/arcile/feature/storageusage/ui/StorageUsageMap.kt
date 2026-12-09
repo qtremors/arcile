@@ -1,6 +1,14 @@
 package dev.qtremors.arcile.feature.storageusage.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.min
+import dev.qtremors.arcile.core.ui.ArcileSupportingPaneLayout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +32,9 @@ import dev.qtremors.arcile.core.ui.EmptyStateVariant
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.feature.storageusage.StorageUsageUiState
+
+/** The segment list beside the chart is wider than a standard pane: rows carry size and share. */
+private val StorageUsageDetailsPaneWidth = 420.dp
 
 @Composable
 internal fun StorageUsageMap(
@@ -65,7 +76,8 @@ internal fun StorageUsageMap(
                     StorageUsageNodeKind.Grouped -> Unit
                 }
             }
-            Column(modifier = modifier.fillMaxSize()) {
+            val isVolumeRoot = !state.isDrilledDown && state.breadcrumbs.size <= 1
+            val sunburst: @Composable () -> Unit = {
                 StorageUsageSunburst(
                     root = currentRoot,
                     selectedNode = state.selectedNode,
@@ -75,36 +87,74 @@ internal fun StorageUsageMap(
                     onResetToOverview = onResetToOverview,
                     volumeTotalBytes = state.volumeTotalBytes,
                     volumeFreeBytes = state.volumeFreeBytes,
-                    isVolumeRoot = !state.isDrilledDown && state.breadcrumbs.size <= 1
+                    isVolumeRoot = isVolumeRoot
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                StorageUsageBreadcrumbs(
-                    breadcrumbs = state.breadcrumbs,
-                    onBreadcrumbClick = onBreadcrumbClick
-                )
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .weight(1f),
-                    contentPadding = PaddingValues(
-                        top = 12.dp,
-                        bottom = WindowInsets.navigationBars
-                            .asPaddingValues()
-                            .calculateBottomPadding() + MaterialTheme.spacing.screenGutter
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        StorageUsageSegmentList(
-                            root = currentRoot,
-                            selectedNode = state.selectedNode,
-                            onSelectNode = onSelectNode,
-                            onDrillIntoNode = onDrillInto,
-                            onOpenNode = openNode
+            }
+            val bottomPadding = WindowInsets.navigationBars
+                .asPaddingValues()
+                .calculateBottomPadding() + MaterialTheme.spacing.screenGutter
+            val details: LazyListScope.() -> Unit = {
+                item {
+                    StorageUsageSegmentList(
+                        root = currentRoot,
+                        selectedNode = state.selectedNode,
+                        onSelectNode = onSelectNode,
+                        onDrillIntoNode = onDrillInto,
+                        onOpenNode = openNode
+                    )
+                }
+            }
+            ArcileSupportingPaneLayout(
+                supportingVisible = true,
+                modifier = modifier,
+                supportingPaneWidth = StorageUsageDetailsPaneWidth,
+                main = { isSplit ->
+                    if (isSplit) {
+                        // The chart takes the whole main pane, as large as its shorter side allows.
+                        BoxWithConstraints(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(bottom = bottomPadding),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(modifier = Modifier.size(min(maxWidth, maxHeight))) { sunburst() }
+                        }
+                    } else {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            sunburst()
+                            Spacer(modifier = Modifier.height(8.dp))
+                            StorageUsageBreadcrumbs(
+                                breadcrumbs = state.breadcrumbs,
+                                onBreadcrumbClick = onBreadcrumbClick
+                            )
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .weight(1f),
+                                contentPadding = PaddingValues(top = 12.dp, bottom = bottomPadding),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                content = details
+                            )
+                        }
+                    }
+                },
+                supporting = {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        StorageUsageBreadcrumbs(
+                            breadcrumbs = state.breadcrumbs,
+                            onBreadcrumbClick = onBreadcrumbClick
+                        )
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .weight(1f),
+                            contentPadding = PaddingValues(top = 12.dp, bottom = bottomPadding),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            content = details
                         )
                     }
                 }
-            }
+            )
         }
         else -> {
             Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {

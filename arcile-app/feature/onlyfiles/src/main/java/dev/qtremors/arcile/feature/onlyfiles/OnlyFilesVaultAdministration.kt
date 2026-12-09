@@ -6,10 +6,7 @@ import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
-import dev.qtremors.arcile.core.ui.ArcileMenuQuickAction
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -43,6 +40,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.qtremors.arcile.core.vault.domain.VaultBiometricChallenge
 import dev.qtremors.arcile.core.vault.domain.VaultSummary
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
+import dev.qtremors.arcile.core.ui.HiddenFilesMenuItem
 import androidx.compose.material.icons.filled.Tab
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import kotlinx.coroutines.launch
@@ -50,8 +48,8 @@ import dev.qtremors.arcile.core.ui.theme.FieldShape
 import androidx.compose.material3.ButtonDefaults
 
 /**
- * The open vault's overflow menu. The list holds actions for the current folder and anything
- * that needs attention; the icon row at the bottom holds the everyday toggles. Vault
+ * The open vault's overflow menu. The first group holds the everyday lock and view toggles; the
+ * second holds actions for the current folder and anything that needs attention. Vault
  * administration lives on the vault settings page.
  */
 @Composable
@@ -95,20 +93,25 @@ internal fun VaultActionsMenu(
             )
         }
     }
-    val quickActions = listOf(
-        ArcileMenuQuickAction(Icons.Default.Lock, stringResource(R.string.onlyfiles_lock)) {
-            closeAnd(viewModel::lockCurrent)
-        },
-        ArcileMenuQuickAction(
-            if (hiddenFilesShown) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-            stringResource(dev.qtremors.arcile.core.ui.R.string.settings_show_hidden_files),
-            selected = hiddenFilesShown
-        ) { closeAnd(viewModel::toggleHiddenFiles) },
-        ArcileMenuQuickAction(
-            Icons.Default.Tab, stringResource(R.string.onlyfiles_workspace_tabs), selected = workspaceTabsEnabled
-        ) { closeAnd { viewModel.setWorkspaceTabsEnabled(!workspaceTabsEnabled) } }
-    )
-    ArcileDropdownMenu(expanded = expanded, onDismissRequest = onDismiss, quickActions = quickActions, items = items)
+    val everyday = buildList<@Composable () -> Unit> {
+        add {
+            ArcileDropdownMenuItem(
+                text = { Text(stringResource(R.string.onlyfiles_lock_vault)) },
+                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                onClick = { closeAnd(viewModel::lockCurrent) }
+            )
+        }
+        add { HiddenFilesMenuItem(hiddenFilesShown) { closeAnd(viewModel::toggleHiddenFiles) } }
+        add {
+            ArcileDropdownMenuItem(
+                text = { Text(stringResource(R.string.onlyfiles_workspace_tabs)) },
+                isSelected = workspaceTabsEnabled,
+                leadingIcon = { Icon(Icons.Default.Tab, contentDescription = null) },
+                onClick = { closeAnd { viewModel.setWorkspaceTabsEnabled(!workspaceTabsEnabled) } }
+            )
+        }
+    }
+    ArcileDropdownMenu(expanded = expanded, onDismissRequest = onDismiss, items = everyday, secondaryItems = items)
 }
 
 @Composable

@@ -7,6 +7,7 @@ import dev.qtremors.arcile.core.ui.ArcileSectionHeader
 import androidx.compose.material.icons.filled.PushPin
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -458,17 +459,18 @@ private fun VaultCard(
             color = if (vault.isUnlocked) MaterialTheme.colorScheme.primaryContainer
             else MaterialTheme.colorScheme.surfaceContainer
         ) {
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            // Same insets and round badge as the other list rows.
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Surface(
-                        shape = MaterialTheme.shapes.medium,
+                        shape = CircleShape,
                         color = if (vault.isUnlocked) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.secondaryContainer
                     ) {
                         Icon(
                             if (vault.isUnlocked) Icons.Outlined.FolderOpen else Icons.Outlined.Lock,
                             null,
-                            Modifier.padding(12.dp),
+                            Modifier.padding(8.dp),
                             tint = if (vault.isUnlocked) MaterialTheme.colorScheme.onPrimary
                             else MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -480,7 +482,7 @@ private fun VaultCard(
                                 stringResource(
                                     if (vault.locationKind == VaultLocationKind.APP_PRIVATE) R.string.onlyfiles_app_storage
                                     else R.string.onlyfiles_user_folder
-                                ) + " \u00b7 " + DateFormat.getDateInstance().format(vault.createdAtMillis)
+                                ) + " \u2022 " + DateFormat.getDateInstance().format(vault.createdAtMillis)
                             } else stringResource(R.string.onlyfiles_folder_unavailable),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

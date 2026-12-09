@@ -13,7 +13,7 @@
     <string name="device">Device</string>
     <string name="section_privacy">Privacy</string>
     <string name="privacy_policy">Privacy Policy</string>
-    <string name="privacy_description">"Arcile respects your privacy. It is an offline-first file manager and does not collect or share your personal data with any third-party services."</string>
+    <string name="privacy_description">Arcile works fully offline and has no internet permission. It doesn\'t collect or share any data.</string>
     <string name="section_changelogs">Changelogs &amp; Support</string>
     <string name="view_releases">View Releases</string>
     <string name="view_releases_description">"See what's new in the latest version."</string>
@@ -23,7 +23,7 @@
     <string name="privacy_policy_url">"https://github.com/qtremors/arcile/blob/main/PRIVACY.md"</string>
     <string name="open_source_licenses">Open Source Licenses</string>
     <string name="open_source_licenses_description">"View third-party software details."</string>
-    <string name="licenses_notice">"This application is built with the following open source libraries. Each library is the property of its respective owner and is used under the terms of its license."</string>
+    <string name="licenses_notice">Arcile uses these open source libraries under their own licenses.</string>
     <string name="licenses_section_libraries">Libraries</string>
     <string name="copied_to_clipboard">Copied to clipboard</string>
     
@@ -35,13 +35,15 @@
     <string name="section_storage">Storage</string>
     <string name="settings_appearance_summary">Theme, file names, and feedback</string>
     <string name="settings_browsing_summary">Start page, file display, and navigation</string>
-    <string name="settings_browsing_launch_section">On launch</string>
+    <string name="settings_browsing_launch_section">On Launch</string>
     <string name="settings_browsing_home_section">Home</string>
-    <string name="settings_browsing_files_section">Files and folders</string>
-    <string name="settings_browsing_layout_section">Browser controls</string>
-    <string name="settings_browsing_scrolling_section">Fast scrolling</string>
-    <string name="settings_appearance_theme_section">Colors and theme</string>
-    <string name="settings_appearance_names_section">File names</string>
+    <string name="settings_now_playing_top_bar">Now playing in top bar</string>
+    <string name="settings_now_playing_top_bar_description">Show playing audio on Home, Browse, and file categories.</string>
+    <string name="settings_browsing_files_section">Files and Folders</string>
+    <string name="settings_browsing_layout_section">Browser Controls</string>
+    <string name="settings_browsing_scrolling_section">Fast Scrolling</string>
+    <string name="settings_appearance_theme_section">Colors and Theme</string>
+    <string name="settings_appearance_names_section">File Names</string>
     <string name="settings_appearance_feedback_section">Feedback</string>
     <string name="settings_storage_temporary_section">Temporary files</string>
     <string name="settings_theme_mode_description">Follow your device or choose a display mode.</string>
@@ -60,27 +62,27 @@
     <string name="clear_external_access_cache_empty">No temporary files to clear</string>
     <string name="about_headline">About</string>
     <string name="about_description">App details, privacy policy, and changelog</string>
-    <string name="section_setup">Backup &amp; restore</string>
+    <string name="section_setup">Backup &amp; Restore</string>
     <string name="settings_backup_export">Export backup</string>
     <string name="settings_backup_export_description">Save your Arcile preferences to a file.</string>
     <string name="settings_backup_restore">Restore backup</string>
     <string name="settings_backup_restore_description">Load preferences from a backup file.</string>
-    <string name="settings_backup_export_complete_title">Backup exported</string>
+    <string name="settings_backup_export_complete_title">Backup Exported</string>
     <plurals name="settings_backup_export_complete_description">
         <item quantity="one">Saved %1$d preference store to the selected backup file.</item>
         <item quantity="other">Saved %1$d preference stores to the selected backup file.</item>
     </plurals>
-    <string name="settings_backup_restore_complete_title">Backup restored</string>
+    <string name="settings_backup_restore_complete_title">Backup Restored</string>
     <plurals name="settings_backup_restore_complete_description">
         <item quantity="one">Restored %1$d preference store. Restart Arcile to apply all restored settings.</item>
         <item quantity="other">Restored %1$d preference stores. Restart Arcile to apply all restored settings.</item>
     </plurals>
-    <string name="settings_backup_failed_title">Backup failed</string>
+    <string name="settings_backup_failed_title">Backup Failed</string>
     <string name="settings_backup_export_failed">Failed to export settings backup</string>
     <string name="settings_backup_read_failed">Failed to read settings backup</string>
     <string name="settings_backup_restore_failed">Failed to restore settings backup</string>
     <string name="settings_backup_store_read_failed">Unable to read preference store</string>
-    <string name="settings_backup_restore_preview_title">Restore this backup?</string>
+    <string name="settings_backup_restore_preview_title">Restore This Backup?</string>
     <string name="settings_backup_restore_preview_description">Review what will be restored. Preference groups missing from the backup will be reset to defaults.</string>
     <string name="settings_backup_status_exported">Exported</string>
     <string name="settings_backup_status_will_restore">Will restore</string>
@@ -93,7 +95,7 @@
     <string name="settings_show_thumbnails">File thumbnails</string>
     <string name="settings_show_thumbnails_description">Display previews for images and videos.</string>
     <string name="settings_folder_icon_style">Folder icons</string>
-    <string name="settings_folder_icon_style_description">Plain uses one icon for every folder. Special marks folders like DCIM, Pictures, Download, and Recordings. App uses the related app\'s icon, such as WhatsApp or your camera app.</string>
+    <string name="settings_folder_icon_style_description">Plain: one icon for all. Special: marks DCIM, Download, and similar folders. App: the related app\'s icon.</string>
     <string name="settings_folder_icon_plain">Plain</string>
     <string name="settings_folder_icon_special">Special</string>
     <string name="settings_folder_icon_app">App</string>

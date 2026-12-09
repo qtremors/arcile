@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.SheetValue
@@ -39,6 +38,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,7 +67,7 @@ internal fun GalleryViewOptionsSheet(
     var draftGrouping by remember(grouping) { mutableStateOf(grouping) }
     var details by remember(showFileDetails) { mutableStateOf(showFileDetails) }
 
-    ModalBottomSheet(
+    ArcileModalSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,

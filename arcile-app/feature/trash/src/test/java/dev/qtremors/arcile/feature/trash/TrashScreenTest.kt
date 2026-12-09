@@ -41,7 +41,7 @@ class TrashScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Trash is empty").assertExists()
+        composeRule.onNodeWithText("Trash Is Empty").assertExists()
     }
 
     @Test
@@ -67,7 +67,7 @@ class TrashScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("No results found").assertExists()
+        composeRule.onNodeWithText("No Results Found").assertExists()
     }
 
     @Test

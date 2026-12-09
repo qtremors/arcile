@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.core.ui.lists
 
+import dev.qtremors.arcile.core.ui.rowSupportingStyle
+import dev.qtremors.arcile.core.ui.rowTitleStyle
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
@@ -36,12 +38,12 @@ fun StorageLocationRow(
         else -> Icons.AutoMirrored.Outlined.InsertDriveFile
     }
     val supporting: (@Composable () -> Unit)? = path?.let {
-        { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        { Text(it, style = rowSupportingStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
     val shapes = ListItemDefaults.shapes(shape = ExpressiveShapes.medium)
     val colors = ListItemDefaults.segmentedColors(containerColor = Color.Transparent)
     val rowModifier = modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-    val content: @Composable () -> Unit = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    val content: @Composable () -> Unit = { Text(name, style = rowTitleStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
     val leading: @Composable () -> Unit = { Icon(icon, contentDescription = null) }
     if (selected == null) {
         SegmentedListItem(

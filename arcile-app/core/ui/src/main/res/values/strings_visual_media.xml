@@ -10,8 +10,8 @@
     <string name="category_show_file_details_description">Turn off for a clean thumbnail-only grid.</string>
     <string name="settings_thumbnail_cache">Thumbnail cache</string>
     <plurals name="settings_thumbnail_cache_stats">
-        <item quantity="one">%1$s total • %2$s memory • %3$s disk • Loaded: %4$d • Failed: %5$d • In flight: %6$d</item>
-        <item quantity="other">%1$s total • %2$s memory • %3$s disk • Loaded: %4$d • Failed: %5$d • In flight: %6$d</item>
+        <item quantity="one">%1$s total • %2$s in memory • %3$s on disk</item>
+        <item quantity="other">%1$s total • %2$s in memory • %3$s on disk</item>
     </plurals>
     <string name="settings_thumbnail_cache_calculating">Calculating cache size…</string>
     <string name="settings_thumbnail_cache_clearing">Clearing thumbnail cache…</string>
@@ -45,7 +45,7 @@
     <string name="viewer_metadata_label_extension">Extension</string>
     <string name="image_gallery_metadata_erase">Erase EXIF metadata</string>
     <string name="image_gallery_metadata_erase_dialog_title">Erase EXIF Metadata</string>
-    <string name="image_gallery_metadata_erase_dialog_message">Are you sure you want to permanently strip EXIF, camera details, and GPS tags from this file? This cannot be undone.</string>
+    <string name="image_gallery_metadata_erase_dialog_message">Remove EXIF, camera, and GPS data from this file? This can\'t be undone.</string>
     <string name="image_gallery_metadata_edit">Edit metadata</string>
     <string name="image_gallery_metadata_save">Save metadata</string>
     <string name="image_gallery_metadata_description">Description</string>
@@ -68,7 +68,7 @@
     <string name="image_gallery_set_as_cover">Set as Folder Cover</string>
     <string name="image_gallery_favorites_folder">Favorites</string>
     <string name="viewer_open_with">Open with…</string>
-    <string name="image_gallery_section_favourites">Favourites</string>
+    <string name="image_gallery_section_favourites">Favorites</string>
     <string name="image_gallery_section_pinned">Pinned Folders</string>
     <string name="image_gallery_section_groups">Groups</string>
     <string name="image_gallery_section_folders">Folders</string>

@@ -2,7 +2,7 @@
 
 How Arcile is built, the rules the code follows, and how to verify and release it.
 
-**Version:** 2.5.2 | **Last Updated:** 2026-12-09
+**Version:** 2.5.3 | **Last Updated:** 2026-12-09
 
 ---
 
@@ -251,6 +251,7 @@ Material 3 Expressive with Arcile's own theme layer in `core:ui`.
 - **Switches:** always `ExpressiveSwitch`, never the plain Material `Switch` (an architecture test enforces this). In a toggle row, pass `onCheckedChange = null` and make the row toggleable.
 - **Typography:** use the semantic styles in `Type.kt` (`filename`, `fileMetadata`, `pathBreadcrumb`, `storageMetric`, `sectionHeader`, `dangerLabel`, and the bold helpers) instead of raw sizes.
 - **Shared building blocks:** `ArcileScreenScaffold`, shared top and search bars, file rows and grids, `SplitButtonGroup` for selection actions, `ExpandableFabMenu`, the floating navigation bar, and fast scrollbars with date pills. A new screen, including a secure one, uses these before inventing its own.
+- **Large screens:** at 840 dp and wider, pages use the shared layouts in `ArcileLargeScreenLayouts.kt` and `ArcileAdaptiveLayout.kt` instead of stretching: `ArcileListDetailLayout` (Settings, the cleaner), `ArcileSupportingPaneLayout` (the storage map), `ArcileAdaptiveFeed` (Home, OnlyFiles settings), and `ReadableLazyColumn` or `readableHorizontalInset` for single-column pages. `ArcileModalSheet` is a bottom sheet on phones and a dialog on large screens; use it instead of `ModalBottomSheet`.
 - **Hidden files** (leading dot) render dimmed and italic. Scroll positions survive returning from viewers.
 - **Utilities:** `ArcileUtilityCatalog` is the single list behind Tools and Home shortcuts, and only finished features belong in it. `HomeAndUtilityPreferencesStore` keeps the user's order, drops unknown IDs, and appends new sections without reordering existing ones. Adding a utility means its route, catalog entry, strings, and tests in the same change.
 - **Text editor:** documents and drafts are capped at 4 MiB, undo history at 8 MiB and 50 entries, all kept out of saved-state bundles. Local saves stage, sync, and atomically replace the file without reading it back. Provider saves write a recovery draft first and read the result back once.
@@ -299,8 +300,8 @@ Run affected modules while working and the full suite at release milestones. Rob
 Run from `arcile-app/` with JDK 21 and Android SDK 37 (`gradlew.bat` on Windows). Builds run in parallel with the build cache and configuration cache on (`gradle.properties`).
 
 ```bash
-./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/Arcile-2.5.2-debug.apk
-./gradlew :app:assembleRelease   # app/build/outputs/apk/release/Arcile-2.5.2.apk
+./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/Arcile-2.5.3-debug.apk
+./gradlew :app:assembleRelease   # app/build/outputs/apk/release/Arcile-2.5.3.apk
 ```
 
 **Signing** reads `signing.properties`, falling back to `local.properties`. Never commit either file or a keystore.
@@ -315,7 +316,7 @@ signing.keyPassword=...
 **Google Play internal testing** builds a separate bundle with application ID `play.qtremors.arcile`:
 
 ```bash
-./gradlew :app:bundleRelease -Parcile.play=true   # app/build/outputs/bundle/release/Arcile-2.5.2.aab
+./gradlew :app:bundleRelease -Parcile.play=true   # app/build/outputs/bundle/release/Arcile-2.5.3.aab
 ```
 
 **Shrinking.** Release builds use R8 with resource shrinking. `app/proguard-rules.pro` holds only `-dontwarn` lines and line-number attributes; kotlinx.serialization, Hilt, and Navigation bring their own rules. Add a keep rule only for code reached by reflection, and smoke-test a release build after changing rules.

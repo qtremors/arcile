@@ -102,6 +102,7 @@ internal fun BrowserTopBars(
                 selectedSize = selectedSizeFormatted,
                 scrollBehavior = scrollBehavior,
                 options = dev.qtremors.arcile.core.ui.ArcileTopBarOptions(
+                    showNowPlaying = true,
                     showBackArrow = true,
                     showSearchAction = true,
                     showSortAction = !state.isVolumeRootScreen,
@@ -132,17 +133,19 @@ internal fun BrowserTopBars(
                     if (appStartPage != null) {
                         add(
                             ArcileTopBarMenuAction(
-                                label = stringResource(R.string.home_title),
+                                label = stringResource(R.string.start_on_home),
                                 icon = Icons.Default.Home,
                                 selected = appStartPage == AppStartPage.HOME,
+                                group = 1,
                                 onClick = { onAppStartPageChange(AppStartPage.HOME) }
                             )
                         )
                         add(
                             ArcileTopBarMenuAction(
-                                label = stringResource(R.string.browse_title),
+                                label = stringResource(R.string.start_on_browse),
                                 icon = Icons.Default.Folder,
                                 selected = appStartPage == AppStartPage.BROWSER,
+                                group = 1,
                                 onClick = { onAppStartPageChange(AppStartPage.BROWSER) }
                             )
                         )

@@ -128,6 +128,6 @@ class DeleteConfirmationDialogTest {
         }
 
         composeRule.onNodeWithText("Mixed delete blocked").assertExists()
-        composeRule.onNodeWithText("This selection combines reversible trash and permanent delete destinations. Delete these groups separately to avoid accidental data loss.").assertExists()
+        composeRule.onNodeWithText("Some of these items would go to the Trash Bin and others would be deleted permanently. Delete them separately.").assertExists()
     }
 }

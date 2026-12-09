@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
+import dev.qtremors.arcile.core.ui.TextButtonLabelInset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,6 +64,8 @@ internal fun DuplicateGroupCard(
             },
             trailingContent = {
                 TextButton(
+                    // The trailing slot already leaves 16 dp; this keeps the label there, not 32 dp in.
+                    modifier = Modifier.offset(x = TextButtonLabelInset),
                     onClick = withTapHaptic(onCompare),
                     shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {

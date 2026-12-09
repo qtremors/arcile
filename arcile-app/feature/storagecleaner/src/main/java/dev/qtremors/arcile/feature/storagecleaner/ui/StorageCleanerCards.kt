@@ -50,15 +50,18 @@ internal fun CleanerCategoryCard(
     isScanning: Boolean = false,
     scanProgress: StorageCleanerScanProgress? = null,
     isLoaded: Boolean = true,
+    selected: Boolean = false,
     onClick: () -> Unit
 ) {
     val type = group.type
     val color = cleanerColor(type)
     SegmentedListItem(
+        selected = selected,
         onClick = withTapHaptic(onClick),
         shapes = expressiveSegmentedShapes(index, count),
         colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer
         ),
         modifier = modifier.fillMaxWidth(),
         leadingContent = { CleanerBadge(icon = cleanerIcon(type), color = color) },
@@ -183,10 +186,15 @@ private fun scanProgressText(progress: StorageCleanerScanProgress?): String {
     }
 }
 
+@Composable
 private fun formatEta(milliseconds: Long): String {
     val totalSeconds = (milliseconds / 1_000L).coerceAtLeast(1L)
-    val minutes = totalSeconds / 60L
-    val seconds = totalSeconds % 60L
-    return if (minutes > 0L) "${minutes}m ${seconds}s" else "${seconds}s"
+    val minutes = (totalSeconds / 60L).toInt()
+    val seconds = (totalSeconds % 60L).toInt()
+    return if (minutes > 0) {
+        stringResource(R.string.cleaner_eta_minutes_seconds, minutes, seconds)
+    } else {
+        stringResource(R.string.cleaner_eta_seconds, seconds)
+    }
 }
 

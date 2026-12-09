@@ -2,6 +2,8 @@
 
 package dev.qtremors.arcile.feature.settings.ui
 
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.SharedFilePreferences
 import dev.qtremors.arcile.core.ui.ArcileListSurface
-import dev.qtremors.arcile.core.ui.ArcileSectionHeader
+import dev.qtremors.arcile.core.ui.settings.SettingsSectionHeader
 import dev.qtremors.arcile.core.ui.ArcileSlider
 import dev.qtremors.arcile.core.ui.ArcileToggleRow
 import dev.qtremors.arcile.core.ui.R
@@ -97,9 +99,9 @@ internal fun SettingsAppearanceSection(
     showHeading: Boolean = true
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        if (showHeading) ArcileSectionHeader(text = stringResource(R.string.section_appearance))
+        if (showHeading) SettingsSectionHeader(text = stringResource(R.string.section_appearance))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ArcileSectionHeader(text = stringResource(R.string.settings_appearance_theme_section))
+            SettingsSectionHeader(text = stringResource(R.string.settings_appearance_theme_section))
             ArcileListSurface {
                 ThemeModeSelector(
                     currentMode = theme.themeMode,
@@ -141,7 +143,7 @@ internal fun SettingsAppearanceSection(
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ArcileSectionHeader(text = stringResource(R.string.settings_appearance_names_section))
+            SettingsSectionHeader(text = stringResource(R.string.settings_appearance_names_section))
             ArcileListSurface {
                 FilenameDisplaySelector(
                     currentMode = theme.filenameDisplayMode,
@@ -150,7 +152,7 @@ internal fun SettingsAppearanceSection(
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ArcileSectionHeader(text = stringResource(R.string.settings_appearance_feedback_section))
+            SettingsSectionHeader(text = stringResource(R.string.settings_appearance_feedback_section))
             SettingsSwitchRow(
                 title = stringResource(R.string.settings_vibrations),
                 description = stringResource(R.string.settings_vibrations_description),
@@ -230,6 +232,9 @@ internal fun HomeRecentCarouselLimit(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         modifier = Modifier.testTag("home_recent_carousel_limit_setting"),
+        leadingContent = {
+            Icon(Icons.Default.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        },
         content = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.settings_home_recent_carousel_limit))

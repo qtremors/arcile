@@ -75,7 +75,7 @@ class OnboardingScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Restore this backup?").assertExists()
+        composeRule.onNodeWithText("Restore This Backup?").assertExists()
         composeRule.onNodeWithText("Theme and appearance").assertExists()
         composeRule.onNodeWithText("Will restore").assertExists()
         composeRule.onNodeWithText("Home tools").assertExists()

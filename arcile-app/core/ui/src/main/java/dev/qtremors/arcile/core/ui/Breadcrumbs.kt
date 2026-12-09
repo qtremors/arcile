@@ -91,7 +91,8 @@ fun Breadcrumbs(
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        // Segments carry 12 dp of their own padding, so the first label lands on the 16 dp gutter.
+        contentPadding = PaddingValues(start = 4.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         item(key = "volume:$rootKey") {

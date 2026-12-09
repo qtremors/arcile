@@ -39,6 +39,9 @@ data class ToolbarAction(
     val contentDescription: String,
     val tint: Color? = null,
     val containerColor: Color? = null,
+    val enabled: Boolean = true,
+    /** Shows a loading indicator in place of the icon; the button is disabled meanwhile. */
+    val loading: Boolean = false,
     val onClick: () -> Unit
 )
 

@@ -1,5 +1,12 @@
 package dev.qtremors.arcile.feature.videoplayer
 
+import dev.qtremors.arcile.core.ui.isExpandedWindow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.AnimatedVisibility
 import android.net.Uri
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
@@ -97,6 +104,9 @@ import kotlin.math.max
 import kotlin.math.min
 import androidx.compose.foundation.pager.PagerState
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+
+/** Video details beside the player on large screens. */
+private val VideoDetailsPaneWidth = 400.dp
 
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -412,7 +422,10 @@ internal fun VideoViewerPlaybackSurface(
                 }
             }
 
-            val playbackObscured = showMetadataSheet || isDeleteDialogVisible || session.sourceOverlayVisible
+            // Large screens show details beside the video, which keeps playing.
+            val detailsBeside = isExpandedWindow()
+            val playbackObscured = (showMetadataSheet && !detailsBeside) ||
+                isDeleteDialogVisible || session.sourceOverlayVisible
             var resumeAfterOverlay by remember(player) { mutableStateOf(false) }
             LaunchedEffect(playbackObscured, player) {
                 if (playbackObscured) {
@@ -534,13 +547,13 @@ internal fun VideoViewerPlaybackSurface(
                 if (file != null) {
                     val canShowMetadata = !readOnly || playbackItemResolver.resolve(file, page).readMetadata != null
                     val verticalPagerState = rememberPagerState(
-                        initialPage = if (canShowMetadata && state.viewerMetadataPath == file.reference) 1 else 0,
-                        pageCount = { if (canShowMetadata) 2 else 1 }
+                        initialPage = if (canShowMetadata && !detailsBeside && state.viewerMetadataPath == file.reference) 1 else 0,
+                        pageCount = { if (canShowMetadata && !detailsBeside) 2 else 1 }
                     )
 
                     val isCurrentPage = settledPage == page
-                    LaunchedEffect(showMetadataSheet, isCurrentPage) {
-                        if (isCurrentPage) {
+                    LaunchedEffect(showMetadataSheet, isCurrentPage, detailsBeside) {
+                        if (isCurrentPage && !detailsBeside) {
                             val shouldShowMetadata = canShowMetadata && state.viewerMetadataPath == file.reference
                             if (shouldShowMetadata && verticalPagerState.currentPage == 0) {
                                 verticalPagerState.animateScrollToPage(
@@ -556,8 +569,8 @@ internal fun VideoViewerPlaybackSurface(
                         }
                     }
 
-                    LaunchedEffect(verticalPagerState.currentPage, isCurrentPage) {
-                        if (isCurrentPage) {
+                    LaunchedEffect(verticalPagerState.currentPage, isCurrentPage, detailsBeside) {
+                        if (isCurrentPage && !detailsBeside) {
                             viewModel.setViewerMetadataVisible(
                                 path = file.reference,
                                 visible = verticalPagerState.currentPage == 1
@@ -565,9 +578,21 @@ internal fun VideoViewerPlaybackSurface(
                         }
                     }
 
+                    val metadataPanel: @Composable () -> Unit = {
+                        VideoMetadataSheet(
+                            file = file,
+                            metadata = metadataCache[file.reference],
+                            durationMs = if (isCurrentPage) playbackDuration else 0L,
+                            showReference = session.securityScopeId == null,
+                            onDismiss = { viewModel.setViewerMetadataVisible(null, visible = false) }
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxSize()) {
                     VerticalPager(
                         state = verticalPagerState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                         userScrollEnabled = canShowMetadata && verticalPagerState.currentPage == 1,
                         beyondViewportPageCount = 1,
                         flingBehavior = PagerDefaults.flingBehavior(
@@ -625,15 +650,21 @@ internal fun VideoViewerPlaybackSurface(
                                         }
                                     }
                             ) {
-                                VideoMetadataSheet(
-                                    file = file,
-                                    metadata = metadataCache[file.reference],
-                                    durationMs = if (isCurrentPage) playbackDuration else 0L,
-                                    showReference = session.securityScopeId == null,
-                                    onDismiss = { viewModel.setViewerMetadataVisible(null, visible = false) }
-                                )
+                                metadataPanel()
                             }
                         }
+                    }
+                    AnimatedVisibility(
+                        visible = detailsBeside && canShowMetadata && state.viewerMetadataPath == file.reference,
+                        enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
+                        exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(VideoDetailsPaneWidth)
+                                .fillMaxHeight()
+                        ) { metadataPanel() }
+                    }
                     }
                 }
             }

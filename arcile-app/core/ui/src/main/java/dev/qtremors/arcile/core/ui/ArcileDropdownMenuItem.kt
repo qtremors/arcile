@@ -1,15 +1,12 @@
 package dev.qtremors.arcile.core.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -18,9 +15,6 @@ import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
@@ -31,8 +25,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -142,7 +134,7 @@ fun ArcileDropdownMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     offset: DpOffset = DpOffset(0.dp, 4.dp),
-    quickActions: List<ArcileMenuQuickAction> = emptyList(),
+    secondaryItems: List<@Composable () -> Unit> = emptyList(),
     items: List<@Composable () -> Unit>
 ) {
     DropdownMenuPopup(
@@ -150,16 +142,13 @@ fun ArcileDropdownMenu(
         onDismissRequest = onDismissRequest,
         popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Below, offset)
     ) {
-        val groupCount = if (quickActions.isEmpty()) 1 else 2
+        // A second group of labelled items; icon-only rows left people guessing what each did.
+        val groupCount = if (secondaryItems.isEmpty()) 1 else 2
         ArcileMenuGroups(modifier = modifier) {
             ArcileMenuGroup(MenuDefaults.groupShape(0, groupCount), items)
-            if (quickActions.isNotEmpty()) {
+            if (secondaryItems.isNotEmpty()) {
                 Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-                DropdownMenuGroup(
-                    shapes = MenuDefaults.groupShape(1, groupCount),
-                    modifier = Modifier.fillMaxWidth(),
-                    containerColor = ArcileSurfaces.menuItem
-                ) { ArcileMenuQuickActionRow(quickActions) }
+                ArcileMenuGroup(MenuDefaults.groupShape(1, groupCount), secondaryItems)
             }
         }
     }
@@ -195,41 +184,6 @@ internal fun ArcileMenuGroup(
         items.forEachIndexed { index, item ->
             CompositionLocalProvider(LocalMenuItemPosition provides MenuItemPosition(index, items.size)) {
                 item()
-            }
-        }
-    }
-}
-
-/** An icon-only action shown in a menu's bottom row, the way browsers place their most used actions. */
-data class ArcileMenuQuickAction(
-    val icon: ImageVector,
-    val label: String,
-    val selected: Boolean = false,
-    val onClick: () -> Unit
-)
-
-@Composable
-private fun ArcileMenuQuickActionRow(actions: List<ArcileMenuQuickAction>) {
-    val haptics = rememberArcileHaptics()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly
-    ) {
-        actions.forEach { action ->
-            IconToggleButton(
-                checked = action.selected,
-                onCheckedChange = {
-                    haptics.selectionChanged()
-                    action.onClick()
-                },
-                shapes = IconButtonDefaults.toggleableShapes(),
-                colors = IconButtonDefaults.iconToggleButtonColors(
-                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                modifier = Modifier.semantics { contentDescription = action.label }
-            ) {
-                Icon(action.icon, contentDescription = null)
             }
         }
     }

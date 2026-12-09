@@ -87,6 +87,8 @@ internal class VideoPlaybackService : MediaSessionService() {
             )
         }
         mediaSession = MediaSession.Builder(this, player)
+            // Media3 allows one session per ID in a process; the audio service uses the default.
+            .setId(VIDEO_SESSION_ID)
             .apply { launcherActivity?.let(::setSessionActivity) }
             .setCallback(sessionCallback)
             .build()
@@ -122,3 +124,5 @@ internal fun videoPlaybackAudioAttributes(): AudioAttributes =
         .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
         .setUsage(C.USAGE_MEDIA)
         .build()
+
+private const val VIDEO_SESSION_ID = "arcile.video"

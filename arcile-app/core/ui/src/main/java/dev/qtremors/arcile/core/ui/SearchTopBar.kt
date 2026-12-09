@@ -61,7 +61,8 @@ fun SearchTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(TopAppBarDefaults.windowInsets)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                // 64 dp tall like the collapsed top bar, so its buttons sit where the bar's actions were.
+                .padding(horizontal = 12.dp, vertical = 4.dp)
                 .height(56.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

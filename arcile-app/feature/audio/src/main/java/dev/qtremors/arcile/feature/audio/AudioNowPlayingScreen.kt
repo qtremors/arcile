@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.audio.AudioQueuePlacement
 import dev.qtremors.arcile.core.ui.audio.AudioLyricsScreen
 import dev.qtremors.arcile.core.ui.audio.AudioMetadataEditorSheet
 import dev.qtremors.arcile.core.ui.audio.AudioPlayerLyrics
@@ -70,6 +71,24 @@ internal fun AudioNowPlayingScreen(
     onFileRenamed: (String, FileModel) -> Unit = { _, _ -> },
     onFileDeleted: (String) -> Unit = {}
 ) {
+    val queuePanel: @Composable (Boolean, () -> Unit, Modifier) -> Unit = { docked, dismiss, panelModifier ->
+        val queueById = queue.associateBy { it.file.reference }
+        val orderedIds = playback.shuffleMediaIds.takeIf { playback.shuffleEnabled && it.isNotEmpty() }
+            ?: playback.queueMediaIds
+        AudioQueueSheet(
+            queue = orderedIds.mapNotNull(queueById::get),
+            currentMediaId = playback.currentMediaId,
+            shuffleEnabled = playback.shuffleEnabled,
+            onTrackClick = onQueueTrack,
+            onMoveTrack = onMoveQueueTrack,
+            onRemoveTrack = onRemoveQueueTrack,
+            onClearQueue = onClearQueue,
+            onSaveQueue = onSaveQueue,
+            onDismiss = dismiss,
+            docked = docked,
+            modifier = panelModifier
+        )
+    }
     var showMetadata by remember { mutableStateOf(false) }
     var showTags by remember { mutableStateOf(false) }
     var lyricsEditorOnly by remember { mutableStateOf(false) }
@@ -97,21 +116,11 @@ internal fun AudioNowPlayingScreen(
         onPlaybackParametersChange, onSleepTimerChange, onSeek,
         onShowMetadata = { showMetadata = true },
         artwork = { item, artworkModifier -> AudioArtwork(item, artworkModifier, RoundedCornerShape(24.dp)) },
-        queueContent = { dismissQueue ->
-        val queueById = queue.associateBy { it.file.reference }
-        val orderedIds = playback.shuffleMediaIds.takeIf { playback.shuffleEnabled && it.isNotEmpty() }
-            ?: playback.queueMediaIds
-        AudioQueueSheet(
-            queue = orderedIds.mapNotNull(queueById::get),
-            currentMediaId = playback.currentMediaId,
-            shuffleEnabled = playback.shuffleEnabled,
-            onTrackClick = onQueueTrack,
-            onMoveTrack = onMoveQueueTrack,
-            onRemoveTrack = onRemoveQueueTrack,
-            onClearQueue = onClearQueue,
-            onSaveQueue = onSaveQueue,
-            onDismiss = dismissQueue
-        )
+        queueContent = { placement ->
+            when (placement) {
+                is AudioQueuePlacement.Sheet -> queuePanel(false, placement.onDismiss, Modifier)
+                is AudioQueuePlacement.Docked -> queuePanel(true, {}, placement.modifier)
+            }
         },
         modifier = containerModifier,
         artworkModifier = { modifier -> with(sharedTransitionScope) {

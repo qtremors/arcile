@@ -24,7 +24,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.SheetValue
@@ -54,6 +53,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import dev.qtremors.arcile.core.ui.ArcileSlider
 import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,7 +75,7 @@ internal fun AudioViewOptionsSheet(
     var draftDetails by remember(showFileDetails) { mutableStateOf(showFileDetails) }
     var draftMusicOnly by remember(musicOnly) { mutableStateOf(musicOnly) }
 
-    ModalBottomSheet(
+    ArcileModalSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,

@@ -8,7 +8,6 @@ import androidx.compose.ui.res.stringResource
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -18,12 +17,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +40,7 @@ import dev.qtremors.arcile.feature.storageusage.StorageOverviewState
 import dev.qtremors.arcile.core.ui.EmptyState
 import dev.qtremors.arcile.core.ui.EmptyStateVariant
 import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -67,7 +66,7 @@ internal fun StorageManagementScreen(
     Scaffold(
         modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         topBar = {
-            LargeFlexibleTopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(stringResource(R.string.storage_management_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(
@@ -86,9 +85,10 @@ internal fun StorageManagementScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+            ReadableLazyColumn(
+                minHorizontalPadding = 16.dp,
+                topPadding = 16.dp,
+                bottomPadding = 16.dp,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {

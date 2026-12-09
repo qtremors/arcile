@@ -4,17 +4,17 @@
     <string name="empty_trash">Empty Trash</string>
     <string name="empty_trash_title">Empty Trash?</string>
     <string name="empty_trash_description">All items in the trash will be permanently deleted. This action cannot be undone.</string>
-    <string name="trash_is_empty">Trash is empty</string>
-    <string name="trash_empty_description">When you delete files from permanent storage, they\'ll stay here for 30 days before being deleted forever.</string>
+    <string name="trash_is_empty">Trash Is Empty</string>
+    <string name="trash_empty_description">Files you delete from permanent storage stay here until you restore them or empty the Trash.</string>
     <string name="no_restore_destination_title">No Restore Destination</string>
-    <string name="no_restore_destination_description">There are no indexed volumes available to restore the files to. Please check your storage management settings.</string>
+    <string name="no_restore_destination_description">No indexed storage is available to restore to. Check Storage Management.</string>
     <string name="select_restore_destination_title">Select Restore Destination</string>
     <string name="select_restore_destination_description">The original storage volume is unavailable. Where would you like to restore the file(s)?</string>
     <string name="deleted_at">Deleted: %1$s</string>
     <string name="trash_filter_all">All</string>
     <string name="trash_filter_can_restore">Can restore</string>
     <string name="trash_filter_needs_destination">Needs destination</string>
-    <string name="trash_filter_recovered">Recovered</string>
+    <string name="trash_filter_recovered">Unknown origin</string>
     <string name="trash_sort_title">Sort Trash</string>
     <string name="trash_sort_deleted_newest">Deletion date (newest)</string>
     <string name="trash_sort_deleted_oldest">Deletion date (oldest)</string>
@@ -33,7 +33,7 @@
     <string name="recent_files_title">Recent Files</string>
 
     <!-- Tools -->
-    <string name="tools_title">Tools &amp; Utilities</string>
+    <string name="tools_title">Utilities</string>
     <string name="storage_cleaner_title">Storage Cleaner</string>
     <string name="cleaner_scanning">Scanning indexed storage…</string>
     <string name="cleaner_checking_duplicates">Checking file contents for duplicates…</string>
@@ -41,6 +41,10 @@
     <plurals name="cleaner_scan_count"><item quantity="one">%1$d item scanned</item><item quantity="other">%1$d items scanned</item></plurals>
     <plurals name="cleaner_scan_progress"><item quantity="one">%1$d item scanned • %2$d%%</item><item quantity="other">%1$d items scanned • %2$d%%</item></plurals>
     <plurals name="cleaner_scan_progress_eta"><item quantity="one">%1$d item scanned • %2$d%% • about %3$s left</item><item quantity="other">%1$d items scanned • %2$d%% • about %3$s left</item></plurals>
+    <string name="cleaner_eta_minutes_seconds">%1$dm %2$ds</string>
+    <string name="cleaner_eta_seconds">%1$ds</string>
+    <string name="cleaner_pick_group">Choose a Cleaner</string>
+    <string name="cleaner_pick_group_description">Its results show here.</string>
     <string name="cleaner_partial_results">The scan reached its safety limit. Results may be incomplete.</string>
     <string name="cleaner_large_files">Large files</string>
     <string name="cleaner_large_files_desc">Files over 100 MB sorted by size.</string>
@@ -51,8 +55,8 @@
     <string name="cleaner_filename_versions">Filename versions</string>
     <string name="cleaner_filename_versions_desc">Old or duplicate versions of files with version numbers or copy suffixes.</string>
     <string name="cleaner_likely_newest">Likely newest</string>
-    <string name="cleaner_evidence_semantic_version">Semantic version</string>
-    <string name="cleaner_evidence_duplicate_suffix">Duplicate suffix</string>
+    <string name="cleaner_evidence_semantic_version">Version number</string>
+    <string name="cleaner_evidence_duplicate_suffix">Copy suffix</string>
     <string name="cleaner_evidence_apk_package">Matched APK package</string>
     <plurals name="cleaner_version_count"><item quantity="one">%1$d version</item><item quantity="other">%1$d versions</item></plurals>
     <string name="cleaner_apks">APK files</string>
@@ -71,7 +75,7 @@
     <plurals name="cleaner_duplicate_count"><item quantity="one">%1$d file</item><item quantity="other">%1$d files</item></plurals>
     <string name="cleaner_select_all">Select all</string>
     <string name="clean_selected_summary">Move %1$d to Trash • %2$s</string>
-    <string name="clean_confirm_title">Move selected files to Trash?</string>
+    <string name="clean_confirm_title">Move Selected Files to Trash?</string>
     <plurals name="clean_confirm_message"><item quantity="one">%1$d selected file will be moved to Arcile Trash. You can restore it later.</item><item quantity="other">%1$d selected files will be moved to Arcile Trash. You can restore them later.</item></plurals>
     <string name="cleaner_confirm_file_detail">%1$s • %2$s risk</string>
     <string name="cleaner_high_risk_acknowledge">I reviewed these high-risk files and still want to move them to Trash.</string>
@@ -87,15 +91,15 @@
     <string name="cleaner_reason_app_like">Related to app</string>
     <string name="cleaner_reason_arcile_internal">Arcile internal</string>
     <string name="cleaner_reason_system_owned">System-owned path</string>
-    <string name="cleaner_risk_info_title">About cleanup risk</string>
+    <string name="cleaner_risk_info_title">About Cleanup Risk</string>
     <string name="cleaner_risk_info_description">Low risk files are usually temporary cleanup targets. Needs review files are in personal or media folders. High risk files are in app, Android, or Arcile-managed locations and require explicit confirmation before cleanup.</string>
     <string name="cleaner_compare">Compare</string>
     <string name="cleaner_compare_title">Compare duplicates</string>
     <string name="cleaner_compare_empty">Select or open a duplicate group with at least two files to compare.</string>
     <string name="cleaner_keep_file">Keep file</string>
     <string name="cleaner_move_file_to_trash">Move file to Trash</string>
-    <string name="cleaner_delete_this_file">Delete this file</string>
-    <string name="cleaner_delete_selected">Delete selected</string>
+    <string name="cleaner_delete_this_file">Move this file to Trash</string>
+    <string name="cleaner_delete_selected">Move selected to Trash</string>
     <string name="cleaner_ignore_file">Ignore item</string>
     <string name="cleaner_ignored_items">Ignored everywhere</string>
     <string name="cleaner_ignored_items_description">These exact files and folders are excluded from every cleaner.</string>
@@ -121,7 +125,7 @@
 
     <!-- Additional Deletion & Trash Bin -->
     <string name="permanently_delete_checkbox">Permanently delete</string>
-    <string name="permanently_delete_checkbox_description">Bypass Trash Bin</string>
+    <string name="permanently_delete_checkbox_description">Skip the Trash Bin</string>
     <string name="delete_destination_trash">Destination: Trash Bin</string>
     <string name="delete_destination_permanent">Destination: Permanent delete</string>
     <string name="delete_destination_android">Destination: Android system confirmation</string>
@@ -130,7 +134,7 @@
     <string name="delete_decision_trash_description">Selected items will be moved to the Trash Bin. You can restore them later.</string>
     <string name="delete_decision_permanent_description">Selected items will be permanently deleted. This action cannot be undone.</string>
     <string name="delete_decision_android_description">Android will show the final system confirmation before deleting these items.</string>
-    <string name="delete_decision_mixed_description">This selection combines reversible trash and permanent delete destinations. Delete these groups separately to avoid accidental data loss.</string>
+    <string name="delete_decision_mixed_description">Some of these items would go to the Trash Bin and others would be deleted permanently. Delete them separately.</string>
     <string name="delete_irreversible_warning">Irreversible: files cannot be restored from Arcile Trash.</string>
     <string name="move_to_trash">Move to Trash</string>
     <string name="undo">Undo</string>
@@ -138,7 +142,7 @@
     <string name="select_all">Select All</string>
     <string name="list_view">List View</string>
     <string name="grid_view">Grid View</string>
-    <string name="new_folder">New Folder</string>
+    <string name="new_folder">New folder</string>
     <string name="new_file">New File</string>
     <string name="pin_to_quick_access">Pin to Quick Access</string>
     <string name="manage">Manage</string>
@@ -148,7 +152,7 @@
     <string name="storage_management_title">Storage Management</string>
     <string name="storage_management_intro_title">External storage defaults to temporary until you classify it.</string>
     <string name="storage_management_intro_body">SD card volumes are indexed and use trash. OTG and unclassified volumes stay browsable only and deletions are permanent.</string>
-    <string name="storage_management_empty_title">No storage found</string>
+    <string name="storage_management_empty_title">No Storage Found</string>
     <string name="storage_management_empty_description">No mounted storage volumes found on this device.</string>
     <string name="storage_kind_internal_description">Permanent device storage. Indexed and trash-enabled.</string>
     <string name="storage_kind_sd_description">Permanent external storage. Indexed and trash-enabled.</string>
@@ -157,7 +161,7 @@
     <string name="classify_as_sd">Classify as SD</string>
     <string name="classify_as_otg">Classify as OTG</string>
     <string name="reset">Reset</string>
-    <string name="storage_classification_saved">User classification saved for this volume.</string>
+    <string name="storage_classification_saved">Storage type saved</string>
     <string name="storage_kind_internal">Internal</string>
     <string name="storage_kind_sd">SD card</string>
     <string name="storage_kind_otg">OTG / USB</string>
@@ -177,12 +181,12 @@
     <string name="quick_access_section_storage">Storage</string>
     <string name="root_storage">Root Storage</string>
     <string name="quick_access_section_apps">App Folders</string>
-    <string name="quick_access_section_files">Files App Section</string>
+    <string name="quick_access_section_files">Files App</string>
     <string name="quick_access_section_custom">Custom Folders</string>
     <string name="quick_access_scoped_description">Scoped storage shortcut</string>
-    <string name="quick_access_error_title">Quick Access unavailable</string>
+    <string name="quick_access_error_title">Quick Access Unavailable</string>
     <string name="quick_access_remove_title">Remove Folder</string>
-    <string name="quick_access_remove_message">Are you sure you want to remove %1$s from Quick Access?</string>
+    <string name="quick_access_remove_message">Remove %1$s from Quick Access?</string>
     <string name="quick_access_show_on_home">Show on Home</string>
     <string name="quick_access_pinned">Pinned \'%1$s\' to Quick Access</string>
     <string name="remove">Remove</string>
@@ -198,6 +202,12 @@
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="older">Older</string>
+    <string name="date_preset_this_week">This Week</string>
+    <string name="date_preset_last_week">Last Week</string>
+    <string name="date_preset_this_month">This Month</string>
+    <string name="date_preset_last_month">Last Month</string>
+    <string name="date_preset_this_year">This Year</string>
+    <string name="date_preset_quarter">Q%1$d</string>
     <string name="apply_to_folder_and_subfolders">Apply to this folder and subfolders</string>
     <string name="apply">Apply</string>
     <string name="item_selected_label">Selected</string>

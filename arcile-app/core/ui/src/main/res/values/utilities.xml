@@ -14,7 +14,7 @@
     <string name="onlyfiles_active_external_access">Apps with access</string>
     <plurals name="onlyfiles_active_external_access_count"><item quantity="one">%1$d active grant</item><item quantity="other">%1$d active grants</item></plurals>
     <string name="onlyfiles_revoke_all">Revoke all</string>
-    <string name="onlyfiles_security_disclosure_title">OnlyFiles security disclosure</string>
+    <string name="onlyfiles_security_disclosure_title">OnlyFiles Security Disclosure</string>
     <string name="onlyfiles_unaudited_short">Not independently audited yet</string>
     <string name="onlyfiles_security_disclosure">OnlyFiles uses authenticated encryption and memory-hard password derivation, but this implementation has not received an independent security audit. Vault presence, encrypted object counts, approximate sizes, and filesystem timestamps remain observable. App-private vaults are deleted with app data. Back up portable vaults only while locked. External access temporarily exposes selected plaintext to the receiving app until revoked or expired.</string>
 </resources>

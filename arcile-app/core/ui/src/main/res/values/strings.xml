@@ -48,7 +48,7 @@
     <string name="action_delete">Delete</string>
     <string name="action_share">Share</string>
     <string name="action_open_with">Open with</string>
-    <string name="action_create_archive">Compress</string>
+    <string name="action_create_archive">Create archive</string>
     <string name="action_properties">Properties</string>
     <string name="action_navigate_to">Navigate to</string>
     <string name="action_favorite">Favorite</string>
@@ -62,7 +62,7 @@
     <string name="action_apply_to_all">Do this for all remaining conflicts</string>
     <string name="title_folder_conflict">Folder Conflict (%1$d/%2$d)</string>
     <string name="title_file_conflict">File Conflict (%1$d/%2$d)</string>
-    <string name="viewer_metadata_file_information">File Information</string>
+    <string name="viewer_metadata_file_information">General</string>
     <string name="image_gallery_metadata_camera_exif">Camera &amp; EXIF</string>
     <string name="viewer_metadata_location">Location</string>
     <string name="video_player_hide_thumbnails">Hide thumbnails</string>
@@ -112,9 +112,9 @@
     
     <!-- Storage Dashboard -->
     <string name="storage_dashboard_title">Storage Dashboard</string>
-    <string name="storage_usage_title">Storage usage</string>
+    <string name="storage_usage_title">Storage Usage</string>
     <string name="temp_storage_notice">"Temporary external storage is mounted but excluded from indexed dashboard insights."</string>
-    <string name="insights_unavailable">Insights unavailable</string>
+    <string name="insights_unavailable">Insights Unavailable</string>
     <string name="no_indexed_volumes">"We couldn't find any indexed storage volumes to analyze."</string>
     <string name="categories_title">Categories</string>
     <string name="other_files_system">System &amp; Inaccessible Data</string>
@@ -184,8 +184,9 @@
     <string name="show_all">Show All</string>
     <string name="recent_files">Recent Files</string>
     <string name="see_all">See All</string>
-    <string name="no_recent_files">No recent files</string>
-    <string name="no_recent_files_description">Files you open recently will appear here for quick access.</string>
+    <string name="no_recent_files">No Recent Files</string>
+    <string name="no_recent_files_description">Files added or changed on this device show up here.</string>
+    <string name="no_recent_files_today_description">Files added or changed today show up here.</string>
     <string name="internal_storage">Internal Storage</string>
     <string name="new_storage_detected">New Storage Detected</string>
     <string name="how_should_be_treated">"How should %1$s be treated?"</string>
@@ -199,9 +200,9 @@
     <string name="trash_bin">Trash Bin</string>
     <string name="activity_log_title">Activity</string>
     <string name="activity_log_clear_action">Clear activity</string>
-    <string name="activity_log_clear_title">Clear activity?</string>
+    <string name="activity_log_clear_title">Clear Activity?</string>
     <string name="activity_log_clear_message">This removes all local activity entries from this device.</string>
-    <string name="activity_log_empty_title">No activity yet</string>
+    <string name="activity_log_empty_title">No Activity Yet</string>
     <string name="activity_log_empty_message">Visited pages, opened files and folders, and file operations will appear here.</string>
     <string name="activity_log_folder_opened">Opened folder</string>
     <string name="activity_log_file_opened">Opened file</string>
@@ -227,9 +228,9 @@
     <string name="activity_log_operation_empty_trash">Empty Trash</string>
     <string name="activity_log_operation_unknown">File operation</string>
     <string name="activity_log_page_home">Home</string>
-    <string name="activity_log_page_browser">Files</string>
+    <string name="activity_log_page_browser">Browse</string>
     <string name="activity_log_page_category">Category</string>
-    <string name="activity_log_page_tools">Tools</string>
+    <string name="activity_log_page_tools">Utilities</string>
     <string name="activity_log_page_activity">Activity</string>
     <string name="activity_log_page_only_files">OnlyFiles</string>
     <string name="activity_log_page_settings">Settings</string>
@@ -240,8 +241,8 @@
     <string name="activity_log_page_image_viewer">Image viewer</string>
     <string name="activity_log_page_video_viewer">Video viewer</string>
     <string name="activity_log_page_audio_library">Audio library</string>
-    <string name="activity_log_page_document_library">Documents</string>
-    <string name="activity_log_page_apk_library">Apps</string>
+    <string name="activity_log_page_document_library">Docs</string>
+    <string name="activity_log_page_apk_library">APKs</string>
     <string name="activity_log_page_storage_dashboard">Storage dashboard</string>
     <string name="activity_log_page_storage_cleaner">Storage cleaner</string>
     <string name="activity_log_page_storage_management">Storage management</string>
@@ -252,17 +253,19 @@
 
     <!-- Browser / File Manager -->
     <string name="browse_title">Browse</string>
+    <string name="start_on_home">Start on Home</string>
+    <string name="start_on_browse">Start on Browse</string>
     <string name="home_title">Home</string>
     <string name="search_placeholder">Search all files…</string>
     <string name="search_files_placeholder">Search files…</string>
     <string name="search_category_placeholder">Search %1$s…</string>
-    <string name="no_results_found">No results found</string>
+    <string name="no_results_found">No Results Found</string>
     <string name="no_results_description">We couldn\'t find anything matching \&quot;%1$s\&quot;. Try a different keyword or filters.</string>
     <string name="no_results_for_filters">No files match the selected filters. Try clearing or changing a filter.</string>
     <string name="empty_state_generic_title">Nothing to show</string>
     <string name="empty_state_generic_description">There is no content available for this view.</string>
-    <string name="empty_directory">Empty Directory</string>
-    <string name="empty_directory_description">This folder doesn\'t have any files yet. You can create one using the + button.</string>
+    <string name="empty_directory">Empty Folder</string>
+    <string name="empty_directory_description">Add files or folders with the + button.</string>
     <string name="browsing_temp_usb">Browsing temporary USB storage. It is excluded from indexed surfaces and deletions are permanent.</string>
     <string name="browsing_unclassified">Browsing unclassified external storage. It is treated as temporary until classified, and deletions are permanent.</string>
     <string name="sort_folder_title">Sort current folder</string>
@@ -277,7 +280,7 @@
     <string name="sort_folders_first">Folders first</string>
     <string name="sort_folders_first_description">Keep folders above files in every sort mode.</string>
     <string name="open_as">Open as…</string>
-    <string name="open_as_title">Open file as</string>
+    <string name="open_as_title">Open File As</string>
     <string name="open_as_image">Image</string>
     <string name="open_as_video">Video</string>
     <string name="open_as_audio">Audio</string>
@@ -287,7 +290,7 @@
     <string name="open_as_other">Other file</string>
     <string name="browser_layout_view_mode">View mode</string>
     <string name="browser_layout_list_zoom">List zoom</string>
-    <string name="browser_layout_list_zoom_value">%1$d%% density</string>
+    <string name="browser_layout_list_zoom_value">%1$d%%</string>
     <string name="browser_layout_grid_size">Grid size</string>
     <plurals name="browser_layout_grid_columns_value">
         <item quantity="one">%1$d column at this width</item>
@@ -330,6 +333,26 @@
         <item quantity="other">%1$d folders</item>
     </plurals>
     <string name="properties_folder_contents">%1$s • %2$s • %3$s</string>
+    <string name="properties_archive_format">Archive format</string>
+    <string name="properties_archive_entries">Archive entries</string>
+    <string name="properties_archive_files">Archive files</string>
+    <string name="properties_archive_folders">Archive folders</string>
+    <string name="properties_uncompressed_size">Uncompressed size</string>
+    <string name="properties_compression_ratio">Compression ratio</string>
+    <string name="properties_percent_value">%1$d%%</string>
+    <string name="metadata_device">Device</string>
+    <string name="metadata_lens">Lens</string>
+    <string name="metadata_exposure_time">Exposure time</string>
+    <string name="metadata_aperture">Aperture</string>
+    <string name="metadata_aperture_value">f/%1$s</string>
+    <string name="metadata_iso">ISO</string>
+    <string name="metadata_focal_length">Focal length</string>
+    <string name="metadata_focal_length_value">%1$s mm</string>
+    <string name="metadata_white_balance">White balance</string>
+    <string name="metadata_flash">Flash</string>
+    <string name="metadata_coordinates">Coordinates</string>
+    <string name="metadata_altitude">Altitude</string>
+    <string name="metadata_altitude_value">%1$s m</string>
     <string name="archive_create_menu_action">Create archive</string>
     <string name="archive_extract_here">Extract here</string>
     <string name="archive_extract_folder">Extract folder</string>
@@ -340,14 +363,14 @@
     <string name="archive_breadcrumb">%1$s / %2$s</string>
     <string name="archive_destination_preview">Extracts to %1$s</string>
     <string name="archive_search_entries">Search archive</string>
-    <string name="archive_create_title">Create archive</string>
+    <string name="archive_create_title">Create Archive</string>
     <plurals name="archive_create_summary">
         <item quantity="one">%1$d selected item</item>
         <item quantity="other">%1$d selected items</item>
     </plurals>
     <string name="archive_name">Archive name</string>
     <string name="archive_filename_preview">File name: %1$s</string>
-    <string name="archive_password_title">Archive password</string>
+    <string name="archive_password_title">Archive Password</string>
     <string name="archive_password_protect">Password protect</string>
     <string name="archive_password">Password</string>
     <string name="archive_password_description">Enter the password to open this archive.</string>
@@ -359,7 +382,7 @@
     <string name="create_destination_preview">Creates at %1$s</string>
     <string name="archive_create_action">Create</string>
     <string name="archive_create_subfolder">Create subfolder</string>
-    <string name="archive_extract_title">Extract archive</string>
+    <string name="archive_extract_title">Extract Archive</string>
     <string name="archive_choose_folder">Choose folder</string>
     <string name="archive_destination_folder">Destination folder</string>
     <string name="archive_type">Type</string>
@@ -368,8 +391,8 @@
     <string name="archive_compression_fast">Fast</string>
     <string name="archive_compression_default">Balanced</string>
     <string name="archive_compression_maximum">Max</string>
-    <string name="archive_filename_encoding">Filename encoding</string>
-    <string name="archive_resolve_conflicts">Resolve conflicts</string>
+    <string name="archive_filename_encoding">Filename Encoding</string>
+    <string name="archive_resolve_conflicts">Resolve Conflicts</string>
     <string name="archive_conflict_inspection_failed">Failed to inspect archive conflicts</string>
     <string name="archive_ratio_unavailable">n/a</string>
     <string name="archive_summary_size_ratio">Archive %1$s • Ratio %2$s</string>
@@ -389,7 +412,7 @@
     <string name="file_operation_recovery_cleanup_complete">Cleanup complete</string>
     <string name="file_operation_already_running">Another file operation is already running</string>
     <string name="error_search_failed">Search failed</string>
-    <string name="error_load_directory_failed">Failed to load directory</string>
+    <string name="error_load_directory_failed">Failed to load folder</string>
     <string name="browser_restore_retry">Retry folder restore</string>
     <string name="error_load_category_failed">Failed to load category</string>
     <string name="error_check_conflicts_failed">Failed to check for conflicts</string>
@@ -408,7 +431,7 @@
     <string name="error_empty_trash_failed">Failed to empty Trash Bin</string>
     <string name="error_delete_files_permanently_failed">Failed to delete files permanently</string>
     <string name="error_load_recent_files_failed">Failed to load recent files</string>
-    <string name="error_home_data_timeout">Home data loading timed out. Showing previous complete analytics where available.</string>
+    <string name="error_home_data_timeout">Home took too long to load. Showing the last saved data.</string>
     <string name="error_file_operation_failed">File operation failed</string>
     <string name="error_access_denied">Arcile does not have permission to change those files.</string>
     <string name="error_storage_unavailable">That storage location is not available.</string>
@@ -431,7 +454,7 @@
     <string name="quick_access_home_toggle_description">%1$s %2$s</string>
     <string name="clear_date_filter">Clear date filter</string>
 
-    <string name="settings_file_opening_title">File opening</string>
+    <string name="settings_file_opening_title">File Opening</string>
     <string name="settings_file_opening_summary">Choose how files open from the browser</string>
     <string name="settings_file_opening_explanation">Selected extensions use Arcile when supported. Turn one off to use another app.</string>
     <string name="settings_file_opening_documents_text">Documents &amp; text</string>
@@ -458,12 +481,12 @@
     <string name="text_editor_discard">Discard</string>
     <string name="text_editor_read_only">Read-Only</string>
     <plurals name="text_editor_stats_format">
-        <item quantity="one">%1$d line  •  Words: %2$d  •  Characters: %3$d</item>
-        <item quantity="other">%1$d lines  •  Words: %2$d  •  Characters: %3$d</item>
+        <item quantity="one">Lines: %1$d  •  Words: %2$d  •  Characters: %3$d</item>
+        <item quantity="other">Lines: %1$d  •  Words: %2$d  •  Characters: %3$d</item>
     </plurals>
     <string name="text_editor_file_info">Document Info</string>
     <string name="text_editor_save_success">File saved successfully</string>
-    <string name="text_editor_provider_save_success">Saved and verified. This provider does not guarantee an atomic replacement.</string>
+    <string name="text_editor_provider_save_success">Saved. This storage can\'t replace files in one step.</string>
     <string name="text_editor_save_failed_detail">Failed to save file: %1$s</string>
     <string name="text_editor_unknown_error">Unknown error</string>
     <string name="text_editor_draft_failed">Could not preserve the unsaved draft</string>
@@ -576,7 +599,15 @@
     <string name="apk_total_size">Total size</string>
     <string name="apk_self_update_notice">Android will close Arcile, install this update, and let you reopen it.</string>
     <string name="apk_downgrade_blocked">Android blocks installing older versions. Uninstall the current app first to install this version.</string>
-    <string name="apk_unknown_sources_required">Permission to install unknown apps from system settings is required.</string>
+    <string name="apk_unknown_sources_required">Allow Arcile to install unknown apps in system settings.</string>
+    <string name="apk_status_update">Update Available</string>
+    <string name="apk_status_downgrade">Older Version</string>
+    <string name="apk_status_installed">Already Installed</string>
+    <string name="apk_success_updated">App updated</string>
+    <string name="apk_success_reinstalled">App reinstalled</string>
+    <string name="apk_success_installed">App installed</string>
+    <string name="apk_action_update">Update</string>
+    <string name="apk_action_reinstall">Reinstall</string>
     <string name="batch_rename_target_scope">Target scope</string>
     <string name="batch_rename_case_transform">Case transform</string>
     <string name="accent_system_themes">System themes</string>
@@ -587,4 +618,6 @@
     <string name="video_resize_fit">Resize: fit</string>
     <string name="video_resize_zoom">Resize: zoom</string>
     <string name="video_resize_fill">Resize: fill</string>
+    <string name="navigation_rail_expand">Expand navigation</string>
+    <string name="navigation_rail_collapse">Collapse navigation</string>
 </resources>

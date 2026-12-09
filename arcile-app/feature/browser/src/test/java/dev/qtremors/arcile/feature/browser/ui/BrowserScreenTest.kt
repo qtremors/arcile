@@ -343,7 +343,7 @@ class BrowserScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Empty Directory").assertExists()
+        composeRule.onNodeWithText("Empty Folder").assertExists()
     }
 
     @Test
@@ -384,7 +384,7 @@ class BrowserScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("No results found").assertExists()
+        composeRule.onNodeWithText("No Results Found").assertExists()
         composeRule.onNodeWithText("We couldn't find anything matching \"missing\". Try a different keyword or filters.").assertExists()
     }
 

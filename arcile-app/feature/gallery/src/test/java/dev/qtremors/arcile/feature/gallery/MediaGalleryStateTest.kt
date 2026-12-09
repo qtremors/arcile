@@ -689,6 +689,7 @@ class MediaGalleryStateTest {
         uri = "URI",
         path = "Path",
         mimeType = "MIME type",
-        extension = "Extension"
+        extension = "Extension",
+        aspectRatio = "Aspect ratio"
     )
 }

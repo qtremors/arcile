@@ -1,13 +1,13 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
+import dev.qtremors.arcile.core.ui.TopBarActionGroup
+import dev.qtremors.arcile.core.ui.ToolbarAction
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,9 +42,10 @@ import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.feature.storagecleaner.StorageCleanerState
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
+import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +54,7 @@ internal fun StorageCleanerScreen(
     onNavigateBack: () -> Unit,
     onRefresh: () -> Unit,
     onOpenGroup: (CleanerGroupType) -> Unit = {},
+    selectedGroup: CleanerGroupType? = null,
     onClearThumbnailCache: () -> Unit = {},
     onUndoClean: (List<String>) -> Unit = {},
     onClearMessages: () -> Unit,
@@ -100,7 +102,7 @@ internal fun StorageCleanerScreen(
         modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            LargeFlexibleTopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(stringResource(R.string.storage_cleaner_title)) },
                 navigationIcon = {
                     IconButton(
@@ -114,15 +116,15 @@ internal fun StorageCleanerScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = withTapHaptic { showIgnoredItems = true },
-                        shapes = IconButtonDefaults.shapes()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.cleaner_ignored_items)
+                    TopBarActionGroup(
+                        actions = listOf(
+                            ToolbarAction(
+                                icon = Icons.Default.Settings,
+                                contentDescription = stringResource(R.string.cleaner_ignored_items),
+                                onClick = { showIgnoredItems = true }
+                            )
                         )
-                    }
+                    )
                 },
                 scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior)
             )
@@ -145,13 +147,11 @@ internal fun StorageCleanerScreen(
                 )
             }
         ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = 12.dp,
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-                        MaterialTheme.spacing.screenGutter
-                ),
+            ReadableLazyColumn(
+                minHorizontalPadding = 0.dp,
+                topPadding = 12.dp,
+                bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                    MaterialTheme.spacing.screenGutter,
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
                 if (state.isScanning) {
@@ -188,6 +188,7 @@ internal fun StorageCleanerScreen(
                         isScanning = type in state.scanningGroups,
                         scanProgress = state.scanProgress.takeIf { type in state.scanningGroups },
                         isLoaded = type in state.loadedGroups,
+                        selected = type == selectedGroup,
                         onClick = { onOpenGroup(type) }
                     )
                 }

@@ -4,6 +4,8 @@ package dev.qtremors.arcile.core.ui.settings
 // IMPORTS
 // ============================================================================
 
+import dev.qtremors.arcile.core.ui.TextButtonLabelInset
+import androidx.compose.foundation.layout.offset
 import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
@@ -54,10 +56,10 @@ import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import dev.qtremors.arcile.core.ui.theme.buildMonochromeScheme
 import dev.qtremors.arcile.core.ui.theme.buildScheme
 import dev.qtremors.arcile.core.ui.theme.sheet
-import dev.qtremors.arcile.core.ui.theme.titleMediumBold
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 
 // ============================================================================
 // ACCENT COLOR DATA HELPERS
@@ -176,13 +178,15 @@ fun AccentColorSelector(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(start = 16.dp, end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Icon(Icons.Default.ColorLens, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(
                 text = stringResource(R.string.accent_color),
-                style = MaterialTheme.typography.titleMediumBold
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f)
             )
 
             // Open Full Sheet Icon Button
@@ -332,7 +336,7 @@ fun AccentColorPickerSheet(
 ) {
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
-    ModalBottomSheet(
+    ArcileModalSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         dragHandle = { BottomSheetDefaults.DragHandle() },
@@ -358,7 +362,11 @@ fun AccentColorPickerSheet(
                     text = stringResource(R.string.select_accent_color),
                     style = MaterialTheme.typography.titleLarge
                 )
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+                TextButton(
+                    onClick = onDismiss,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.offset(x = TextButtonLabelInset)
+                ) {
                     Text(stringResource(R.string.done), style = MaterialTheme.typography.labelLarge)
                 }
             }

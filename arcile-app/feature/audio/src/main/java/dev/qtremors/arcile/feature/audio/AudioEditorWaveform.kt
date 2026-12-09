@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.max
@@ -308,9 +309,10 @@ internal fun formatEditorTime(durationMs: Long): String {
     }
 }
 
+@Composable
 internal fun formatPrecisionStep(stepMs: Long): String = when {
-    stepMs >= 1_000 -> "${stepMs / 1_000} s"
-    else -> "$stepMs ms"
+    stepMs >= 1_000 -> stringResource(R.string.audio_editor_step_seconds, (stepMs / 1_000).toInt())
+    else -> stringResource(R.string.audio_editor_step_milliseconds, stepMs.toInt())
 }
 
 internal fun List<AudioEditorSource>.moved(from: Int, to: Int): List<AudioEditorSource> {

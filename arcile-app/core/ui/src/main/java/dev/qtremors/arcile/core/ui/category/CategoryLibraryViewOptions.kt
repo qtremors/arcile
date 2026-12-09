@@ -62,7 +62,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -132,6 +131,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import dev.qtremors.arcile.core.ui.ArcileSlider
 import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -158,7 +158,7 @@ internal fun CategoryLibraryViewOptionsSheet(
     var draftShowFileDetails by remember(showFileDetails) {
         mutableStateOf(showFileDetails)
     }
-    ModalBottomSheet(
+    ArcileModalSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,

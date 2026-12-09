@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.core.ui.archive
 
+import dev.qtremors.arcile.core.ui.TextButtonLabelInset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,6 +61,7 @@ internal fun ArchiveOperationCard(
             ) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 TextButton(
+                    modifier = Modifier.offset(x = TextButtonLabelInset),
                     enabled = !operation.isCancelling && operation.terminalStatus == null,
                     onClick = onCancel,
                     shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)

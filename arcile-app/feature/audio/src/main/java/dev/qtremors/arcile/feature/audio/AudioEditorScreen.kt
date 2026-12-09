@@ -2,6 +2,8 @@
 
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.TopBarActionGroup
+import dev.qtremors.arcile.core.ui.ToolbarAction
 import androidx.compose.runtime.key
 import androidx.compose.material3.ListItemDefaults
 import dev.qtremors.arcile.core.ui.withTapHaptic
@@ -56,7 +58,7 @@ import kotlin.math.roundToLong
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
@@ -112,7 +114,7 @@ internal fun AudioEditorScreen(
     Scaffold(
         modifier = Modifier.arcileTopAppBarNestedScroll(topBarScrollBehavior),
         topBar = {
-            LargeFlexibleTopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(stringResource(R.string.audio_editor_title)) },
                 navigationIcon = {
                     IconButton(onClick = withTapHaptic(onBack), shapes = IconButtonDefaults.shapes()) {
@@ -123,28 +125,22 @@ internal fun AudioEditorScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = withTapHaptic { addAudioLauncher.launch(arrayOf("audio/*")) },
-                        enabled = !state.isExporting && !state.isAddingSources,
-                        shapes = IconButtonDefaults.shapes()
-                    ) {
-                        if (state.isAddingSources) {
-                            LoadingIndicator(
-                                modifier = Modifier.size(22.dp)
+                    TopBarActionGroup(
+                        actions = listOf(
+                            ToolbarAction(
+                                icon = Icons.Default.LibraryAdd,
+                                contentDescription = stringResource(R.string.audio_editor_add_audio),
+                                enabled = !state.isExporting,
+                                loading = state.isAddingSources,
+                                onClick = { addAudioLauncher.launch(arrayOf("audio/*")) }
+                            ),
+                            ToolbarAction(
+                                icon = Icons.Default.Info,
+                                contentDescription = stringResource(R.string.audio_editor_export_details),
+                                onClick = { showExportInfo = true }
                             )
-                        } else {
-                            Icon(
-                                Icons.Default.LibraryAdd,
-                                contentDescription = stringResource(R.string.audio_editor_add_audio)
-                            )
-                        }
-                    }
-                    IconButton(onClick = withTapHaptic { showExportInfo = true }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            Icons.Default.Info,
-                            contentDescription = stringResource(R.string.audio_editor_export_details)
                         )
-                    }
+                    )
                 },
                 scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior)
             )

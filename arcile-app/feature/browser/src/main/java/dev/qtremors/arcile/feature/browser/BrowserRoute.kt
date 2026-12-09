@@ -98,8 +98,17 @@ data class BrowserWorkspaceOptions(
     val onTabsEnabledChange: ((Boolean) -> Unit)? = null,
     val sharedTopAppBarState: TopAppBarState? = null,
     val onContentSwipe: (Int) -> Unit = {},
-    val onAppBarSwipe: (Int) -> Unit = {}
+    val onAppBarSwipe: (Int) -> Unit = {},
+    /** On screen without input focus, like the unfocused pane of two side by side. */
+    val isOnScreen: Boolean = false
 )
+
+/** Whether a browser page loads now or waits until it is shown. */
+internal fun shouldInitializeBrowserPage(
+    isOnScreen: Boolean,
+    renderContent: Boolean,
+    requestedWhileComposed: Boolean
+): Boolean = isOnScreen || !renderContent || requestedWhileComposed
 
 @Composable
 fun BrowserRoute(
@@ -200,11 +209,15 @@ fun BrowserRoute(
 
     // A request made while this page is already composed (Home opening a folder while the pager
     // slides over) loads right away, so the slide shows the requested folder instead of the old one.
-    // Restored and idle pages still wait until they are visible.
+    // Restored and idle pages still wait until they are visible; a pane on screen beside the
+    // focused one counts as visible, or it would sit on its loading indicator until tapped.
     val firstSeenRequestId = remember { entryRequest?.id }
-    LaunchedEffect(isVisible, renderContent, entryRequest?.id) {
+    val isOnScreen = isVisible || workspaceOptions.isOnScreen
+    LaunchedEffect(isOnScreen, renderContent, entryRequest?.id) {
         val requestedWhileComposed = entryRequest != null && entryRequest.id != firstSeenRequestId
-        if (isVisible || !renderContent || requestedWhileComposed) viewModel.initialize(entryRequest)
+        if (shouldInitializeBrowserPage(isOnScreen, renderContent, requestedWhileComposed)) {
+            viewModel.initialize(entryRequest)
+        }
     }
 
     if (!renderContent) return

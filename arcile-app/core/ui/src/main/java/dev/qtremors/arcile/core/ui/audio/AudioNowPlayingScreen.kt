@@ -78,6 +78,14 @@ import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.SupportingPaneWidth
+import dev.qtremors.arcile.core.ui.isExpandedLayoutWidth
+/** Where Now Playing shows the queue: a sheet opened on demand, or docked beside the player on large screens. */
+sealed interface AudioQueuePlacement {
+    data class Sheet(val onDismiss: () -> Unit) : AudioQueuePlacement
+    data class Docked(val modifier: Modifier) : AudioQueuePlacement
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun AudioNowPlayingScreen(
@@ -94,7 +102,7 @@ fun AudioNowPlayingScreen(
     onSeek: (Long) -> Unit,
     onShowMetadata: () -> Unit,
     artwork: @Composable (AudioTrack, Modifier) -> Unit,
-    queueContent: @Composable (() -> Unit) -> Unit,
+    queueContent: @Composable (AudioQueuePlacement) -> Unit,
     modifier: Modifier = Modifier,
     artworkModifier: @Composable (Modifier) -> Modifier = { it },
     coverLyrics: (@Composable (Modifier, () -> Unit, () -> Unit) -> Unit)? = null,
@@ -174,24 +182,29 @@ fun AudioNowPlayingScreen(
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // On large screens the queue stays docked beside the player instead of opening on demand.
+        val queueDocked = isExpandedLayoutWidth(maxWidth)
+        val playerWidth = if (queueDocked) maxWidth - SupportingPaneWidth else maxWidth
         val dismissThreshold = with(density) { maxHeight.toPx() * 0.14f }
         val queueThreshold = with(density) { maxHeight.toPx() * 0.08f }
-        val horizontalThreshold = with(density) { maxWidth.toPx() * 0.16f }
+        val horizontalThreshold = with(density) { playerWidth.toPx() * 0.16f }
         val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val playerContentHeight = maxHeight - topInset - bottomInset - 68.dp - 66.dp
         val artworkSize = minOf(
-            (minOf(maxWidth, 600.dp) - 64.dp).coerceAtLeast(1.dp),
+            (minOf(playerWidth, 600.dp) - 64.dp).coerceAtLeast(1.dp),
             440.dp,
             (playerContentHeight - 246.dp).coerceAtLeast(160.dp)
         )
         val needsScroll = playerContentHeight < artworkSize + 246.dp
 
+        Row(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(queueThreshold, showCoverLyrics) {
-                    if (showCoverLyrics) return@pointerInput
+                .weight(1f)
+                .fillMaxHeight()
+                .pointerInput(queueThreshold, showCoverLyrics, queueDocked) {
+                    if (showCoverLyrics || queueDocked) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown(
                             requireUnconsumed = false,
@@ -539,10 +552,23 @@ fun AudioNowPlayingScreen(
                 modifier = Modifier.align(Alignment.TopCenter)
             )
         }
+        if (queueDocked) {
+            queueContent(
+                AudioQueuePlacement.Docked(
+                Modifier
+                    .width(SupportingPaneWidth)
+                    .fillMaxHeight()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(top = 16.dp, end = 8.dp, bottom = 16.dp)
+                )
+            )
+        }
+        }
     }
     }
 
-    if (showQueue) queueContent { showQueue = false }
+    if (showQueue) queueContent(AudioQueuePlacement.Sheet { showQueue = false })
     if (showPlaybackSettings) AudioPlaybackSettingsDialog(
         playback.playbackSpeed, playback.playbackPitch, onPlaybackParametersChange, { showPlaybackSettings = false }
     )

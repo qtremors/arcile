@@ -48,7 +48,7 @@ import dev.qtremors.arcile.core.ui.lists.StorageLocationRow
 import dev.qtremors.arcile.core.ui.R as UiR
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
@@ -135,7 +135,7 @@ internal fun OnlyFilesStoragePicker(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             val topBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
             Column(Modifier.fillMaxSize().systemBarsPadding().arcileTopAppBarNestedScroll(topBarScrollBehavior)) {
-                LargeFlexibleTopAppBar(
+                ArcileLargeTopAppBar(
                     navigationIcon = {
                         IconButton(onClick = withTapHaptic(if (atRoots) onDismiss else onUp), shapes = IconButtonDefaults.shapes()) {
                             Icon(
@@ -251,7 +251,7 @@ private fun PickerActions(
             Icon(Icons.Default.Check, contentDescription = null)
             Spacer(Modifier.width(10.dp))
             Text(
-                if (selectedCount > 0) "$label \u00b7 $selectedCount" else label,
+                if (selectedCount > 0) "$label \u2022 $selectedCount" else label,
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1
             )

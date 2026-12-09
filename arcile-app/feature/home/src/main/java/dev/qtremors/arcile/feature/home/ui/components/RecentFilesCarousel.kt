@@ -3,6 +3,7 @@ package dev.qtremors.arcile.feature.home.ui.components
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -37,7 +38,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,6 +62,13 @@ import kotlin.math.roundToInt
 
 private const val HomeRecentFilesCarouselWidthFraction = 0.5f
 private const val HomeRecentFilesCarouselHeightRatio = 1.25f
+/** Cards stop growing here, so tablets show more of them instead of giant ones. */
+private const val HomeRecentFilesCarouselMaxItemWidthDp = 280f
+
+/** Width of the main carousel card for the space the carousel gets. */
+internal fun homeCarouselItemWidthDp(availableWidthDp: Float): Float =
+    (availableWidthDp * HomeRecentFilesCarouselWidthFraction)
+        .coerceIn(1f, HomeRecentFilesCarouselMaxItemWidthDp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,34 +80,36 @@ internal fun RecentFilesCarousel(
     onShareFile: (String) -> Unit = {}
 ) {
     val density = LocalDensity.current.density
-    val screenWidthDp = (LocalWindowInfo.current.containerSize.width / density).roundToInt()
-    val primaryWidth = screenWidthDp.dp / 2
-    val itemHeight = primaryWidth * 1.25f
-    val renderedThumbnailSizePx = remember(screenWidthDp, density) {
-        homeCarouselRenderedThumbnailSizePx(
-            screenWidthDp = screenWidthDp,
-            density = density
-        )
-    }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val availableWidthDp = maxWidth.value.roundToInt()
+        val primaryWidth = homeCarouselItemWidthDp(availableWidthDp.toFloat()).dp
+        val itemHeight = primaryWidth * HomeRecentFilesCarouselHeightRatio
+        val renderedThumbnailSizePx = remember(availableWidthDp, density) {
+            homeCarouselRenderedThumbnailSizePx(
+                screenWidthDp = availableWidthDp,
+                density = density
+            )
+        }
 
-    val state = rememberCarouselState { files.size }
-    HorizontalMultiBrowseCarousel(
-        state = state,
-        preferredItemWidth = primaryWidth,
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        itemSpacing = 8.dp
-    ) { index ->
-        val file = files[index]
-        RecentFileCarouselItem(
-            file = file,
-            onClick = { onOpenFile(file.reference) },
-            onNavigateToPath = onNavigateToPath,
-            onShareFile = onShareFile,
-            itemHeight = itemHeight,
-            renderedThumbnailSizePx = renderedThumbnailSizePx,
-            modifier = Modifier.maskClip(RoundedCornerShape(24.dp))
-        )
+        val state = rememberCarouselState { files.size }
+        HorizontalMultiBrowseCarousel(
+            state = state,
+            preferredItemWidth = primaryWidth,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            itemSpacing = 8.dp
+        ) { index ->
+            val file = files[index]
+            RecentFileCarouselItem(
+                file = file,
+                onClick = { onOpenFile(file.reference) },
+                onNavigateToPath = onNavigateToPath,
+                onShareFile = onShareFile,
+                itemHeight = itemHeight,
+                renderedThumbnailSizePx = renderedThumbnailSizePx,
+                modifier = Modifier.maskClip(RoundedCornerShape(24.dp))
+            )
+        }
     }
 }
 
@@ -368,7 +377,7 @@ private fun FileTypeBadge(
 internal fun homeCarouselRenderedThumbnailSizePx(screenWidthDp: Int, density: Float): Int {
     val safeScreenWidthDp = screenWidthDp.coerceAtLeast(1)
     val safeDensity = density.takeIf { it.isFinite() && it > 0f } ?: 1f
-    val widthPx = safeScreenWidthDp * HomeRecentFilesCarouselWidthFraction * safeDensity
+    val widthPx = homeCarouselItemWidthDp(safeScreenWidthDp.toFloat()) * safeDensity
     val heightPx = widthPx * HomeRecentFilesCarouselHeightRatio
     return ThumbnailTargetSize.fromBounds(
         widthPx = widthPx.roundToInt(),

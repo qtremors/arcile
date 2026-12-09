@@ -1,11 +1,11 @@
 package dev.qtremors.arcile.feature.settings.ui
 
+import androidx.compose.material.icons.filled.SaveAlt
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,7 +15,14 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.unit.Dp
+import dev.qtremors.arcile.core.ui.ArcileAdaptiveContainer
+import dev.qtremors.arcile.core.ui.ListPaneWidth
+import dev.qtremors.arcile.core.ui.isExpandedLayoutWidth
+import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -24,13 +31,12 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -78,165 +84,262 @@ internal fun SettingsScreen(
 ) {
     var pageName by rememberSaveable { mutableStateOf<String?>(null) }
     val page = SettingsPage.entries.firstOrNull { it.name == pageName }
-    val navigateBack = {
-        if (page == null) navigationActions.navigateBack() else pageName = null
-    }
-    BackHandler(enabled = page != null) { pageName = null }
+    val openPage: (SettingsPage) -> Unit = { pageName = it.name }
 
-    key(page) {
-        val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-        ArcileScreenScaffold(
-            modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
-            topBar = {
-                LargeFlexibleTopAppBar(
-                    title = {
-                        Text(
-                            stringResource(page?.title ?: R.string.settings_title),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior),
-                    navigationIcon = {
-                        IconButton(onClick = withTapHaptic(navigateBack), shapes = IconButtonDefaults.shapes()) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.back)
+    ArcileAdaptiveContainer { containerWidth ->
+        if (isExpandedLayoutWidth(containerWidth)) {
+            val detailPage = page ?: SettingsPage.APPEARANCE
+            Row(modifier = Modifier.fillMaxSize()) {
+                SettingsPane(
+                    title = stringResource(R.string.settings_title),
+                    onBack = navigationActions.navigateBack,
+                    itemSpacing = 16.dp,
+                    modifier = Modifier.width(ListPaneWidth)
+                ) {
+                    settingsHomeItems(
+                        state = state,
+                        pluginExtensions = pluginExtensions,
+                        navigationActions = navigationActions,
+                        preferenceActions = preferenceActions,
+                        selectedPage = detailPage,
+                        onOpenPage = openPage
+                    )
+                }
+                key(detailPage) {
+                    SettingsPane(
+                        title = stringResource(detailPage.title),
+                        onBack = null,
+                        itemSpacing = 24.dp,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        item {
+                            SettingsPageContent(
+                                page = detailPage,
+                                state = state,
+                                preferenceActions = preferenceActions,
+                                backupActions = backupActions,
+                                storageActions = storageActions
                             )
                         }
                     }
-                )
+                }
             }
-        ) { padding ->
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = padding.calculateTopPadding())
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(
-                    top = 16.dp,
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-                        MaterialTheme.spacing.screenGutter
-                ),
-                verticalArrangement = Arrangement.spacedBy(if (page == null) 16.dp else 24.dp)
-            ) {
-                if (page == null) {
-                    item {
-                        SettingsDestinationGroup {
-                            SettingsDestinationRow(
-                                title = stringResource(R.string.section_appearance),
-                                description = stringResource(R.string.settings_appearance_summary),
-                                icon = Icons.Default.Palette,
-                                index = 0,
-                                count = 3,
-                                onClick = { pageName = SettingsPage.APPEARANCE.name }
-                            )
-                            SettingsDestinationRow(
-                                title = stringResource(R.string.section_browsing),
-                                description = stringResource(R.string.settings_browsing_summary),
-                                icon = Icons.Default.FolderOpen,
-                                index = 1,
-                                count = 3,
-                                onClick = { pageName = SettingsPage.BROWSING.name }
-                            )
-                            SettingsFileOpeningSection(
-                                behaviors = state.preferences.fileOpenBehaviors,
-                                pluginExtensions = pluginExtensions,
-                                onBehaviorChange = preferenceActions.fileOpenBehaviorChange,
-                                onBehaviorRemove = preferenceActions.fileOpenBehaviorRemove,
-                                showHeading = false,
-                                index = 2,
-                                count = 3
-                            )
-                        }
-                    }
-                    item {
-                        SettingsDestinationGroup {
-                            SettingsDestinationRow(
-                                title = stringResource(R.string.section_activity_privacy),
-                                description = stringResource(R.string.settings_privacy_summary),
-                                icon = Icons.Default.History,
-                                index = 0,
-                                count = 3,
-                                onClick = { pageName = SettingsPage.PRIVACY.name }
-                            )
-                            SettingsDestinationRow(
-                                title = stringResource(R.string.section_storage),
-                                description = stringResource(R.string.settings_storage_summary),
-                                icon = Icons.Default.Storage,
-                                index = 1,
-                                count = 3,
-                                onClick = { pageName = SettingsPage.STORAGE.name }
-                            )
-                            SettingsDestinationRow(
-                                title = stringResource(R.string.section_setup),
-                                description = stringResource(R.string.settings_backup_summary),
-                                icon = Icons.Default.Restore,
-                                index = 2,
-                                count = 3,
-                                onClick = { pageName = SettingsPage.BACKUP.name }
-                            )
-                        }
-                    }
-                    item {
-                        SettingsDestinationGroup {
-                            SettingsDestinationRow(
-                                title = stringResource(R.string.plugins_title),
-                                description = stringResource(R.string.plugins_settings_description),
-                                icon = Icons.Default.Extension,
-                                index = 0,
-                                count = 2,
-                                onClick = navigationActions.navigateToPlugins
-                            )
-                            SettingsDestinationRow(
-                                title = stringResource(R.string.about_headline),
-                                description = stringResource(R.string.about_description),
-                                icon = Icons.Default.Info,
-                                index = 1,
-                                count = 2,
-                                onClick = navigationActions.navigateToAbout
-                            )
-                        }
-                    }
-                } else {
-                    item {
-                        when (page) {
-                            SettingsPage.APPEARANCE -> SettingsAppearanceSection(
-                                theme = state.theme,
-                                preferences = state.preferences,
-                                actions = preferenceActions,
-                                showHeading = false
-                            )
-                            SettingsPage.BROWSING -> SettingsBrowsingSection(
-                                theme = state.theme,
-                                preferences = state.preferences,
-                                actions = preferenceActions,
-                                showHeading = false
-                            )
-                            SettingsPage.PRIVACY -> SettingsActivityPrivacySection(
-                                recordingEnabled = state.preferences.activityRecordingEnabled,
-                                onRecordingChange = preferenceActions.activityRecordingChange,
-                                showHeading = false
-                            )
-                            SettingsPage.STORAGE -> SettingsStorageSection(
-                                volumes = state.storageVolumes,
-                                cache = state.externalCache,
-                                onSetVolumeClassification = storageActions.setVolumeClassification,
-                                onResetVolumeClassification = storageActions.resetVolumeClassification,
-                                onClearExternalCache = storageActions.clearExternalCache,
-                                showHeading = false
-                            )
-                            SettingsPage.BACKUP -> SettingsBackupSection(
-                                state = state.backup,
-                                onExport = backupActions.requestExport,
-                                onRestore = backupActions.requestRestore,
-                                showHeading = false
+        } else {
+            BackHandler(enabled = page != null) { pageName = null }
+            key(page) {
+                SettingsPane(
+                    title = stringResource(page?.title ?: R.string.settings_title),
+                    onBack = {
+                        if (page == null) navigationActions.navigateBack() else pageName = null
+                    },
+                    itemSpacing = if (page == null) 16.dp else 24.dp
+                ) {
+                    if (page == null) {
+                        settingsHomeItems(
+                            state = state,
+                            pluginExtensions = pluginExtensions,
+                            navigationActions = navigationActions,
+                            preferenceActions = preferenceActions,
+                            selectedPage = null,
+                            onOpenPage = openPage
+                        )
+                    } else {
+                        item {
+                            SettingsPageContent(
+                                page = page,
+                                state = state,
+                                preferenceActions = preferenceActions,
+                                backupActions = backupActions,
+                                storageActions = storageActions
                             )
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** One settings column: a large top bar that collapses on scroll over a centered list. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SettingsPane(
+    title: String,
+    onBack: (() -> Unit)?,
+    itemSpacing: Dp,
+    modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit
+) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    ArcileScreenScaffold(
+        modifier = modifier.arcileTopAppBarNestedScroll(scrollBehavior),
+        topBar = {
+            ArcileLargeTopAppBar(
+                title = {
+                    Text(
+                        title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior),
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = withTapHaptic(onBack), shapes = IconButtonDefaults.shapes()) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.back)
+                            )
+                        }
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        ReadableLazyColumn(
+            modifier = Modifier.padding(top = padding.calculateTopPadding()),
+            minHorizontalPadding = 16.dp,
+            topPadding = 16.dp,
+            bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                MaterialTheme.spacing.screenGutter,
+            verticalArrangement = Arrangement.spacedBy(itemSpacing),
+            content = content
+        )
+    }
+}
+
+private fun LazyListScope.settingsHomeItems(
+    state: SettingsScreenState,
+    pluginExtensions: Set<String>,
+    navigationActions: SettingsNavigationActions,
+    preferenceActions: SettingsPreferenceActions,
+    selectedPage: SettingsPage?,
+    onOpenPage: (SettingsPage) -> Unit
+) {
+    item {
+        SettingsDestinationGroup {
+            SettingsDestinationRow(
+                title = stringResource(R.string.section_appearance),
+                description = stringResource(R.string.settings_appearance_summary),
+                icon = Icons.Default.Palette,
+                index = 0,
+                count = 3,
+                selected = selectedPage == SettingsPage.APPEARANCE,
+                onClick = { onOpenPage(SettingsPage.APPEARANCE) }
+            )
+            SettingsDestinationRow(
+                title = stringResource(R.string.section_browsing),
+                description = stringResource(R.string.settings_browsing_summary),
+                icon = Icons.Default.FolderOpen,
+                index = 1,
+                count = 3,
+                selected = selectedPage == SettingsPage.BROWSING,
+                onClick = { onOpenPage(SettingsPage.BROWSING) }
+            )
+            SettingsFileOpeningSection(
+                behaviors = state.preferences.fileOpenBehaviors,
+                pluginExtensions = pluginExtensions,
+                onBehaviorChange = preferenceActions.fileOpenBehaviorChange,
+                onBehaviorRemove = preferenceActions.fileOpenBehaviorRemove,
+                showHeading = false,
+                index = 2,
+                count = 3
+            )
+        }
+    }
+    item {
+        SettingsDestinationGroup {
+            SettingsDestinationRow(
+                title = stringResource(R.string.section_activity_privacy),
+                description = stringResource(R.string.settings_privacy_summary),
+                icon = Icons.Default.History,
+                index = 0,
+                count = 3,
+                selected = selectedPage == SettingsPage.PRIVACY,
+                onClick = { onOpenPage(SettingsPage.PRIVACY) }
+            )
+            SettingsDestinationRow(
+                title = stringResource(R.string.section_storage),
+                description = stringResource(R.string.settings_storage_summary),
+                icon = Icons.Default.Storage,
+                index = 1,
+                count = 3,
+                selected = selectedPage == SettingsPage.STORAGE,
+                onClick = { onOpenPage(SettingsPage.STORAGE) }
+            )
+            SettingsDestinationRow(
+                title = stringResource(R.string.section_setup),
+                description = stringResource(R.string.settings_backup_summary),
+                icon = Icons.Default.SaveAlt,
+                index = 2,
+                count = 3,
+                selected = selectedPage == SettingsPage.BACKUP,
+                onClick = { onOpenPage(SettingsPage.BACKUP) }
+            )
+        }
+    }
+    item {
+        SettingsDestinationGroup {
+            SettingsDestinationRow(
+                title = stringResource(R.string.plugins_title),
+                description = stringResource(R.string.plugins_settings_description),
+                icon = Icons.Default.Extension,
+                index = 0,
+                count = 2,
+                onClick = navigationActions.navigateToPlugins
+            )
+            SettingsDestinationRow(
+                title = stringResource(R.string.about_headline),
+                description = stringResource(R.string.about_description),
+                icon = Icons.Default.Info,
+                index = 1,
+                count = 2,
+                onClick = navigationActions.navigateToAbout
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsPageContent(
+    page: SettingsPage,
+    state: SettingsScreenState,
+    preferenceActions: SettingsPreferenceActions,
+    backupActions: SettingsBackupActions,
+    storageActions: SettingsStorageActions
+) {
+    when (page) {
+        SettingsPage.APPEARANCE -> SettingsAppearanceSection(
+            theme = state.theme,
+            preferences = state.preferences,
+            actions = preferenceActions,
+            showHeading = false
+        )
+        SettingsPage.BROWSING -> SettingsBrowsingSection(
+            theme = state.theme,
+            preferences = state.preferences,
+            actions = preferenceActions,
+            showHeading = false
+        )
+        SettingsPage.PRIVACY -> SettingsActivityPrivacySection(
+            recordingEnabled = state.preferences.activityRecordingEnabled,
+            onRecordingChange = preferenceActions.activityRecordingChange,
+            showHeading = false
+        )
+        SettingsPage.STORAGE -> SettingsStorageSection(
+            volumes = state.storageVolumes,
+            cache = state.externalCache,
+            onSetVolumeClassification = storageActions.setVolumeClassification,
+            onResetVolumeClassification = storageActions.resetVolumeClassification,
+            onClearExternalCache = storageActions.clearExternalCache,
+            showHeading = false
+        )
+        SettingsPage.BACKUP -> SettingsBackupSection(
+            state = state.backup,
+            onExport = backupActions.requestExport,
+            onRestore = backupActions.requestRestore,
+            showHeading = false
+        )
     }
 }
 
@@ -255,6 +358,7 @@ private fun SettingsDestinationRow(
     icon: ImageVector,
     index: Int,
     count: Int,
+    selected: Boolean = false,
     onClick: () -> Unit
 ) {
     SettingsNavigationRow(
@@ -263,6 +367,7 @@ private fun SettingsDestinationRow(
         icon = icon,
         index = index,
         count = count,
+        selected = selected,
         onClick = onClick
     )
 }
@@ -277,9 +382,11 @@ internal fun SettingsNavigationRow(
     index: Int,
     count: Int,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selected: Boolean = false
 ) {
     SegmentedListItem(
+        selected = selected,
         onClick = withTapHaptic(onClick),
         shapes = expressiveSegmentedShapes(index = index, count = count),
         content = { Text(title) },
@@ -308,7 +415,8 @@ internal fun SettingsNavigationRow(
             }
         },
         colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer
         ),
         modifier = modifier.height(IntrinsicSize.Min)
     )

@@ -52,4 +52,10 @@ class RecentFilesCarouselTest {
         assertEquals(901, renderedSizePx)
         assertEquals(512, homeCarouselThumbnailSizePx(renderedSizePx, ThumbnailType.Pdf))
     }
+
+    @Test
+    fun `home recent cards stop growing on tablets`() {
+        assertEquals(180f, homeCarouselItemWidthDp(360f))
+        assertEquals(280f, homeCarouselItemWidthDp(1280f))
+    }
 }

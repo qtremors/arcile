@@ -66,7 +66,7 @@ import dev.qtremors.arcile.core.ui.EmptyStateVariant
 import dev.qtremors.arcile.core.ui.SearchFiltersSheet
 import dev.qtremors.arcile.core.ui.SearchTopBar
 import dev.qtremors.arcile.core.ui.FileViewOptionsSheet
-import dev.qtremors.arcile.core.ui.SplitButtonGroup
+import dev.qtremors.arcile.core.ui.TopBarActionGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.dialogs.DeleteConfirmationDialog
 import dev.qtremors.arcile.core.ui.dialogs.PropertiesDialog
@@ -78,7 +78,7 @@ import dev.qtremors.arcile.core.ui.rememberDateFormatter
 import kotlinx.coroutines.delay
 import java.util.Date
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
@@ -201,7 +201,7 @@ internal fun RecentFilesScreen(
                         )
                     }
                     else -> Column {
-                        LargeFlexibleTopAppBar(
+                        ArcileLargeTopAppBar(
                             title = { Text(stringResource(R.string.recent_files_title)) },
                             navigationIcon = {
                                 IconButton(
@@ -212,7 +212,8 @@ internal fun RecentFilesScreen(
                                 }
                             },
                             actions = {
-                                SplitButtonGroup(
+                                TopBarActionGroup(
+                                    showNowPlaying = true,
                                     actions = listOf(
                                         ToolbarAction(
                                             icon = Icons.Default.Search,

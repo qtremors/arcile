@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.core.ui.dialogs
 
+import dev.qtremors.arcile.core.ui.TextButtonLabelInset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -114,6 +116,7 @@ fun ClipboardContentsDialog(
 
                     TextButton(
                         onClick = onDismiss,
+                        modifier = Modifier.offset(x = TextButtonLabelInset),
                         shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.done))

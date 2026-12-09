@@ -53,14 +53,8 @@ import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
-    )
+    // The same header as the settings pages, in line with the card text below.
+    dev.qtremors.arcile.core.ui.settings.SettingsSectionHeader(title)
 }
 
 @Composable
@@ -160,6 +154,20 @@ internal fun QuickAccessListItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    // Remove comes first so the arrows and switch stay in one column on every row.
+                    if (item.type != QuickAccessType.STANDARD) {
+                        val removeClick = { showRemoveDialog = true }
+                        IconButton(
+                            onClick = withTapHaptic(removeClick),
+                            shapes = IconButtonDefaults.shapes()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = stringResource(R.string.remove),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
                     if (reorderPosition != null) {
                         ReorderControls(
                             itemLabel = item.label,
@@ -185,19 +193,6 @@ internal fun QuickAccessListItem(
                         }
                     )
 
-                    if (item.type != QuickAccessType.STANDARD) {
-                        val removeClick = { showRemoveDialog = true }
-                        IconButton(
-                            onClick = withTapHaptic(removeClick),
-                            shapes = IconButtonDefaults.shapes()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = stringResource(R.string.remove),
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
                 }
             }
         },

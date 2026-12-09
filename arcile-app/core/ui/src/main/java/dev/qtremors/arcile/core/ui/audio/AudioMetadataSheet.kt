@@ -23,7 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,6 +51,7 @@ import java.util.Locale
 
 import dev.qtremors.arcile.core.ui.R
 import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 data class AudioFileDetails(val bitrate: Int?, val sampleRate: Int?, val channels: Int?)
 data class AudioListeningInfo(val playCount: Long, val lastPlayedAt: Long?)
 
@@ -68,7 +68,7 @@ fun AudioMetadataSheet(
     location: String = track.file.reference
 ) {
     val context = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onDismiss,
+    ArcileModalSheet(onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {

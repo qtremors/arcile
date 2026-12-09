@@ -40,7 +40,7 @@ data class MediaMetadataDetailLabels(
     val path: String,
     val mimeType: String,
     val extension: String,
-    val aspectRatio: String = "Aspect ratio"
+    val aspectRatio: String
 )
 
 data class MediaMetadataDetailRow(

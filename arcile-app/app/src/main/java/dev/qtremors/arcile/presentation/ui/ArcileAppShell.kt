@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -68,6 +67,7 @@ import dev.qtremors.arcile.core.storage.domain.AppStartPage
 import dev.qtremors.arcile.core.storage.domain.ActivityLogPage
 import dev.qtremors.arcile.core.ui.LocalKeepAppBarsCollapsed
 import dev.qtremors.arcile.feature.audio.AudioFeatureEntryPoint
+import dev.qtremors.arcile.core.ui.LocalTopBarNowPlaying
 import androidx.compose.material3.ButtonDefaults
 
 private val FeedbackAboveActionsPadding = 88.dp
@@ -95,8 +95,6 @@ fun ArcileAppShell(
         mutableStateOf(appLaunchContext.mode == AppLaunchMode.ColdLauncher)
     }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    // Match by serializer, not class name: R8 renames classes, but serial names are fixed at compile time.
-    val audioLibraryIsCurrent = navBackStackEntry?.destination?.hasRoute<AppRoutes.AudioLibrary>() == true
     val feedbackOwnerId = navBackStackEntry?.id
     val context = LocalContext.current
 
@@ -148,15 +146,13 @@ fun ArcileAppShell(
     CompositionLocalProvider(LocalKeepAppBarsCollapsed provides keepAppBarsCollapsed) {
         androidx.compose.animation.SharedTransitionLayout {
             CompositionLocalProvider(
-                AudioFeatureEntryPoint.LocalSharedTransitionScope provides this@SharedTransitionLayout
+                AudioFeatureEntryPoint.LocalSharedTransitionScope provides this@SharedTransitionLayout,
+                LocalTopBarNowPlaying provides NowPlayingTopBarButton
             ) {
             Box(modifier = Modifier.fillMaxSize()) {
+                // No app-wide mini player: Audio shows it above its own nav, browsing pages show a
+                // now-playing button in their top bars, and other pages keep their whole height.
                 Scaffold(
-                    bottomBar = {
-                        if (!audioLibraryIsCurrent) {
-                            AudioFeatureEntryPoint.MiniPlayer(this@SharedTransitionLayout)
-                        }
-                    },
                     snackbarHost = {
                         ArcileSnackbarHost(
                             hostState = snackbarHostState,
@@ -210,6 +206,8 @@ fun ArcileAppShell(
  * on the first frame. Reading `graph` before then throws, so this waits for the first back stack
  * entry, which exists as soon as the graph does.
  */
+private val NowPlayingTopBarButton: @Composable () -> Unit = { AudioFeatureEntryPoint.NowPlayingButton() }
+
 internal suspend fun NavHostController.resetToColdLaunchPage(page: Int) {
     currentBackStackEntryFlow.first()
     navigate(AppRoutes.Main(initialPage = page, restorePersistentLocation = true)) {

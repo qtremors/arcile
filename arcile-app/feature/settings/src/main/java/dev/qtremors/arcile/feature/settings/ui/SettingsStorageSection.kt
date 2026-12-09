@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.StorageKind
 import dev.qtremors.arcile.core.storage.domain.StorageVolume
-import dev.qtremors.arcile.core.ui.ArcileSectionHeader
+import dev.qtremors.arcile.core.ui.settings.SettingsSectionHeader
 import dev.qtremors.arcile.core.ui.EmptyState
 import dev.qtremors.arcile.core.ui.EmptyStateVariant
 import dev.qtremors.arcile.core.ui.R
@@ -48,7 +48,7 @@ internal fun SettingsStorageSection(
     showHeading: Boolean = true
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        if (showHeading) ArcileSectionHeader(text = stringResource(R.string.section_storage))
+        if (showHeading) SettingsSectionHeader(text = stringResource(R.string.section_storage))
         SettingsSection(title = stringResource(R.string.storage_management_title)) {
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
@@ -135,8 +135,10 @@ internal fun SettingsStorageSection(
                         }
                     }
                 },
+                // Keep the card when there is nothing to clear, like every other settings row.
                 colors = ListItemDefaults.segmentedColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 ),
                 modifier = Modifier
                     .testTag("external_cache_setting_row")

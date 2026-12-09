@@ -151,9 +151,9 @@ fun ApkInstallerDialog(
                             // Version Status Badge Header if installed
                             if (details.isInstalled) {
                                 val (badgeText, badgeBg, badgeFg) = when {
-                                    details.isUpdate -> Triple("Update Available", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-                                    details.isDowngrade -> Triple("Older Version (Downgrade)", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
-                                    else -> Triple("Already Installed", MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurfaceVariant)
+                                    details.isUpdate -> Triple(stringResource(R.string.apk_status_update), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                                    details.isDowngrade -> Triple(stringResource(R.string.apk_status_downgrade), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+                                    else -> Triple(stringResource(R.string.apk_status_installed), MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Surface(
                                     color = badgeBg,
@@ -368,9 +368,9 @@ fun ApkInstallerDialog(
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                                 val successText = when {
-                                    details.isUpdate -> "Application updated successfully!"
-                                    details.isSameVersion -> "Application reinstalled successfully!"
-                                    else -> "Application installed successfully!"
+                                    details.isUpdate -> stringResource(R.string.apk_success_updated)
+                                    details.isSameVersion -> stringResource(R.string.apk_success_reinstalled)
+                                    else -> stringResource(R.string.apk_success_installed)
                                 }
                                 Text(
                                     text = successText,
@@ -441,8 +441,8 @@ fun ApkInstallerDialog(
                         }
 
                         val (actionIcon, actionLabel) = when {
-                            details.isUpdate -> Icons.Default.SystemUpdate to "Update"
-                            else -> Icons.Default.Refresh to "Reinstall"
+                            details.isUpdate -> Icons.Default.SystemUpdate to stringResource(R.string.apk_action_update)
+                            else -> Icons.Default.Refresh to stringResource(R.string.apk_action_reinstall)
                         }
                         Button(
                             onClick = onInstall,

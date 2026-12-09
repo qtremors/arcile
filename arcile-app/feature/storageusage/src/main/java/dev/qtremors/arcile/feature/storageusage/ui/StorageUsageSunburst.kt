@@ -109,12 +109,12 @@ internal fun StorageUsageSunburst(
     val selectedState = pluralStringResource(
         R.plurals.storage_usage_map_selected_state,
         selectedForSemantics.childCount,
-        selectedForSemantics.name,
+        selectedForSemantics.displayName(),
         formatFileSize(LocalContext.current, selectedForSemantics.sizeBytes),
         selectedForSemantics.childCount
     )
     val segmentActionLabels = visibleSegments.map { node ->
-        stringResource(R.string.storage_usage_map_select_segment, node.name)
+        stringResource(R.string.storage_usage_map_select_segment, node.displayName())
     }
     val segmentActions = remember(visibleSegments, segmentActionLabels, onSelectNode) {
         visibleSegments.zip(segmentActionLabels).map { (node, label) ->
@@ -402,7 +402,7 @@ internal fun StorageUsageSunburst(
                 ) {
                     stringResource(R.string.internal_storage)
                 } else {
-                    centerNode.name
+                    centerNode.displayName()
                 }
                 Column(
                     modifier = Modifier

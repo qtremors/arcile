@@ -8,11 +8,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.automirrored.filled.MenuOpen
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailValue
+import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,6 +67,8 @@ import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.core.ui.ArcileFeedbackSeverity
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import kotlinx.coroutines.launch
 
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.separatingVerticalHingeBounds
@@ -169,22 +182,11 @@ internal fun MainRoute(
 
     Row(modifier = Modifier.fillMaxSize()) {
         if (adaptation.persistentNavigation) {
-            NavigationRail {
-                Spacer(modifier = Modifier.weight(1f))
-                NavigationRailItem(
-                    selected = coordinator.pagerState.currentPage == HOME_PAGE,
-                    onClick = coordinator::showHome,
-                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                    label = { Text(stringResource(R.string.home_title)) }
-                )
-                NavigationRailItem(
-                    selected = coordinator.pagerState.currentPage != HOME_PAGE,
-                    onClick = coordinator::showPrimaryBrowser,
-                    icon = { Icon(Icons.Default.Folder, contentDescription = null) },
-                    label = { Text(stringResource(R.string.browse_title)) }
-                )
-                Spacer(modifier = Modifier.weight(1f))
-            }
+            MainNavigationRail(
+                homeSelected = coordinator.pagerState.currentPage == HOME_PAGE,
+                onShowHome = coordinator::showHome,
+                onShowBrowser = coordinator::showPrimaryBrowser
+            )
         }
         HorizontalPager(
             state = coordinator.pagerState,
@@ -353,6 +355,62 @@ internal fun MainRoute(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MainNavigationRail(
+    homeSelected: Boolean,
+    onShowHome: () -> Unit,
+    onShowBrowser: () -> Unit
+) {
+    val railState = rememberWideNavigationRailState()
+    val scope = rememberCoroutineScope()
+    val expanded = railState.targetValue == WideNavigationRailValue.Expanded
+    val toggleLabel = stringResource(
+        if (expanded) R.string.navigation_rail_collapse else R.string.navigation_rail_expand
+    )
+    WideNavigationRail(
+        state = railState,
+        arrangement = Arrangement.Center,
+        header = {
+            IconButton(
+                onClick = withTapHaptic { scope.launch { railState.toggle() } },
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.padding(start = 24.dp)
+            ) {
+                Icon(
+                    imageVector = if (expanded) Icons.AutoMirrored.Filled.MenuOpen else Icons.Default.Menu,
+                    contentDescription = toggleLabel
+                )
+            }
+        }
+    ) {
+        WideNavigationRailItem(
+            railExpanded = expanded,
+            selected = homeSelected,
+            onClick = withTapHaptic(onShowHome),
+            icon = {
+                Icon(
+                    imageVector = if (homeSelected) Icons.Filled.Home else Icons.Outlined.Home,
+                    contentDescription = null
+                )
+            },
+            label = { Text(stringResource(R.string.home_title)) }
+        )
+        WideNavigationRailItem(
+            railExpanded = expanded,
+            selected = !homeSelected,
+            onClick = withTapHaptic(onShowBrowser),
+            icon = {
+                Icon(
+                    imageVector = if (!homeSelected) Icons.Filled.Folder else Icons.Outlined.Folder,
+                    contentDescription = null
+                )
+            },
+            label = { Text(stringResource(R.string.browse_title)) }
+        )
+    }
+}
+
 internal data class MainWorkspaceAdaptation(
     val persistentNavigation: Boolean,
     val dualPane: Boolean
@@ -481,6 +539,7 @@ private fun BrowserWorkspacePage(
                         }
                     },
                     workspaceOptions = BrowserWorkspaceOptions(
+                        isOnScreen = isActiveTab && isPageDisplayed,
                         tabsEnabled = tabsEnabled,
                         onTabsEnabledChange = onTabsEnabledChange,
                         sharedTopAppBarState = sharedTopAppBarState,

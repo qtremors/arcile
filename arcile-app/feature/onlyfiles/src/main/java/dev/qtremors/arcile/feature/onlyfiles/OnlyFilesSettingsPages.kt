@@ -1,19 +1,14 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
 import dev.qtremors.arcile.core.ui.withTapHaptic
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -38,7 +33,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -75,6 +70,8 @@ import dev.qtremors.arcile.core.vault.domain.VaultSummary
 import dev.qtremors.arcile.core.ui.R as CoreR
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileAdaptiveFeed
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 
 /**
  * Full-screen OnlyFiles settings. Stands in for the vault browser while open, so it also draws
@@ -129,14 +126,14 @@ private fun OnlyFilesSettingsScaffold(
     snackbarHost: SnackbarHostState,
     severity: () -> ArcileFeedbackSeverity,
     modifier: Modifier,
-    content: LazyListScope.() -> Unit
+    content: LazyStaggeredGridScope.() -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     ArcileScreenScaffold(
         modifier = modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         snackbarHost = { ArcileSnackbarHost(snackbarHost, severityFor = { severity() }) },
         topBar = {
-            LargeFlexibleTopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior),
                 navigationIcon = {
@@ -147,23 +144,18 @@ private fun OnlyFilesSettingsScaffold(
             )
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = padding.calculateTopPadding())
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(
-                top = 16.dp,
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-                    MaterialTheme.spacing.screenGutter
-            ),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-            content = content
-        )
+        ArcileAdaptiveFeed(
+            modifier = Modifier.padding(top = padding.calculateTopPadding()),
+            minHorizontalPadding = 16.dp,
+            topPadding = 16.dp,
+            bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                MaterialTheme.spacing.screenGutter,
+            verticalSpacing = 24.dp
+        ) { content() }
     }
 }
 
-private fun LazyListScope.appSettingsItems(state: OnlyFilesUiState, viewModel: OnlyFilesViewModel) {
+private fun LazyStaggeredGridScope.appSettingsItems(state: OnlyFilesUiState, viewModel: OnlyFilesViewModel) {
     item(key = "locking") {
         SettingsSection(stringResource(R.string.onlyfiles_settings_locking)) {
             BackgroundLockDelaySelector(state.backgroundLockDelay, viewModel::setBackgroundLockDelay)
@@ -236,7 +228,7 @@ private fun LazyListScope.appSettingsItems(state: OnlyFilesUiState, viewModel: O
     }
 }
 
-private fun LazyListScope.vaultSettingsItems(
+private fun LazyStaggeredGridScope.vaultSettingsItems(
     vault: VaultSummary,
     state: OnlyFilesUiState,
     viewModel: OnlyFilesViewModel,

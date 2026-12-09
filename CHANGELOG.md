@@ -1,10 +1,45 @@
 # Arcile Changelog
 
 > **Project:** Arcile
-> **Version:** 2.5.2
+> **Version:** 2.5.3
 > **Last Updated:** 2026-12-09
 
 ---
+
+## [2.5.3] - 2026-12-09
+
+### Added
+- A setting to hide the now-playing button.
+- Tablets and unfolded foldables get their own layouts instead of stretched phone pages.
+- Home shows two columns.
+- Settings and the cleaner show their list beside the open page.
+- The storage map sits beside its folder list.
+- The audio player keeps the queue beside Now Playing.
+- Photo and video details open beside the media; videos keep playing.
+- OnlyFiles settings show their sections in two columns.
+- Sheets open as dialogs.
+- The navigation rail expands to show labels.
+
+### Changed
+- Single-column pages, trash, and recent files center at a readable width on large screens.
+- The mini player shows only in Audio; Home, Browse, file categories, and recent files show a now-playing button in the top bar instead.
+- Playing a song from a folder opens the player.
+- Menus split into labelled groups; the vault menu drops its unlabelled icon row.
+- Page, section, dialog, and empty state titles use Title Case.
+
+### Fixed
+- Recent file cards on Home no longer grow huge on tablets.
+- The second Browse pane loads without being tapped first.
+- Expanded page titles and sheet text are back to their earlier size.
+- Top bar buttons match the search field and use one filled style on every page.
+- Settings rows, section titles, breadcrumbs, and Home section links line up on one edge.
+- Gallery date labels, sheet header buttons, cleaner buttons, and Home's empty recent card line up with the content around them.
+- Settings cards, Quick Access, Utilities, and vault rows share one layout.
+- Trash no longer claims files are deleted after 30 days.
+- Opening a video while music is loaded no longer crashes the app.
+- Page bars and the new folder button are no longer pushed up by the mini player.
+- Recent files, empty folders, menus, onboarding, and the cleaner use clearer wording.
+- Date presets, storage groups, APK install status, photo and archive details, cleaner time left, and audio editor steps are translated.
 
 ## [2.5.2] - 2026-12-09
 

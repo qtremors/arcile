@@ -84,7 +84,7 @@ internal fun StorageUsageSegmentList(
                 val segmentDescription = pluralStringResource(
                     R.plurals.storage_usage_map_segment_description,
                     node.childCount,
-                    node.name,
+                    node.displayName(),
                     formatFileSize(context, node.sizeBytes),
                     node.childCount
                 )
@@ -150,7 +150,7 @@ internal fun StorageUsageSegmentList(
                     },
                     content = {
                         Text(
-                            text = node.name,
+                            text = node.displayName(),
                             style = MaterialTheme.typography.bodyMediumBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

@@ -1,12 +1,10 @@
 package dev.qtremors.arcile.feature.quickaccess
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItemDefaults
@@ -20,6 +18,7 @@ import dev.qtremors.arcile.core.storage.domain.QuickAccessItem
 import dev.qtremors.arcile.core.storage.domain.QuickAccessType
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.spacing
+import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 
 @Composable
 internal fun QuickAccessSections(
@@ -38,13 +37,13 @@ internal fun QuickAccessSections(
     val appsTitle = stringResource(R.string.quick_access_section_apps)
     val filesTitle = stringResource(R.string.quick_access_section_files)
 
-    LazyColumn(
+    ReadableLazyColumn(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-        contentPadding = PaddingValues(
-            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-                MaterialTheme.spacing.toolbarBottomGap
-        )
+        minHorizontalPadding = 0.dp,
+        topPadding = 0.dp,
+        bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+            MaterialTheme.spacing.toolbarBottomGap,
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
     ) {
         quickAccessSection(
             title = shownOnHomeTitle,

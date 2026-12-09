@@ -1,9 +1,10 @@
 package dev.qtremors.arcile.feature.activitylog.ui
 
+import dev.qtremors.arcile.core.ui.TopBarActionGroup
+import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -47,11 +47,12 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -123,7 +124,7 @@ internal fun ActivityLogScreen(
         modifier = Modifier.arcileTopAppBarNestedScroll(topBarScrollBehavior),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            LargeFlexibleTopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(stringResource(R.string.activity_log_title)) },
                 navigationIcon = {
                     IconButton(
@@ -134,14 +135,16 @@ internal fun ActivityLogScreen(
                     }
                 },
                 actions = {
-                    val onClearClick = { showClearConfirmation = true }
-                    IconButton(
-                        onClick = withTapHaptic(onClearClick),
-                        enabled = entries.isNotEmpty(),
-                        shapes = IconButtonDefaults.shapes()
-                    ) {
-                        Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.activity_log_clear_action))
-                    }
+                    TopBarActionGroup(
+                        actions = listOf(
+                            ToolbarAction(
+                                icon = Icons.Default.DeleteSweep,
+                                contentDescription = stringResource(R.string.activity_log_clear_action),
+                                enabled = entries.isNotEmpty(),
+                                onClick = { showClearConfirmation = true }
+                            )
+                        )
+                    )
                 },
                 scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior)
             )
@@ -163,14 +166,12 @@ internal fun ActivityLogScreen(
             return@Scaffold
         }
 
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-                    MaterialTheme.spacing.screenGutter
-            ),
+        ReadableLazyColumn(
+            modifier = Modifier.padding(padding),
+            minHorizontalPadding = 0.dp,
+            topPadding = 0.dp,
+            bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                MaterialTheme.spacing.screenGutter,
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             activityGroups.forEach { group ->

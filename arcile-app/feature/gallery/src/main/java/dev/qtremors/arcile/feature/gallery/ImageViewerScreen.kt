@@ -1,5 +1,13 @@
 package dev.qtremors.arcile.feature.gallery
 
+import dev.qtremors.arcile.core.ui.isExpandedWindow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material3.FilledTonalButton
 import dev.qtremors.arcile.core.ui.viewer.ZoomableImageViewer
 import dev.qtremors.arcile.core.ui.viewer.ImageViewerBottomChrome
@@ -64,6 +72,9 @@ internal enum class ViewerBackAction {
     ExitViewer
 }
 
+/** Image details beside the photo on large screens: wide enough for two-column camera rows. */
+private val ViewerDetailsPaneWidth = 400.dp
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ImageViewerScreen(
@@ -90,6 +101,8 @@ internal fun ImageViewerScreen(
     val haptics = rememberArcileHaptics()
     val isDeleteDialogVisible = state.showTrashConfirmation || state.showPermanentDeleteConfirmation || state.showMixedDeleteExplanation
     val showMetadataSheet = !readOnly && state.viewerMetadataPath != null
+    // Large screens show details beside the image rather than as a page swiped up over it.
+    val detailsBeside = !readOnly && isExpandedWindow()
 
     var backProgress by remember { mutableFloatStateOf(0f) }
     var isBackPredicting by remember { mutableStateOf(false) }
@@ -273,8 +286,8 @@ internal fun ImageViewerScreen(
                     val showEraseDialog = state.viewerEraseDialogPath == file.reference
 
                     val verticalPagerState = rememberPagerState(
-                        initialPage = if (!readOnly && state.viewerMetadataPath == file.reference) 1 else 0,
-                        pageCount = { if (readOnly) 1 else 2 }
+                        initialPage = if (!readOnly && !detailsBeside && state.viewerMetadataPath == file.reference) 1 else 0,
+                        pageCount = { if (readOnly || detailsBeside) 1 else 2 }
                     )
 
                     val isCurrentPage = pagerState.currentPage == page
@@ -302,8 +315,8 @@ internal fun ImageViewerScreen(
                         }
                     }
 
-                    LaunchedEffect(showMetadataSheet, isCurrentPage) {
-                        if (isCurrentPage) {
+                    LaunchedEffect(showMetadataSheet, isCurrentPage, detailsBeside) {
+                        if (isCurrentPage && !detailsBeside) {
                             val shouldShowMetadata = state.viewerMetadataPath == file.reference
                             if (shouldShowMetadata && verticalPagerState.currentPage == 0) {
                                 verticalPagerState.animateScrollToPage(1, animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow))
@@ -313,8 +326,8 @@ internal fun ImageViewerScreen(
                         }
                     }
 
-                    LaunchedEffect(verticalPagerState.currentPage, isCurrentPage) {
-                        if (isCurrentPage) {
+                    LaunchedEffect(verticalPagerState.currentPage, isCurrentPage, detailsBeside) {
+                        if (isCurrentPage && !detailsBeside) {
                             viewModel.setViewerMetadataVisible(
                                 path = file.reference,
                                 visible = verticalPagerState.currentPage == 1
@@ -322,9 +335,25 @@ internal fun ImageViewerScreen(
                         }
                     }
 
+                    val metadataPanel: @Composable () -> Unit = {
+                        MetadataSheet(
+                            file = file,
+                            metadata = metadata,
+                            isSaving = state.viewerMetadataSavingPath == file.reference,
+                            metadataRevision = state.viewerMetadataRevision,
+                            onSaveMetadata = { update ->
+                                viewModel.updateMetadata(file.reference, update)
+                            },
+                            onEraseMetadata = { viewModel.setViewerEraseDialogPath(file.reference) },
+                            onDismiss = { viewModel.setViewerMetadataVisible(null, visible = false) }
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxSize()) {
                     VerticalPager(
                         state = verticalPagerState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                         userScrollEnabled = (verticalPagerState.currentPage == 1) || (currentScale <= 1.05f),
                         beyondViewportPageCount = 1,
                         flingBehavior = PagerDefaults.flingBehavior(
@@ -361,19 +390,21 @@ internal fun ImageViewerScreen(
                                         }
                                     }
                             ) {
-                                MetadataSheet(
-                                    file = file,
-                                    metadata = metadata,
-                                    isSaving = state.viewerMetadataSavingPath == file.reference,
-                                    metadataRevision = state.viewerMetadataRevision,
-                                    onSaveMetadata = { update ->
-                                        viewModel.updateMetadata(file.reference, update)
-                                    },
-                                    onEraseMetadata = { viewModel.setViewerEraseDialogPath(file.reference) },
-                                    onDismiss = { viewModel.setViewerMetadataVisible(null, visible = false) }
-                                )
+                                metadataPanel()
                             }
                         }
+                    }
+                    AnimatedVisibility(
+                        visible = detailsBeside && state.viewerMetadataPath == file.reference,
+                        enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
+                        exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(ViewerDetailsPaneWidth)
+                                .fillMaxHeight()
+                        ) { metadataPanel() }
+                    }
                     }
 
                     if (!readOnly && showEraseDialog) {

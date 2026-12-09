@@ -2,6 +2,8 @@
 
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.TextButtonLabelInset
+import androidx.compose.foundation.layout.offset
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.text.style.TextOverflow
@@ -154,6 +156,8 @@ internal fun VaultExternalGrantsDialog(
                             },
                             trailingContent = {
                                 TextButton(
+                                    // The trailing slot already leaves 16 dp; this keeps the label there, not 32 dp in.
+                                    modifier = Modifier.offset(x = TextButtonLabelInset),
                                     enabled = revoking == null,
                                     onClick = withTapHaptic {
                                         revoking = grant.token

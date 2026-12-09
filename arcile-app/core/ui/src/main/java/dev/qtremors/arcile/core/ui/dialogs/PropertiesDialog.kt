@@ -46,6 +46,8 @@ import dev.qtremors.arcile.core.storage.domain.PropertiesAccessStatus
 import dev.qtremors.arcile.core.presentation.PropertiesUiModel
 import dev.qtremors.arcile.core.ui.metadata.VisualMediaMetadata
 import dev.qtremors.arcile.core.ui.metadata.MediaMetadataSectionHeader
+import dev.qtremors.arcile.core.ui.metadata.cameraMetadataRows
+import dev.qtremors.arcile.core.ui.metadata.locationMetadataRows
 import dev.qtremors.arcile.core.ui.metadata.SharedImageMetadataReader
 import dev.qtremors.arcile.core.ui.metadata.formatMediaResolution
 import dev.qtremors.arcile.core.presentation.formatFileSize
@@ -183,13 +185,13 @@ fun PropertiesDialog(
                         model.mimeTypeSummary?.let { PropertiesRow(stringResource(R.string.properties_type), it) }
                         model.extensionSummary?.let { PropertiesRow(stringResource(R.string.properties_extension), it.uppercase()) }
                         model.archiveSummary?.let { archive ->
-                            PropertiesRow("Archive format", archive.format.displayName)
-                            PropertiesRow("Archive entries", archive.entryCount.toString())
-                            PropertiesRow("Archive files", archive.fileCount.toString())
-                            PropertiesRow("Archive folders", archive.folderCount.toString())
-                            PropertiesRow("Uncompressed size", formatFileSize(context, archive.totalUncompressedSize))
+                            PropertiesRow(stringResource(R.string.properties_archive_format), archive.format.displayName)
+                            PropertiesRow(stringResource(R.string.properties_archive_entries), archive.entryCount.toString())
+                            PropertiesRow(stringResource(R.string.properties_archive_files), archive.fileCount.toString())
+                            PropertiesRow(stringResource(R.string.properties_archive_folders), archive.folderCount.toString())
+                            PropertiesRow(stringResource(R.string.properties_uncompressed_size), formatFileSize(context, archive.totalUncompressedSize))
                             archive.compressionRatio?.let {
-                                PropertiesRow("Compression ratio", "${(it * 100).toInt()}%")
+                                PropertiesRow(stringResource(R.string.properties_compression_ratio), stringResource(R.string.properties_percent_value, (it * 100).toInt()))
                             }
                         }
                         if (!model.isSingleItem) {
@@ -249,36 +251,18 @@ private fun ImageExifSections(
     cameraTitle: String,
     locationTitle: String
 ) {
-    if (metadata == null) return
-    val hasCamera = metadata.cameraMaker != null ||
-        metadata.cameraModel != null ||
-        metadata.lensModel != null ||
-        metadata.iso != null ||
-        metadata.exposureTime != null ||
-        metadata.fNumber != null ||
-        metadata.focalLength != null ||
-        metadata.whiteBalance != null ||
-        metadata.flash != null
-    if (hasCamera) {
+    val cameraRows = cameraMetadataRows(metadata)
+    if (cameraRows.isNotEmpty()) {
         Spacer(modifier = Modifier.height(10.dp))
         MediaMetadataSectionHeader(title = cameraTitle)
-        if (metadata.cameraMaker != null || metadata.cameraModel != null) {
-            PropertiesRow("Device", listOfNotNull(metadata.cameraMaker, metadata.cameraModel).joinToString(" "))
-        }
-        metadata.lensModel?.let { PropertiesRow("Lens", it) }
-        metadata.exposureTime?.let { PropertiesRow("Exposure Time", it) }
-        metadata.fNumber?.let { PropertiesRow("Aperture", "f/$it") }
-        metadata.iso?.let { PropertiesRow("ISO", it.toString()) }
-        metadata.focalLength?.let { PropertiesRow("Focal Length", "$it mm") }
-        metadata.whiteBalance?.let { PropertiesRow("White Balance", it) }
-        metadata.flash?.let { PropertiesRow("Flash", it) }
+        cameraRows.forEach { PropertiesRow(it.label, it.value) }
     }
 
-    if (metadata.latitude != null && metadata.longitude != null) {
+    val locationRows = locationMetadataRows(metadata)
+    if (locationRows.isNotEmpty()) {
         Spacer(modifier = Modifier.height(10.dp))
         MediaMetadataSectionHeader(title = locationTitle)
-        PropertiesRow("Coordinates", "${metadata.latitude}, ${metadata.longitude}")
-        metadata.altitude?.let { PropertiesRow("Altitude", "$it m") }
+        locationRows.forEach { PropertiesRow(it.label, it.value) }
     }
 }
 

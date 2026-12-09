@@ -97,7 +97,7 @@ fun <D : Any> FileConflictReviewDialog(
 ) {
     val haptics = rememberArcileHaptics()
     val resolutions = remember(conflicts) { mutableMapOf<String, D>() }
-    val formatter = rememberDateFormatter("MMM dd, yyyy · HH:mm")
+    val formatter = rememberDateFormatter("MMM dd, yyyy • HH:mm")
 
     var currentIndex by remember(conflicts) { mutableIntStateOf(0) }
     var applyToAll by remember(conflicts) { mutableStateOf(false) }

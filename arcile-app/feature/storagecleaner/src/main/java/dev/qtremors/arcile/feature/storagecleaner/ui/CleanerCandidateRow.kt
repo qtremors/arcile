@@ -140,11 +140,6 @@ internal fun CleanerCandidateListItem(
         leadingContent = {
             CleanerFilePreview(
                 file = file,
-                badgeBgColor = if (selected) {
-                    MaterialTheme.colorScheme.surfaceContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                },
                 modifier = Modifier
                     .clip(CircleShape)
                     .testTag("cleaner_thumbnail_${file.absolutePath}")

@@ -1,11 +1,14 @@
 package dev.qtremors.arcile.feature.storageusage.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.storage.domain.StorageUsageNode
 import dev.qtremors.arcile.core.storage.domain.StorageUsageNodeKind
 import dev.qtremors.arcile.core.storage.domain.StorageUsageScanStatus
+import dev.qtremors.arcile.core.ui.R
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -15,6 +18,15 @@ import kotlin.math.min
 private const val MAX_SUNBURST_DEPTH = 5
 private const val MAX_SUNBURST_SEGMENTS = 240
 private const val MAX_SUNBURST_CHILDREN_PER_NODE = 24
+private const val SYSTEM_OTHER_PATH_SUFFIX = "/__system_other__"
+
+/** Grouped nodes carry an internal English name; show them with a localized label. */
+@Composable
+internal fun StorageUsageNode.displayName(): String = when {
+    kind != StorageUsageNodeKind.Grouped -> name
+    path.endsWith(SYSTEM_OTHER_PATH_SUFFIX) -> stringResource(R.string.storage_usage_system_other)
+    else -> stringResource(R.string.storage_usage_other_small_items)
+}
 
 internal data class RingSegment(
     val node: StorageUsageNode,
@@ -195,7 +207,7 @@ internal fun buildSegments(
             segments += RingSegment(
                 node = StorageUsageNode(
                     name = "System & Other",
-                    path = "${root.path}/__system_other__",
+                    path = "${root.path}$SYSTEM_OTHER_PATH_SUFFIX",
                     sizeBytes = systemBytes,
                     kind = StorageUsageNodeKind.Grouped,
                     childCount = 0,

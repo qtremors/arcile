@@ -288,7 +288,7 @@ internal fun MediaGalleryContent(
                                     groupedFiles.forEach { (section, filesInSection) ->
                                         if (filesInSection.isNotEmpty()) {
                                             item(span = StaggeredGridItemSpan.FullLine) {
-                                                CategorySectionHeader(section.label)
+                                                CategorySectionHeader(section.label, horizontalPadding = 0.dp)
                                             }
                                             items(filesInSection, key = { it.reference }) { file ->
                                                 GalleryMediaItem(
@@ -346,7 +346,7 @@ internal fun MediaGalleryContent(
                                     groupedFiles.forEach { (section, filesInSection) ->
                                         if (filesInSection.isNotEmpty()) {
                                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                                CategorySectionHeader(section.label)
+                                                CategorySectionHeader(section.label, horizontalPadding = 0.dp)
                                             }
                                             items(filesInSection, key = { it.reference }) { file ->
                                                 GalleryMediaItem(

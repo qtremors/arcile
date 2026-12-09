@@ -4,13 +4,10 @@ import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import android.content.Intent
 import androidx.core.net.toUri
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,7 +21,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +68,7 @@ import dev.qtremors.arcile.core.operation.android.apk.ApkUpdateCandidate
 import dev.qtremors.arcile.core.operation.android.apk.OnDeviceApkDiscovery
 import kotlinx.coroutines.launch
 import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -139,7 +137,7 @@ internal fun PluginsScreen(
     ArcileScreenScaffold(
         modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         topBar = {
-            LargeFlexibleTopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(stringResource(R.string.plugins_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 scrollBehavior = dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior(scrollBehavior),
                 navigationIcon = {
@@ -164,9 +162,11 @@ internal fun PluginsScreen(
                 description = stringResource(R.string.plugins_empty_description)
             )
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            ReadableLazyColumn(
+                modifier = Modifier.padding(top = padding.calculateTopPadding()),
+                minHorizontalPadding = 16.dp,
+                topPadding = 16.dp,
+                bottomPadding = 16.dp,
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
                 item { ArcileSectionHeader(text = stringResource(R.string.plugins_available)) }

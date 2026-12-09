@@ -29,7 +29,7 @@ class ConflictCardTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val formatter = SimpleDateFormat("MMM dd, yyyy · HH:mm", Locale.US)
+    private val formatter = SimpleDateFormat("MMM dd, yyyy • HH:mm", Locale.US)
 
     private val sourceFile = FileModel(
         name = "report_incoming.pdf",

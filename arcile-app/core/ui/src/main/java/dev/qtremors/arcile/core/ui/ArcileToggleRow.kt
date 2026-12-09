@@ -50,8 +50,8 @@ fun ArcileToggleRow(
                 }
             }
         },
-        content = { Text(title) },
-        supportingContent = description?.takeIf { it.isNotBlank() }?.let { { Text(it) } },
+        content = { Text(title, style = rowTitleStyle()) },
+        supportingContent = description?.takeIf { it.isNotBlank() }?.let { { Text(it, style = rowSupportingStyle()) } },
         trailingContent = {
             Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
                 ExpressiveSwitch(
@@ -108,8 +108,8 @@ fun ArcileChoiceRow(
                 }
             }
         } else null,
-        supportingContent = description?.takeIf { it.isNotBlank() }?.let { { Text(it) } },
-        content = { Text(title) },
+        supportingContent = description?.takeIf { it.isNotBlank() }?.let { { Text(it, style = rowSupportingStyle()) } },
+        content = { Text(title, style = rowTitleStyle()) },
         colors = ListItemDefaults.segmentedColors(
             containerColor = containerColor,
             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,

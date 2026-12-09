@@ -1,5 +1,11 @@
 package dev.qtremors.arcile.feature.trash.ui
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.PaddingValues
+import dev.qtremors.arcile.core.ui.readableHorizontalInset
+import dev.qtremors.arcile.core.ui.ArcileAdaptiveContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,9 +72,18 @@ internal fun TrashList(
     val yesterdayLabel = stringResource(R.string.yesterday)
     val olderLabel = stringResource(R.string.older)
 
+    val layoutDirection = LocalLayoutDirection.current
+    ArcileAdaptiveContainer { containerWidth ->
+    // Centered on large screens so rows stay readable instead of stretching edge to edge.
+    val inset = readableHorizontalInset(containerWidth, 0.dp)
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
-        contentPadding = contentPadding,
+        contentPadding = PaddingValues(
+            start = contentPadding.calculateStartPadding(layoutDirection) + inset,
+            top = contentPadding.calculateTopPadding(),
+            end = contentPadding.calculateEndPadding(layoutDirection) + inset,
+            bottom = contentPadding.calculateBottomPadding()
+        ),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
     ) {
         groupedTrash(files, todayLabel, yesterdayLabel, olderLabel).forEach { (label, groupItems) ->
@@ -103,6 +118,7 @@ internal fun TrashList(
                 )
             }
         }
+    }
     }
 }
 

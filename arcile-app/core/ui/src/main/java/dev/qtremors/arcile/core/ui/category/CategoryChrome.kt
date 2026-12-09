@@ -122,7 +122,8 @@ fun CategoryFloatingTopBar(
     modifier: Modifier = Modifier,
     searchFilters: SearchFilters? = null,
     onSearchFiltersChange: ((SearchFilters) -> Unit)? = null,
-    showCategoryFilter: Boolean = false
+    showCategoryFilter: Boolean = false,
+    showNowPlaying: Boolean = true
 ) {
     val haptics = rememberArcileHaptics()
     var showOverflow by rememberSaveable { mutableStateOf(false) }
@@ -169,7 +170,8 @@ fun CategoryFloatingTopBar(
     Box(
         modifier = modifier
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            // Same spot as the search bar it turns into: 12 dp sides, 64 dp tall.
+            .padding(horizontal = 12.dp, vertical = 4.dp)
             .height(56.dp)
     ) {
         val navigateBack = {
@@ -200,6 +202,7 @@ fun CategoryFloatingTopBar(
                 .align(Alignment.CenterEnd)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (showNowPlaying) dev.qtremors.arcile.core.ui.LocalTopBarNowPlaying.current?.invoke()
                 SplitButtonGroup(
                     actions = listOf(
                         ToolbarAction(
@@ -306,7 +309,8 @@ fun CategorySelectionTopBar(
     BoxWithConstraints(
         modifier = modifier
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            // Same spot as the search bar it turns into: 12 dp sides, 64 dp tall.
+            .padding(horizontal = 12.dp, vertical = 4.dp)
             .height(56.dp)
     ) {
         val compactText = maxWidth < 420.dp || LocalDensity.current.fontScale > 1.3f

@@ -66,7 +66,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -127,6 +126,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 data class PdfPageSize(
     val width: Int,
     val height: Int
@@ -638,7 +638,7 @@ fun StandalonePdfViewer(
     }
 
     if (infoVisible) {
-        ModalBottomSheet(
+        ArcileModalSheet(
             onDismissRequest = { infoVisible = false },
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         ) {

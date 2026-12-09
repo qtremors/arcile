@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -79,7 +80,9 @@ fun EmptyState(
     icon: ImageVector? = null,
     title: String? = null,
     description: String? = null,
-    action: (@Composable () -> Unit)? = null
+    action: (@Composable () -> Unit)? = null,
+    /** Side inset of the card; pass the page gutter when the state sits inside a padded section. */
+    horizontalPadding: Dp = 24.dp
 ) {
     val reduceMotion = LocalReducedMotionEnabled.current
     val visuals = emptyStateVisuals(variant)
@@ -104,7 +107,7 @@ fun EmptyState(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = horizontalPadding),
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.45f),
             border = BorderStroke(

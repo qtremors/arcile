@@ -1,9 +1,10 @@
 package dev.qtremors.arcile.feature.storageusage.ui
 
+import dev.qtremors.arcile.core.ui.TopBarActionGroup
+import dev.qtremors.arcile.core.ui.ToolbarAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -32,7 +32,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +79,7 @@ import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.feature.storageusage.StorageOverviewState
 import dev.qtremors.arcile.feature.storageusage.StorageUsageUiState
 import kotlinx.coroutines.delay
+import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -174,7 +175,7 @@ internal fun StorageDashboardScreen(
         modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            LargeFlexibleTopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(stringResource(R.string.storage_dashboard_title)) },
                 navigationIcon = {
                     IconButton(
@@ -186,12 +187,15 @@ internal fun StorageDashboardScreen(
                 },
                 actions = {
                     if (explicitScope || selectedTabIndex == 1) {
-                        IconButton(onClick = withTapHaptic(onRefreshUsage), shapes = IconButtonDefaults.shapes()) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.refresh)
+                        TopBarActionGroup(
+                            actions = listOf(
+                                ToolbarAction(
+                                    icon = Icons.Default.Refresh,
+                                    contentDescription = stringResource(R.string.refresh),
+                                    onClick = onRefreshUsage
+                                )
                             )
-                        }
+                        )
                     }
                 },
                 scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior)
@@ -292,12 +296,10 @@ private fun StorageSummaryTab(
     onCategoryClick: (String, String?) -> Unit,
     onOpenRootStorage: () -> Unit
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            top = 8.dp,
-            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + MaterialTheme.spacing.screenGutter
-        ),
+    ReadableLazyColumn(
+        minHorizontalPadding = 0.dp,
+        topPadding = 8.dp,
+        bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + MaterialTheme.spacing.screenGutter,
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
     ) {
         if (isTemporarySelection && selectedVolume != null) {

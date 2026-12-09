@@ -54,7 +54,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
@@ -95,6 +94,7 @@ import dev.qtremors.arcile.core.ui.theme.getCategoryColor
 import dev.qtremors.arcile.core.ui.theme.sheet
 import dev.qtremors.arcile.core.ui.theme.FieldShape
 import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 
 private data class ExtensionGroup(
     val id: String,
@@ -161,7 +161,7 @@ internal fun SettingsFileOpeningSection(
         var expandedGroup by rememberSaveable { mutableStateOf<String?>(null) }
         var customExtension by rememberSaveable { mutableStateOf("") }
 
-        ModalBottomSheet(
+        ArcileModalSheet(
             onDismissRequest = { showSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             shape = ExpressiveShapes.sheet,

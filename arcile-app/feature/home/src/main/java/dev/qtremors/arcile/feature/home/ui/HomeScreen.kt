@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.home.ui
 
+import dev.qtremors.arcile.core.ui.TextButtonLabelInset
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.theme.spacing
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
@@ -77,6 +77,8 @@ import dev.qtremors.arcile.core.ui.image.ThumbnailKey
 import dev.qtremors.arcile.core.ui.image.ThumbnailType
 import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
 import dev.qtremors.arcile.feature.home.ui.components.homeCarouselRenderedThumbnailSizePx
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import dev.qtremors.arcile.core.ui.ArcileAdaptiveFeed
 import dev.qtremors.arcile.feature.home.ui.components.homeCarouselThumbnailSizePx
 import dev.qtremors.arcile.feature.home.ui.components.homeThumbnailCacheKey
 import dev.qtremors.arcile.feature.home.ui.components.homeThumbnailRequestData
@@ -185,6 +187,7 @@ internal fun HomeScreen(
                 title = stringResource(R.string.app_name),
                 selectionCount = 0,
                 options = dev.qtremors.arcile.core.ui.ArcileTopBarOptions(
+                    showNowPlaying = true,
                     showSettingsIcon = true,
                     showSearchAction = false,
                     showSortAction = false,
@@ -200,15 +203,17 @@ internal fun HomeScreen(
                         onClick = { showHomeLayoutDialog = true }
                     ),
                     ArcileTopBarMenuAction(
-                        label = stringResource(R.string.home_title),
+                        label = stringResource(R.string.start_on_home),
                         icon = Icons.Default.Home,
                         selected = appStartPage == AppStartPage.HOME,
+                        group = 1,
                         onClick = { onAppStartPageChange(AppStartPage.HOME) }
                     ),
                     ArcileTopBarMenuAction(
-                        label = stringResource(R.string.browse_title),
+                        label = stringResource(R.string.start_on_browse),
                         icon = Icons.Default.Folder,
                         selected = appStartPage == AppStartPage.BROWSER,
+                        group = 1,
                         onClick = { onAppStartPageChange(AppStartPage.BROWSER) }
                     )
                 ),
@@ -247,16 +252,20 @@ internal fun HomeScreen(
                     )
                 }
             ) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + MaterialTheme.spacing.screenGutter
-                    )
+                ArcileAdaptiveFeed(
+                    minHorizontalPadding = 0.dp,
+                    topPadding = 0.dp,
+                    bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + MaterialTheme.spacing.screenGutter,
+                    verticalSpacing = 0.dp,
+                    columnSpacing = MaterialTheme.spacing.small
                 ) {
 
                     if (state.showClassificationPrompt && state.unclassifiedVolumes.isNotEmpty()) {
                         val volume = state.unclassifiedVolumes.first()
-                        item(key = "classification_prompt_${volume.id}") {
+                        item(
+                            key = "classification_prompt_${volume.id}",
+                            span = StaggeredGridItemSpan.FullLine
+                        ) {
                             StorageClassificationPrompt(
                                 volume = volume,
                                 onClassify = { kind ->
@@ -358,8 +367,9 @@ internal fun HomeScreen(
                                         displayedRecentFiles.isEmpty() && !state.isLoading -> EmptyState(
                                             variant = EmptyStateVariant.Recent,
                                             title = stringResource(R.string.no_recent_files),
-                                            description = stringResource(R.string.no_recent_files_description),
-                                            modifier = Modifier.fillMaxWidth()
+                                            description = stringResource(R.string.no_recent_files_today_description),
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalPadding = MaterialTheme.spacing.medium
                                         )
                                         displayedRecentFiles.isNotEmpty() ->
                                             dev.qtremors.arcile.feature.home.ui.components.RecentFilesCarousel(
@@ -381,7 +391,9 @@ internal fun HomeScreen(
                         }
                     }
 
-                    item { Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium)) }
+                    item(span = StaggeredGridItemSpan.FullLine) {
+                        Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
+                    }
                 }
             }
         }
@@ -410,7 +422,8 @@ private fun HomeSectionContainer(
                     .padding(
                         start = MaterialTheme.spacing.medium,
                         top = if (isFirst) MaterialTheme.spacing.none else MaterialTheme.spacing.medium,
-                        end = MaterialTheme.spacing.medium,
+                        // The text button pads its label; this puts the label on the gutter.
+                        end = if (action != null) MaterialTheme.spacing.medium - TextButtonLabelInset else MaterialTheme.spacing.medium,
                         bottom = MaterialTheme.spacing.small
                     )
                     .sizeIn(minHeight = 48.dp),
