@@ -9,8 +9,9 @@
     <string name="notification_channel_file_operations_description">Progress of copy, move, delete, and archive operations</string>
 
     <string name="file_operation_shredding_files">Shredding files</string>
+    <string name="file_operation_renaming_files">Renaming files</string>
     <string name="shred_permanently_checkbox">Securely shred files</string>
-    <string name="shred_permanently_checkbox_description">Overwrite files before deleting when storage permits; unsupported files will be reported as failed</string>
+    <string name="shred_permanently_checkbox_description">Overwrites contents first. Files that can\'t be overwritten fail.</string>
     <string name="theme_preset_none">Default</string>
     <string name="theme_preset_dracula">Dracula</string>
     <string name="theme_preset_tokyo_night">Tokyo Night</string>

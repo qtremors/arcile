@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.qtremors.arcile.core.operation.BulkFileOperationCoordinator
 import dev.qtremors.arcile.core.operation.BulkFileOperationEvent
-import dev.qtremors.arcile.core.operation.BulkFileOperationType
 import dev.qtremors.arcile.core.operation.NoOpBulkFileOperationCoordinator
 import dev.qtremors.arcile.core.storage.domain.StorageUsageScanner
 import dev.qtremors.arcile.core.storage.domain.VolumeRepository
@@ -64,7 +63,7 @@ internal class StorageUsageViewModel @Inject constructor(
         viewModelScope.launch {
             bulkFileOperationCoordinator.events.collect { event ->
                 val request = (event as? BulkFileOperationEvent.Completed)?.request ?: return@collect
-                if (request.type.refreshesStorageUsage()) {
+                if (request.type.changesStorageUsage) {
                     scanner.invalidateStorageUsage(request.sourcePaths)
                     refresh(forceScan = false)
                 }
@@ -226,16 +225,3 @@ internal class StorageUsageViewModel @Inject constructor(
         }
     }
 }
-
-private fun BulkFileOperationType.refreshesStorageUsage(): Boolean =
-    when (this) {
-        BulkFileOperationType.MOVE,
-        BulkFileOperationType.TRASH,
-        BulkFileOperationType.DELETE,
-        BulkFileOperationType.SHRED,
-        BulkFileOperationType.CREATE_SYNTHETIC,
-        BulkFileOperationType.EXTRACT_ARCHIVE,
-        BulkFileOperationType.CREATE_ARCHIVE,
-        BulkFileOperationType.SAVE_TO_ARCILE_IMPORT -> true
-        BulkFileOperationType.COPY -> false
-    }

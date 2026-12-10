@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -86,6 +87,31 @@ class StorageQueryClientTest {
         assertEquals(first, second)
         assertTrue(lastSelection.orEmpty().contains(MediaStore.MediaColumns.VOLUME_NAME))
         assertTrue(allSelectionArgs.any { it == MediaStore.VOLUME_EXTERNAL_PRIMARY })
+    }
+
+    @Test
+    fun `rows inside dot folders such as the trash stay out of default queries`() {
+        val root = fsPath("storage", "emulated", "0")
+        val volumes = listOf(storageVolume("primary", root, isPrimary = true))
+        fun row(relative: String, name: String) = MediaStoreFileRow(
+            id = 1L,
+            rawPath = File(File(root, relative), name).path,
+            displayName = name,
+            relativePath = "$relative/",
+            volumeName = MediaStore.VOLUME_EXTERNAL_PRIMARY,
+            size = 34L,
+            lastModified = 1L,
+            dateAdded = 1L,
+            width = null,
+            height = null,
+            mimeType = "application/octet-stream"
+        )
+        val trashed = row(".arcile/.trash", "a85d7a85-dea6-4262-8838-7f1d50eeed3b")
+        val visible = row("Download", "notes.txt")
+
+        assertFalse(rowMatchesScope(trashed, StorageScope.AllStorage, volumes))
+        assertTrue(rowMatchesScope(trashed, StorageScope.AllStorage, volumes, includeHidden = true))
+        assertTrue(rowMatchesScope(visible, StorageScope.AllStorage, volumes))
     }
 
     @Test

@@ -42,7 +42,6 @@ import dev.qtremors.arcile.core.storage.domain.ConflictResolution
 import dev.qtremors.arcile.core.storage.domain.FileConflict
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.lists.thumbnailRequestData
-import java.text.SimpleDateFormat
 import java.util.Date
 
 internal val ConflictWideLayoutMinWidth = 600.dp
@@ -51,7 +50,7 @@ internal val ConflictWideLayoutMinWidth = 600.dp
 fun ConflictCard(
     conflict: FileConflict,
     resolution: ConflictResolution?,
-    formatter: SimpleDateFormat,
+    formatter: java.text.DateFormat,
     onResolutionChange: (ConflictResolution) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -68,9 +67,8 @@ fun ConflictCard(
     val isSourceDirectory = conflict.sourceFile.isDirectory
     val isExistingDirectory = conflict.existingFile.isDirectory
 
-    val isIdentical = !isSourceDirectory && !isExistingDirectory &&
-        conflict.sourceFile.size == conflict.existingFile.size &&
-        conflict.sourceFile.lastModified == conflict.existingFile.lastModified
+    // Only a byte comparison proves two files identical; equal size and date can still differ.
+    val isIdentical = !isSourceDirectory && !isExistingDirectory && conflict.contentsMatch == true
 
     val isSourceNewer = !isIdentical && conflict.sourceFile.lastModified > conflict.existingFile.lastModified
     val isExistingNewer = !isIdentical && conflict.existingFile.lastModified > conflict.sourceFile.lastModified
@@ -217,7 +215,7 @@ fun ConflictCard(
 private fun ConflictFileInfoPanel(
     label: String,
     file: FileModel,
-    formatter: SimpleDateFormat,
+    formatter: java.text.DateFormat,
     isNewer: Boolean,
     isLarger: Boolean,
     isIncoming: Boolean,

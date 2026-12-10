@@ -27,7 +27,8 @@ interface BulkFileOperationCoordinator {
         archiveCompressionLevel: ArchiveCompressionLevel? = null,
         importItems: List<SaveToArcileImportItem> = emptyList(),
         presentationOwnerId: String? = null,
-        clipboardSessionId: String? = null
+        clipboardSessionId: String? = null,
+        renames: Map<String, String> = emptyMap()
     ): Boolean
 
     fun startImportOperation(
@@ -79,7 +80,8 @@ object NoOpBulkFileOperationCoordinator : BulkFileOperationCoordinator {
         archiveCompressionLevel: ArchiveCompressionLevel?,
         importItems: List<SaveToArcileImportItem>,
         presentationOwnerId: String?,
-        clipboardSessionId: String?
+        clipboardSessionId: String?,
+        renames: Map<String, String>
     ): Boolean = false
 
     override fun cancelActiveOperation() = Unit

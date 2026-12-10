@@ -121,6 +121,11 @@ fun FileRowUiModel.displaySubtitle(visibility: FileDetailVisibility = FileDetail
     val stats = folderStats
     if (stats == null) return stringResource(R.string.folder_stats_pending)
     if (stats.status == FolderStatsStatus.Unavailable) return stringResource(R.string.folder_stats_unavailable)
+    // Nothing readable inside: "0 files" would claim an empty folder that Android is only hiding.
+    if (stats.status == FolderStatsStatus.Partial && stats.fileCount == 0L) {
+        return stringResource(R.string.folder_stats_unavailable)
+    }
+    if (stats.fileCount == 0L && visibility.itemCount) return stringResource(R.string.folder_stats_empty)
     val filesLabel = pluralStringResource(
         R.plurals.folder_stats_files,
         stats.fileCount.toInt(),

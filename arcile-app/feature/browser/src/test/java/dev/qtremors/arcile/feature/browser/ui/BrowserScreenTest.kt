@@ -385,7 +385,7 @@ class BrowserScreenTest {
         }
 
         composeRule.onNodeWithText("No Results Found").assertExists()
-        composeRule.onNodeWithText("We couldn't find anything matching \"missing\". Try a different keyword or filters.").assertExists()
+        composeRule.onNodeWithText("Nothing matches \"missing\".").assertExists()
     }
 
     @org.junit.Ignore("Outdated UI test, ModalBottomSheet interactions fail in Robolectric after 0.6.0")

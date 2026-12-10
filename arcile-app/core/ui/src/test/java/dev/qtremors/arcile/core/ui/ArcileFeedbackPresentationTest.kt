@@ -36,7 +36,8 @@ class ArcileFeedbackPresentationTest {
         val data = requireNotNull(host.currentSnackbarData)
         assertEquals(event.message.asString(context), data.visuals.message)
         assertEquals("Show destination", data.visuals.actionLabel)
-        assertEquals(SnackbarDuration.Short, data.visuals.duration)
+        // An action needs time to be noticed and reached.
+        assertEquals(SnackbarDuration.Long, data.visuals.duration)
         assertFalse(data.visuals.withDismissAction)
         data.performAction()
         job.join()

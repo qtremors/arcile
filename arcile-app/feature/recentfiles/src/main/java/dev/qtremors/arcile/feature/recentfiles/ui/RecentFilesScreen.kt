@@ -74,7 +74,6 @@ import dev.qtremors.arcile.core.ui.lists.ActiveFiltersRow
 import dev.qtremors.arcile.core.ui.lists.FileGrid
 import dev.qtremors.arcile.core.ui.lists.FileItemRow
 import dev.qtremors.arcile.core.ui.lists.FileList
-import dev.qtremors.arcile.core.ui.rememberDateFormatter
 import kotlinx.coroutines.delay
 import java.util.Date
 import androidx.compose.material3.IconButtonDefaults
@@ -119,7 +118,7 @@ internal fun RecentFilesScreen(
     val haptics = rememberArcileHaptics()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val isSelectionMode = state.selectedFiles.isNotEmpty()
-    val formatter = rememberDateFormatter("MMM dd, yyyy  h:mm a")
+    val formatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
     val todayLabel = stringResource(R.string.today)
     val yesterdayLabel = stringResource(R.string.yesterday)
 
@@ -371,7 +370,6 @@ internal fun RecentFilesScreen(
             isLoading = state.isPropertiesLoading,
             onDismiss = {
                 onDismissProperties()
-                onClearSelection()
             }
         )
     }

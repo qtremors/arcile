@@ -6,6 +6,7 @@ import dev.qtremors.arcile.core.operation.OperationCompletionStatus
 import dev.qtremors.arcile.core.presentation.OperationPresentationMapper
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
+import dev.qtremors.arcile.core.storage.domain.ConflictResolution
 
 fun clipboardStoredFeedback(
     operation: ClipboardOperation,
@@ -43,16 +44,17 @@ fun fileOperationFeedback(
 
 fun completedFileOperationMessage(request: BulkFileOperationRequest): UiText {
     val count = OperationPresentationMapper.itemCount(request)
-    val pluralRes = when (request.type) {
-        BulkFileOperationType.COPY -> R.plurals.file_operation_copied_items
-        BulkFileOperationType.MOVE -> R.plurals.file_operation_moved_items
-        BulkFileOperationType.TRASH -> R.plurals.file_operation_trashed_items
-        BulkFileOperationType.DELETE -> R.plurals.file_operation_deleted_items
-        BulkFileOperationType.SHRED -> R.plurals.file_operation_shredded_items
-        BulkFileOperationType.CREATE_SYNTHETIC -> R.plurals.file_operation_created_items
-        BulkFileOperationType.EXTRACT_ARCHIVE -> R.plurals.file_operation_extracted_items
-        BulkFileOperationType.CREATE_ARCHIVE -> R.plurals.file_operation_archived_items
-        BulkFileOperationType.SAVE_TO_ARCILE_IMPORT -> R.plurals.file_operation_copied_items
+    // Skipped conflicts were never copied or moved, so the count says so instead of claiming them.
+    val skipped = request.sourcePaths.count { request.resolutions[it] == ConflictResolution.SKIP }
+    if (skipped > 0 && (request.type == BulkFileOperationType.COPY || request.type == BulkFileOperationType.MOVE)) {
+        val done = count - skipped
+        return when {
+            done <= 0 -> UiText.PluralResource(R.plurals.file_operation_skipped_items, skipped, listOf(skipped))
+            request.type == BulkFileOperationType.COPY ->
+                UiText.PluralResource(R.plurals.file_operation_copied_items_skipped, done, listOf(done, skipped))
+            else -> UiText.PluralResource(R.plurals.file_operation_moved_items_skipped, done, listOf(done, skipped))
+        }
     }
+    val pluralRes = request.type.presentation.completedMessage
     return UiText.PluralResource(pluralRes, count, listOf(count))
 }

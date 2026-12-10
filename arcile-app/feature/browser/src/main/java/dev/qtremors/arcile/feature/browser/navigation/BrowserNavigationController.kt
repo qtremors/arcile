@@ -8,6 +8,8 @@ import dev.qtremors.arcile.core.storage.domain.ArchiveRepository
 import dev.qtremors.arcile.core.storage.domain.BrowserLocationPreferencesStore
 import dev.qtremors.arcile.core.storage.domain.FileBrowserRepository
 import dev.qtremors.arcile.core.storage.domain.FileModel
+import dev.qtremors.arcile.core.storage.domain.FolderStatsCachePolicy
+import dev.qtremors.arcile.core.storage.domain.FolderStatsStatus
 import dev.qtremors.arcile.core.storage.domain.SearchRepository
 import dev.qtremors.arcile.core.storage.domain.FileListingPreferences
 import dev.qtremors.arcile.core.storage.domain.StorageBrowserLocation
@@ -15,6 +17,7 @@ import dev.qtremors.arcile.core.storage.domain.StorageScope
 import dev.qtremors.arcile.core.storage.domain.isStorageDescendantOrSelf
 import dev.qtremors.arcile.core.storage.domain.storageParentPath
 import dev.qtremors.arcile.core.presentation.UiText
+import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import dev.qtremors.arcile.core.ui.image.ArchiveEntryThumbnailData
 import dev.qtremors.arcile.feature.browser.BrowserNavigationEvent
 import dev.qtremors.arcile.feature.browser.BrowserNavigationState
@@ -49,6 +52,8 @@ internal class BrowserNavigationController(
     private var lastLocationWriteJob: Job? = null
     private var folderStatBatchJob: Job? = null
     private val pendingFolderStats = mutableMapOf<String, dev.qtremors.arcile.core.storage.domain.FolderStats>()
+    /** Folders shown outside the listing, such as search results, that still get their sizes. */
+    private var trackedStatsPaths: Set<String> = emptySet()
 
     internal fun persistLocation(path: String, volumeId: String) {
         val previous = lastLocationWriteJob
@@ -383,12 +388,22 @@ internal class BrowserNavigationController(
                     pushHistory = false
                 )
             }
-            state.value.currentPath.isNotEmpty() -> loadDirectory(
-                state.value.currentPath,
-                state.value.currentVolumeId,
-                clearHistory = false,
-                isRootStorageScope = state.value.isRootStorageScope
-            )
+            state.value.currentPath.isNotEmpty() -> {
+                loadDirectory(
+                    state.value.currentPath,
+                    state.value.currentVolumeId,
+                    clearHistory = false,
+                    isRootStorageScope = state.value.isRootStorageScope
+                )
+                // A manual pull also catches files Android never indexed, so Home and categories see them.
+                if (pullToRefresh) {
+                    val path = state.value.currentPath
+                    viewModelScope.launch {
+                        runCatching { fileBrowserRepository.reindexFolder(path) }
+                            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                    }
+                }
+            }
         }
     }
 
@@ -419,25 +434,55 @@ internal class BrowserNavigationController(
         } else applyFolderStats(mapOf(path to stats))
     }
 
+    /** Gives folders shown outside the listing (search results) their sizes, the same way listed folders get them. */
+    fun trackFolderStats(paths: List<String>) {
+        trackedStatsPaths = paths.toSet()
+        val missing = paths.filter { it !in state.value.folderStatsByPath }
+        if (missing.isEmpty()) return
+        viewModelScope.launch {
+            val cached = runCatchingCancellable { fileBrowserRepository.getCachedFolderStats(missing) }
+                .getOrDefault(emptyMap())
+            if (cached.isNotEmpty()) update { current ->
+                current.withValues(
+                    folderStatsByPath = (cached.filterKeys { it !in current.folderStatsByPath } + current.folderStatsByPath)
+                        .toPersistentMap()
+                )
+            }
+            val now = System.currentTimeMillis()
+            val stale = missing.filter { path ->
+                val stats = cached[path] ?: return@filter true
+                val ttl = if (stats.status == FolderStatsStatus.Unavailable) {
+                    FolderStatsCachePolicy.FAILURE_TTL_MS
+                } else {
+                    FolderStatsCachePolicy.FRESH_TTL_MS
+                }
+                now - stats.cachedAt > ttl
+            }
+            if (stale.isNotEmpty()) fileBrowserRepository.queueFolderStats(stale)
+        }
+    }
+
     private fun applyFolderStats(updates: Map<String, dev.qtremors.arcile.core.storage.domain.FolderStats>) {
         update { current ->
-            val paths = current.files.asSequence().filter { file ->
-                file.isDirectory && file.reference in updates &&
-                    (current.folderStatsByPath[file.reference]?.cachedAt ?: Long.MIN_VALUE) <=
-                    updates.getValue(file.reference).cachedAt
+            val isNewer = { path: String ->
+                (current.folderStatsByPath[path]?.cachedAt ?: Long.MIN_VALUE) <= updates.getValue(path).cachedAt
             }
-                .map(FileModel::reference).toSet()
-            if (current.isVolumeRootScreen ||
-                current.isCategoryScreen ||
-                current.archiveContext != null ||
-                paths.isEmpty()
-            ) {
+            val listed = if (current.isVolumeRootScreen || current.isCategoryScreen || current.archiveContext != null) {
+                emptySet()
+            } else {
+                current.files.asSequence()
+                    .filter { file -> file.isDirectory && file.reference in updates && isNewer(file.reference) }
+                    .map(FileModel::reference).toSet()
+            }
+            val tracked = updates.keys.filter { it in trackedStatsPaths && isNewer(it) }
+            val paths = listed + tracked
+            if (paths.isEmpty()) {
                 current
             } else {
                 current.withValues(
                     folderStatsByPath = (current.folderStatsByPath + updates.filterKeys { it in paths }).toPersistentMap(),
                     folderStatsLoadingPaths = (current.folderStatsLoadingPaths - paths).toPersistentSet()
-                ).withUpdatedDisplayState(paths)
+                ).withUpdatedDisplayState(listed)
             }
         }
     }

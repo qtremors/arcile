@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.qtremors.arcile.core.operation.BulkFileOperationCoordinator
 import dev.qtremors.arcile.core.operation.BulkFileOperationEvent
-import dev.qtremors.arcile.core.operation.BulkFileOperationType
 import dev.qtremors.arcile.core.operation.NoOpBulkFileOperationCoordinator
 import dev.qtremors.arcile.core.presentation.DebouncedSearchController
 import dev.qtremors.arcile.core.storage.domain.NoOpStorageMutationNotifier
@@ -34,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import javax.inject.Inject
@@ -108,27 +108,29 @@ internal class HomeViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            quickAccessRepo.quickAccessItems.collectLatest { items ->
-                _state.update { it.copy(quickAccessItems = items.toPersistentList()) }
-            }
-        }
-
-        viewModelScope.launch {
-            homeAndUtilityPreferencesStore.homeUtilityIds.collectLatest { ids ->
-                _state.update { it.copy(homeUtilityIds = ids.toPersistentList()) }
-            }
-        }
-
-        viewModelScope.launch {
-            homeAndUtilityPreferencesStore.homeLayoutPreferences.collectLatest { preferences ->
-                _state.update { it.copy(homeLayoutPreferences = preferences) }
+            // One update per change, and none until all three have loaded, so sections below the
+            // first unloaded one wait and nothing on screen jumps when they arrive.
+            combine(
+                quickAccessRepo.quickAccessItems,
+                homeAndUtilityPreferencesStore.homeUtilityIds,
+                homeAndUtilityPreferencesStore.homeLayoutPreferences,
+                ::Triple
+            ).collectLatest { (items, utilityIds, layout) ->
+                _state.update {
+                    it.copy(
+                        quickAccessItems = items.toPersistentList(),
+                        homeUtilityIds = utilityIds.toPersistentList(),
+                        homeLayoutPreferences = layout,
+                        hasLoadedHomePreferences = true
+                    )
+                }
             }
         }
 
         viewModelScope.launch {
             bulkFileOperationCoordinator.events.collect { event ->
                 val request = (event as? BulkFileOperationEvent.Completed)?.request ?: return@collect
-                if (request.type.refreshesHomeAnalytics()) refreshAnalyticsWhenVisible()
+                if (request.type.changesStorageUsage) refreshAnalyticsWhenVisible()
             }
         }
 
@@ -482,16 +484,3 @@ internal class HomeViewModel @Inject constructor(
         }
     }
 }
-
-private fun BulkFileOperationType.refreshesHomeAnalytics(): Boolean =
-    when (this) {
-        BulkFileOperationType.MOVE,
-        BulkFileOperationType.TRASH,
-        BulkFileOperationType.DELETE,
-        BulkFileOperationType.SHRED,
-        BulkFileOperationType.CREATE_SYNTHETIC,
-        BulkFileOperationType.EXTRACT_ARCHIVE,
-        BulkFileOperationType.CREATE_ARCHIVE,
-        BulkFileOperationType.SAVE_TO_ARCILE_IMPORT -> true
-        BulkFileOperationType.COPY -> false
-    }

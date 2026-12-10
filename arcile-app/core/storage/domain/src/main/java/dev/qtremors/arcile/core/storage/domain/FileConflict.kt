@@ -6,5 +6,7 @@ package dev.qtremors.arcile.core.storage.domain
 data class FileConflict(
     val sourcePath: String,
     val sourceFile: FileModel,
-    val existingFile: FileModel
+    val existingFile: FileModel,
+    /** True only when the bytes were compared and match; null when not compared. */
+    val contentsMatch: Boolean? = null
 )

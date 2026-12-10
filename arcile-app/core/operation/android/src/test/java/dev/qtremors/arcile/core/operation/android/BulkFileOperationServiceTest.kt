@@ -574,7 +574,8 @@ class BulkFileOperationServiceTest {
             archiveCompressionLevel: ArchiveCompressionLevel?,
             importItems: List<SaveToArcileImportItem>,
             presentationOwnerId: String?,
-            clipboardSessionId: String?
+            clipboardSessionId: String?,
+            renames: Map<String, String>
         ): Boolean = false
 
         override fun cancelActiveOperation() = Unit

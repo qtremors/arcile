@@ -73,13 +73,18 @@ fun DeleteConfirmationDialog(
         DeleteDestination.AndroidSystemConfirmation -> stringResource(R.string.delete_decision_android_description)
         DeleteDestination.MixedBlocked -> stringResource(R.string.delete_decision_mixed_description)
     }
-    val summary = androidx.compose.ui.res.pluralStringResource(
-        R.plurals.delete_decision_summary,
-        resolvedDecision.selectedCount,
-        resolvedDecision.selectedCount,
-        formatFileSize(androidx.compose.ui.platform.LocalContext.current, resolvedDecision.totalBytes),
-        resolvedDecision.folderCount
+    // What goes: the files and folders inside the selection, as folder rows count them, then the size.
+    val filesLabel = androidx.compose.ui.res.pluralStringResource(
+        R.plurals.folder_stats_files, resolvedDecision.fileCount, resolvedDecision.fileCount
     )
+    val foldersLabel = androidx.compose.ui.res.pluralStringResource(
+        R.plurals.delete_decision_folders, resolvedDecision.folderCount, resolvedDecision.folderCount
+    )
+    val summary = listOfNotNull(
+        filesLabel.takeIf { resolvedDecision.fileCount > 0 },
+        foldersLabel.takeIf { resolvedDecision.folderCount > 0 },
+        formatFileSize(androidx.compose.ui.platform.LocalContext.current, resolvedDecision.totalBytes)
+    ).joinToString(" • ")
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -164,7 +169,6 @@ fun DeleteConfirmationDialog(
                     ) {
                         ArcileToggleRow(
                             title = permanentlyDeleteLabel,
-                            description = stringResource(R.string.permanently_delete_checkbox_description),
                             checked = isPermanentDeleteChecked,
                             onCheckedChange = { onTogglePermanentDelete() },
                             enabled = isPermanentDeleteToggleEnabled,

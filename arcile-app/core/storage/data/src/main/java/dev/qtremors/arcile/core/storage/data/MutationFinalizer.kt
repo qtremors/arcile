@@ -19,13 +19,23 @@ class MutationFinalizer(
     private val storageMutationNotifier: StorageMutationNotifier = NoOpStorageMutationNotifier
 ) {
     suspend fun finalize(vararg paths: String) {
+        invalidate(*paths)
+        scanMediaFiles(*paths)
+        storageMutationNotifier.notify(paths.toList())
+    }
+
+    /** For paths Android has just scanned itself: drop cached views of them without scanning again. */
+    suspend fun finalizeScanned(vararg paths: String) {
+        invalidate(*paths)
+        storageMutationNotifier.notify(paths.toList())
+    }
+
+    private suspend fun invalidate(vararg paths: String) {
         storageQueryClient.invalidateCache(*paths)
         volumeProvider.invalidateCache()
         folderStatsStore.invalidate(paths.flatMap(::pathWithAncestors))
         thumbnailCacheStore.invalidateSources(paths.toList())
         invalidateStorageNodes(paths.toList())
-        scanMediaFiles(*paths)
-        storageMutationNotifier.notify(paths.toList())
     }
 
     private suspend fun invalidateStorageNodes(paths: List<String>) {

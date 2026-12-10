@@ -120,7 +120,8 @@ class ForegroundBulkFileOperationCoordinator @Inject constructor(
         archiveCompressionLevel: ArchiveCompressionLevel?,
         importItems: List<SaveToArcileImportItem>,
         presentationOwnerId: String?,
-        clipboardSessionId: String?
+        clipboardSessionId: String?,
+        renames: Map<String, String>
     ): Boolean {
         if (_activeRequest.value != null) return false
 
@@ -138,7 +139,8 @@ class ForegroundBulkFileOperationCoordinator @Inject constructor(
             archivePassword = archivePassword?.takeIf { it.isNotEmpty() },
             archiveNameEncoding = archiveNameEncoding,
             archiveCompressionLevel = archiveCompressionLevel,
-            importItems = importItems
+            importItems = importItems,
+            renames = renames
         )
         return startRequest(request)
     }

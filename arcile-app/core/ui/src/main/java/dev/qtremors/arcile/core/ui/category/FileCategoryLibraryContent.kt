@@ -599,7 +599,6 @@ internal fun FileCategoryLibraryContent(
             isLoading = fileActions.state.isPropertiesLoading,
             onDismiss = {
                 fileActions.onDismissProperties()
-                onClearSelection()
             }
         )
     }

@@ -252,6 +252,7 @@ fun BatchRenameDialog(
                 // Independent on/off options: a connected row where any number can be on.
                 val options = listOf(useRegex, matchCase, useEnumerate)
                 SettingsConnectedChoices(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     options = listOf(
                         stringResource(R.string.option_regex),
                         stringResource(R.string.option_match_case),
@@ -271,6 +272,7 @@ fun BatchRenameDialog(
 
                 BatchRenameChoiceLabel(R.string.batch_rename_target_scope)
                 SettingsConnectedChoices(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     options = listOf(
                         stringResource(R.string.scope_name_only),
                         stringResource(R.string.scope_extension_only),
@@ -288,6 +290,7 @@ fun BatchRenameDialog(
 
                 BatchRenameChoiceLabel(R.string.batch_rename_case_transform)
                 SettingsConnectedChoices(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     options = listOf(
                         stringResource(R.string.case_none),
                         stringResource(R.string.case_uppercase),

@@ -12,10 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,11 +26,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.operation.BulkFileOperationType
 import dev.qtremors.arcile.core.operation.OperationCompletionStatus
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
+import dev.qtremors.arcile.core.ui.fileOperationPillIcon
+import dev.qtremors.arcile.core.ui.fileOperationPillIconTint
+import dev.qtremors.arcile.core.ui.fileOperationPillTitle
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.R as CoreUiR
 import dev.qtremors.arcile.core.ui.theme.LocalSemanticColors
@@ -106,30 +105,26 @@ internal fun AudioClipboardToolbar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = if (
-                        operation?.type == BulkFileOperationType.MOVE ||
-                        clipboard?.operation == ClipboardOperation.CUT
-                    ) {
-                        Icons.Default.ContentCut
-                    } else if (operation?.type == BulkFileOperationType.CREATE_ARCHIVE) {
-                        Icons.Default.FolderZip
-                    } else {
-                        Icons.Default.ContentCopy
-                    },
+                    imageVector = fileOperationPillIcon(
+                        operation?.type,
+                        isCut = clipboard?.operation == ClipboardOperation.CUT
+                    ),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = fileOperationPillIconTint(operation?.type)
                 )
                 Column {
                     val itemCount = operation?.totalItems ?: clipboard?.files?.size ?: 0
                     Text(
-                        if (operation == null) {
-                            pluralStringResource(
-                                CoreUiR.plurals.clipboard_items_ready_to_paste,
-                                itemCount,
-                                itemCount
-                            )
-                        } else {
-                            androidx.compose.ui.res.pluralStringResource(R.plurals.audio_clipboard_items, itemCount, itemCount)
+                        fileOperationPillTitle(operation?.type) {
+                            if (operation == null) {
+                                pluralStringResource(
+                                    CoreUiR.plurals.clipboard_items_ready_to_paste,
+                                    itemCount,
+                                    itemCount
+                                )
+                            } else {
+                                androidx.compose.ui.res.pluralStringResource(R.plurals.audio_clipboard_items, itemCount, itemCount)
+                            }
                         },
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold

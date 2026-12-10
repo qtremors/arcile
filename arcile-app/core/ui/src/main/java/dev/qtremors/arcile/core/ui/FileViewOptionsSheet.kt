@@ -313,7 +313,6 @@ fun FileViewOptionsSheet(
                         if (showFoldersFirst) {
                             ArcileToggleRow(
                                 title = stringResource(R.string.sort_folders_first),
-                                description = stringResource(R.string.sort_folders_first_description),
                                 checked = draftPreferences.foldersFirst,
                                 onCheckedChange = { draftPreferences = draftPreferences.copy(foldersFirst = it) },
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -409,7 +408,6 @@ fun FileViewOptionsSheet(
                 if (showApplyToSubfolders) {
                     ArcileToggleRow(
                         title = stringResource(R.string.apply_to_folder_and_subfolders),
-                        description = stringResource(R.string.browser_layout_persistence_hint),
                         checked = applyToSubfolders,
                         onCheckedChange = { applyToSubfolders = it },
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh

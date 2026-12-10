@@ -16,12 +16,12 @@
         <item quantity="other">%d items ready to paste</item>
     </plurals>
     <plurals name="clipboard_copied_items">
-        <item quantity="one">%d item copied to clipboard</item>
-        <item quantity="other">%d items copied to clipboard</item>
+        <item quantity="one">Copied %d item, ready to paste</item>
+        <item quantity="other">Copied %d items, ready to paste</item>
     </plurals>
     <plurals name="clipboard_cut_items">
-        <item quantity="one">%d item cut to clipboard</item>
-        <item quantity="other">%d items cut to clipboard</item>
+        <item quantity="one">Cut %d item, ready to paste</item>
+        <item quantity="other">Cut %d items, ready to paste</item>
     </plurals>
     <plurals name="file_operation_processing_background">
         <item quantity="one">Processing %d item in the background</item>
@@ -32,8 +32,8 @@
         <item quantity="other">%1$d / %2$d items</item>
     </plurals>
     <plurals name="activity_log_source_count">
-        <item quantity="one">%d source item</item>
-        <item quantity="other">%d source items</item>
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
     </plurals>
     <plurals name="save_to_arcile_selected_files">
         <item quantity="one">%d file selected</item>
@@ -46,6 +46,18 @@
     <plurals name="file_operation_copied_items">
         <item quantity="one">Copied %d item</item>
         <item quantity="other">Copied %d items</item>
+    </plurals>
+    <plurals name="file_operation_copied_items_skipped">
+        <item quantity="one">Copied %1$d item, skipped %2$d</item>
+        <item quantity="other">Copied %1$d items, skipped %2$d</item>
+    </plurals>
+    <plurals name="file_operation_moved_items_skipped">
+        <item quantity="one">Moved %1$d item, skipped %2$d</item>
+        <item quantity="other">Moved %1$d items, skipped %2$d</item>
+    </plurals>
+    <plurals name="file_operation_skipped_items">
+        <item quantity="one">Skipped %d item</item>
+        <item quantity="other">Skipped %d items</item>
     </plurals>
     <plurals name="file_operation_moved_items">
         <item quantity="one">Moved %d item</item>
@@ -82,5 +94,9 @@
     <plurals name="trash_restored_items_with_conflicts">
         <item quantity="one">Restored %1$d item; %2$d renamed due to conflict</item>
         <item quantity="other">Restored %1$d items; %2$d renamed due to conflict</item>
+    </plurals>
+    <plurals name="file_operation_renamed_items">
+        <item quantity="one">Renamed %d item</item>
+        <item quantity="other">Renamed %d items</item>
     </plurals>
 </resources>

@@ -27,11 +27,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,7 +55,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.presentation.formatFileSize
-import dev.qtremors.arcile.core.operation.BulkFileOperationType
 import dev.qtremors.arcile.core.operation.OperationCompletionStatus
 import dev.qtremors.arcile.core.storage.domain.FileListingPreferences
 import dev.qtremors.arcile.core.storage.domain.FileModel
@@ -67,6 +63,9 @@ import dev.qtremors.arcile.core.storage.domain.CategoryGrouping
 import dev.qtremors.arcile.core.storage.domain.CategoryLibraryPage
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
+import dev.qtremors.arcile.core.ui.fileOperationPillIcon
+import dev.qtremors.arcile.core.ui.fileOperationPillIconTint
+import dev.qtremors.arcile.core.ui.fileOperationPillTitle
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
@@ -423,25 +422,22 @@ internal fun CategoryClipboardToolbar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = when {
-                        operation?.type == BulkFileOperationType.MOVE ||
-                            clipboard?.operation ==
-                            dev.qtremors.arcile.core.storage.domain.ClipboardOperation.CUT ->
-                            Icons.Default.ContentCut
-                        operation?.type == BulkFileOperationType.CREATE_ARCHIVE ->
-                            Icons.Default.FolderZip
-                        else -> Icons.Default.ContentCopy
-                    },
+                    imageVector = fileOperationPillIcon(
+                        operation?.type,
+                        isCut = clipboard?.operation == dev.qtremors.arcile.core.storage.domain.ClipboardOperation.CUT
+                    ),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = fileOperationPillIconTint(operation?.type)
                 )
                 Column(Modifier.weight(1f)) {
                     val itemCount = operation?.totalItems ?: clipboard?.files?.size ?: 0
-                    val accessibleCount = androidx.compose.ui.res.pluralStringResource(
-                        if (operation == null) R.plurals.clipboard_items_ready_to_paste else R.plurals.clipboard_item_count,
-                        itemCount,
-                        itemCount
-                    )
+                    val accessibleCount = fileOperationPillTitle(operation?.type) {
+                        androidx.compose.ui.res.pluralStringResource(
+                            if (operation == null) R.plurals.clipboard_items_ready_to_paste else R.plurals.clipboard_item_count,
+                            itemCount,
+                            itemCount
+                        )
+                    }
                     Text(
                         text = androidx.compose.ui.res.pluralStringResource(
                             R.plurals.clipboard_item_count,

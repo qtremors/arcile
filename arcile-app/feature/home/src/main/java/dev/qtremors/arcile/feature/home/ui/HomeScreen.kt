@@ -165,7 +165,6 @@ internal fun HomeScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val dateFormatter = dev.qtremors.arcile.core.ui.rememberDateFormatter("MMM dd, yyyy")
     var showHomeLayoutDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showHomeLayoutDialog) {
@@ -285,7 +284,7 @@ internal fun HomeScreen(
                     val visibleSectionIds = state.homeLayoutPreferences.orderedSectionIds.filter { id ->
                         id in state.homeLayoutPreferences.enabledSectionIds &&
                             (id != HomeSectionIds.RECENT_FILES || normalizedRecentLimit > 0)
-                    }
+                    }.takeIf { state.hasLoadedHomePreferences }.orEmpty()
                     visibleSectionIds.forEachIndexed { index, sectionId ->
                         item(key = "home_section_$sectionId") {
                             val definition = HomeSectionCatalog.first { it.id == sectionId }
@@ -295,7 +294,7 @@ internal fun HomeScreen(
                                     onClick = navigationIntents.navigateToQuickAccess
                                 )
                                 HomeSectionIds.UTILITIES -> HomeSectionAction(
-                                    label = stringResource(R.string.show_all),
+                                    label = stringResource(R.string.see_all),
                                     onClick = navigationIntents.navigateToTools
                                 )
                                 HomeSectionIds.RECENT_FILES -> HomeSectionAction(

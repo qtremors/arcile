@@ -57,6 +57,8 @@ import dev.qtremors.arcile.core.ui.image.ThumbnailPolicy
 import dev.qtremors.arcile.core.ui.image.ThumbnailTargetSize
 import dev.qtremors.arcile.core.ui.image.ThumbnailType
 import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
+import dev.qtremors.arcile.core.ui.fileNameSemantics
+import dev.qtremors.arcile.core.ui.withFileNameBreaks
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -255,11 +257,12 @@ internal fun RecentFileCarouselItem(
                     .padding(12.dp)
             ) {
                 Text(
-                    text = file.name,
+                    text = file.name.withFileNameBreaks(),
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fileNameSemantics(file.name)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 val parentFolderName = storageParentPath(file.reference)

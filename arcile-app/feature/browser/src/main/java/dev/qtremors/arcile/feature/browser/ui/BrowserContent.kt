@@ -312,6 +312,11 @@ private fun BrowserSearchResults(
             searchIntents.onClearSearch()
             navigationIntents.onOpenFile(path)
         }
+        val locationLabel: ((FileModel) -> String?)? = if (state.archiveContext == null) {
+            { file -> searchResultLocation(file.absolutePath, state.currentPath, state.storageVolumes) }
+        } else {
+            null
+        }
         val navigateToSearchResult: (String) -> Unit = { path ->
             onShowSearchBarChange(false)
             searchIntents.onClearSearch()
@@ -327,10 +332,12 @@ private fun BrowserSearchResults(
                     onToggleSelection = selectionIntents.onToggleSelection,
                     onSelectMultiple = selectionIntents.onSelectMultiple,
                     gridState = searchGridState,
+                    folderStatsByPath = state.folderStatsByPath,
                     minCellSize = currentPresentation.gridMinCellSize.dp,
                     presentation = FileItemPresentation(
                         showThumbnails = currentPresentation.showThumbnails,
-                        openFileFromThumbnailInSelectionMode = state.archiveContext == null
+                        openFileFromThumbnailInSelectionMode = state.archiveContext == null,
+                        locationLabel = locationLabel
                     ),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
@@ -349,10 +356,12 @@ private fun BrowserSearchResults(
                     onToggleSelection = selectionIntents.onToggleSelection,
                     onSelectMultiple = selectionIntents.onSelectMultiple,
                     listState = searchListState,
+                    folderStatsByPath = state.folderStatsByPath,
                     presentation = FileItemPresentation(
                         zoom = currentPresentation.listZoom,
                         showThumbnails = currentPresentation.showThumbnails,
-                        openFileFromThumbnailInSelectionMode = state.archiveContext == null
+                        openFileFromThumbnailInSelectionMode = state.archiveContext == null,
+                        locationLabel = locationLabel
                     ),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding)

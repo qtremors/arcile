@@ -43,7 +43,6 @@ import dev.qtremors.arcile.core.storage.domain.ConflictResolution
 import dev.qtremors.arcile.core.storage.domain.FileConflict
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
-import dev.qtremors.arcile.core.ui.rememberDateFormatter
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
@@ -97,7 +96,7 @@ fun <D : Any> FileConflictReviewDialog(
 ) {
     val haptics = rememberArcileHaptics()
     val resolutions = remember(conflicts) { mutableMapOf<String, D>() }
-    val formatter = rememberDateFormatter("MMM dd, yyyy • HH:mm")
+    val formatter = rememberDateTimeFormatter()
 
     var currentIndex by remember(conflicts) { mutableIntStateOf(0) }
     var applyToAll by remember(conflicts) { mutableStateOf(false) }

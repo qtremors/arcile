@@ -1,10 +1,49 @@
 # Arcile Changelog
 
 > **Project:** Arcile
-> **Version:** 2.5.3
-> **Last Updated:** 2026-12-09
+> **Version:** 2.5.4
+> **Last Updated:** 2026-12-10
 
 ---
+
+## [2.5.4] - 2026-12-10
+
+### Added
+- Pulling to refresh in a folder rescans it, so files copied in by other apps show up in categories and recent files.
+- Search results show the folder each one is in.
+- Property values can be selected and copied.
+
+### Changed
+- Batch rename runs in the progress pill with a cancel button and Undo, and appears in Activity.
+- Category tiles on Home keep one order.
+- Undo messages stay on screen longer.
+- Grid view shows dates without the time.
+- Archives open with a labelled Extract archive button.
+- The delete dialog lists the files and folders it removes.
+- Reopening a folder moves it up in Activity instead of adding it again; new entries read "Just now".
+- Long file names wrap at underscores, dashes, and before the extension.
+- The selection menu is grouped, and Open as has its own icon.
+- Properties shows the folder an item is in.
+- Dates and times follow one format in lists, viewers, trash, and conflicts.
+- Text editor stats read "2 lines • 4 words • 34 characters".
+- Buttons, labels, and options use sentence case; dialogs and sheets use shorter wording.
+
+### Fixed
+- Extracting to a new folder no longer merges into an existing folder with the same name.
+- Paste conflicts call files identical only after comparing their contents.
+- Copy results count skipped files.
+- Folder search results show their size instead of calculating forever.
+- Recent files no longer list files inside the trash.
+- Names with several dots, like "Wait...mp3", can be created and renamed.
+- Pressing Enter on a keyboard in a dialog no longer jumps to Home.
+- Closing Properties or cancelling a rename keeps the selection.
+- A folder opened from a scrolled list shows its title expanded.
+- The clipboard pill shows its full text and keeps its buttons on screen.
+- Android/data and Android/obb show "Size unavailable"; empty folders say "Empty".
+- The last row in Browse is no longer hidden behind the new button.
+- Home sections no longer pop in after launch.
+- The selection menu button stays visible over a fully selected list.
+- Choice buttons in dialogs no longer look like holes in dark themes.
 
 ## [2.5.3] - 2026-12-09
 

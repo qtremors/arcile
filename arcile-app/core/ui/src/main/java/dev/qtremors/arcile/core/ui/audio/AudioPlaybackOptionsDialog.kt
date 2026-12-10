@@ -144,6 +144,7 @@ internal fun AudioSleepTimerDialog(
             val choices = listOf(5, 15, 30, 45, 60)
             val haptics = rememberArcileHaptics()
             SettingsConnectedChoices(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 options = choices.map { stringResource(R.string.audio_sleep_minutes_short, it) },
                 isSelected = { choices[it] == selectedMinutes },
                 onSelectionChanged = { index, checked ->

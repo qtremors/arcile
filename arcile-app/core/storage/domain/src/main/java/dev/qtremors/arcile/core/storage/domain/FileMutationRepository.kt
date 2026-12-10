@@ -45,6 +45,9 @@ interface FileMutationRepository {
         )
     }
     suspend fun renameFile(path: String, newName: String): Result<FileModel>
-    suspend fun batchRenameFiles(renames: List<Pair<String, String>>): Result<List<Pair<String, String>>> =
-        Result.success(emptyList())
+    /** Renames all or none; [onProgress] counts items as they reach their final names. */
+    suspend fun batchRenameFiles(
+        renames: List<Pair<String, String>>,
+        onProgress: (FileOperationProgress) -> Unit = {}
+    ): Result<List<Pair<String, String>>> = Result.success(emptyList())
 }

@@ -4,6 +4,9 @@ import kotlinx.coroutines.flow.Flow
 
 interface FileBrowserRepository : SelectionPropertiesRepository {
     suspend fun listFiles(path: String): Result<List<FileModel>>
+
+    /** Asks Android to index files in [path] its media index is missing or has stale; returns how many. */
+    suspend fun reindexFolder(path: String): Int = 0
     fun listFilePages(
         path: String,
         pageSize: Int = ListingPage.DEFAULT_PAGE_SIZE

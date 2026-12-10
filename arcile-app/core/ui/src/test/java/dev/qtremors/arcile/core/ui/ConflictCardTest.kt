@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -78,19 +81,20 @@ class ConflictCardTest {
     }
 
     @Test
-    fun `conflict card renders identical banner when files match size and timestamp`() {
+    fun `conflict card renders identical banner only when contents were compared and match`() {
         val matchingExisting = sourceFile.copy(reference = "/target/report_incoming.pdf")
-        val conflict = FileConflict(
-            sourcePath = sourceFile.reference,
-            sourceFile = sourceFile,
-            existingFile = matchingExisting
-        )
+        var contentsMatch by mutableStateOf<Boolean?>(true)
 
         composeRule.setContent {
             ArcileTestTheme {
                 CompositionLocalProvider(LocalReducedMotionEnabled provides true) {
                     ConflictCard(
-                        conflict = conflict,
+                        conflict = FileConflict(
+                            sourcePath = sourceFile.reference,
+                            sourceFile = sourceFile,
+                            existingFile = matchingExisting,
+                            contentsMatch = contentsMatch
+                        ),
                         resolution = null,
                         formatter = formatter,
                         onResolutionChange = {}
@@ -100,6 +104,12 @@ class ConflictCardTest {
         }
 
         composeRule.onNodeWithTag("conflict_identical_banner").assertExists()
+
+        // Same size and timestamp alone is not enough to claim the files are identical.
+        contentsMatch = null
+        composeRule.onNodeWithTag("conflict_identical_banner").assertDoesNotExist()
+        contentsMatch = false
+        composeRule.onNodeWithTag("conflict_identical_banner").assertDoesNotExist()
     }
 
     @Test

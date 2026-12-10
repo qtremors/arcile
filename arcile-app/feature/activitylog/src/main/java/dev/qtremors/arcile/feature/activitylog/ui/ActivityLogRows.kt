@@ -91,7 +91,11 @@ private fun FolderOpenedRow(entry: ActivityLogEntry.FolderOpened, shapes: ListIt
         shapes = shapes,
         modifier = modifier,
         icon = Icons.Default.FolderOpen,
-        title = entry.path.displayName(),
+        title = if (PrimaryStorageRoot.matches(entry.path.trimEnd('/'))) {
+            stringResource(R.string.internal_storage)
+        } else {
+            entry.path.displayName()
+        },
         supporting = "${stringResource(R.string.activity_log_folder_opened)} • ${entry.path}",
         supportingMaxLines = 2,
         timestampMillis = entry.timestampMillis
@@ -150,12 +154,15 @@ private fun operationDescription(entry: ActivityLogEntry.FileOperation): String 
 }
 
 @Composable
-private fun activityTime(timestampMillis: Long): String =
-    DateUtils.getRelativeTimeSpanString(
-        timestampMillis,
-        System.currentTimeMillis(),
-        DateUtils.MINUTE_IN_MILLIS
-    ).toString()
+private fun activityTime(timestampMillis: Long): String {
+    val now = System.currentTimeMillis()
+    // Minute granularity would read "0 minutes ago" for the last minute.
+    return if (now - timestampMillis in 0 until DateUtils.MINUTE_IN_MILLIS) {
+        stringResource(R.string.activity_log_just_now)
+    } else {
+        DateUtils.getRelativeTimeSpanString(timestampMillis, now, DateUtils.MINUTE_IN_MILLIS).toString()
+    }
+}
 
 private fun operationStatusIcon(status: ActivityLogOperationStatus): ImageVector = when (status) {
     ActivityLogOperationStatus.RUNNING -> Icons.Default.HourglassTop
@@ -184,6 +191,7 @@ internal fun String.activityLogOperationNameRes(): Int = when (this) {
     "CREATE_FILE" -> R.string.activity_log_operation_create_file
     "RENAME" -> R.string.activity_log_operation_rename
     "BATCH_RENAME" -> R.string.activity_log_operation_batch_rename
+    "SAVE_TO_ARCILE_IMPORT" -> R.string.save_to_arcile_title
     "RESTORE" -> R.string.activity_log_operation_restore
     "EMPTY_TRASH" -> R.string.activity_log_operation_empty_trash
     else -> R.string.activity_log_operation_unknown
@@ -214,6 +222,9 @@ internal fun ActivityLogPage.activityLogPageNameRes(): Int = when (this) {
     ActivityLogPage.ABOUT -> R.string.activity_log_page_about
     ActivityLogPage.LICENSES -> R.string.activity_log_page_licenses
 }
+
+/** The internal storage root, which would otherwise be titled "0". */
+private val PrimaryStorageRoot = Regex("""/storage/emulated/\d+""")
 
 private fun String.displayName(): String =
     trimEnd('/').substringAfterLast('/').ifBlank { this }

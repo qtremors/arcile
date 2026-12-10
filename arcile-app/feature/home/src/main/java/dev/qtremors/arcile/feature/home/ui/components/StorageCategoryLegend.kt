@@ -43,7 +43,7 @@ internal fun CategoryLegend(
             .filter { it.sizeBytes > 0 }
             .map { category ->
                 Triple(
-                    category.name,
+                    categoryLabel(category.name),
                     category.sizeBytes,
                     getCategoryColor(
                         category.name,

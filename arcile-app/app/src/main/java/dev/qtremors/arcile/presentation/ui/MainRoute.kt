@@ -40,6 +40,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -204,6 +206,18 @@ internal fun MainRoute(
                 }
             }
         ) { page ->
+            // Pages next to the visible one stay composed; keep focus out of them, or focus arriving
+            // in the window (a dialog closing from the keyboard) lands on Home and the pager scrolls there.
+            Box(
+                modifier = Modifier
+                    .focusProperties {
+                        onEnter = {
+                            val visible = coordinator.pagerState.layoutInfo.visiblePagesInfo
+                            if (visible.none { it.index == page }) cancelFocusChange()
+                        }
+                    }
+                    .focusGroup()
+            ) {
             when (page) {
             HOME_PAGE -> HomeRoute(
                 appStartPage = appStartPage,
@@ -350,6 +364,7 @@ internal fun MainRoute(
                     coordinator.showRelativeTo(SECONDARY_BROWSER_PAGE, direction)
                 }
             )
+            }
             }
         }
     }

@@ -60,6 +60,8 @@ import dev.qtremors.arcile.core.ui.theme.LocalSpecialFolderIconsEnabled
 import dev.qtremors.arcile.core.ui.theme.LocalFileDetailVisibility
 import dev.qtremors.arcile.core.ui.theme.LocalMarqueeFilenames
 import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
+import dev.qtremors.arcile.core.ui.fileNameSemantics
+import dev.qtremors.arcile.core.ui.withFileNameBreaks
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -135,10 +137,11 @@ fun FileGridItem(
         animationSpec = ArcileMotion.rememberPressSpring(),
         label = "gridItemScale"
     )
-    val subtitleText = presentation.contextLabel?.invoke(file) ?: row.displaySubtitle()
+    val subtitleText = presentation.subtitle(file, row)
     val details = LocalFileDetailVisibility.current
-    val visibleSubtitle = presentation.contextLabel?.invoke(file) ?: row.displaySubtitle(details)
-    val visibleTimestamp = row.displayTimestamp(details)
+    val visibleSubtitle = presentation.subtitle(file, row, details)
+    // A grid cell has room for the date or the time, not both; the date says more.
+    val visibleTimestamp = row.displayTimestamp(if (details.date) details.copy(time = false) else details)
     val itemShape = if (isSelected || isHighlighted) MaterialTheme.shapes.large else MaterialTheme.shapes.extraLarge
     val shouldOpenThumbnailInSelection = presentation.openFileFromThumbnailInSelectionMode &&
         isInSelectionMode &&
@@ -198,16 +201,16 @@ fun FileGridItem(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = file.name,
+                        text = file.name.withFileNameBreaks(),
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = if (doubleLineEnabled && !marqueeEnabled) 2 else 1,
                         overflow = if (marqueeEnabled) TextOverflow.Clip else TextOverflow.Ellipsis,
-                        modifier = if (marqueeEnabled) Modifier.basicMarquee() else Modifier
+                        modifier = Modifier.fileNameSemantics(file.name).then(if (marqueeEnabled) Modifier.basicMarquee() else Modifier)
                     )
                     val lines = gridDetailLines(
                         subtitle = visibleSubtitle,
                         timestamp = visibleTimestamp,
-                        subtitleSlot = presentation.contextLabel != null || details.showsStats,
+                        subtitleSlot = presentation.contextLabel != null || presentation.locationLabel != null || details.showsStats,
                         timestampSlot = details.showsTimestamp
                     )
                     for (detail in lines) {

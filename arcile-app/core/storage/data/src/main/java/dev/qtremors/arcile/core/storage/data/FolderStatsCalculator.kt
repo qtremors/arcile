@@ -57,7 +57,7 @@ internal object FolderStatsCalculator {
 
         var fileCount = 0L
         var totalBytes = 0L
-        var encounteredLimitedAccess = false
+        var encounteredLimitedAccess = rootPath.isHiddenAppStorage()
         var visitedNodes = 0
 
         while (pending.isNotEmpty()) {
@@ -74,6 +74,8 @@ internal object FolderStatsCalculator {
                 attributes == null -> encounteredLimitedAccess = true
                 attributes.isSymbolicLink -> Unit
                 attributes.isDirectory -> {
+                    // Android hides other apps' Android/data and Android/obb by listing them as empty.
+                    if (current.isHiddenAppStorage()) encounteredLimitedAccess = true
                     if (!enqueueChildren(current, pending)) encounteredLimitedAccess = true
                 }
                 else -> {
@@ -111,6 +113,11 @@ internal object FolderStatsCalculator {
     }
 
     private fun unavailable(now: Long) = FolderStats(0L, 0L, now, FolderStatsStatus.Unavailable)
+
+    private fun Path.isHiddenAppStorage(): Boolean {
+        val name = fileName?.toString() ?: return false
+        return (name == "data" || name == "obb") && parent?.fileName?.toString() == "Android"
+    }
 
     private fun Long.saturatedIncrement(): Long =
         if (this == Long.MAX_VALUE) Long.MAX_VALUE else this + 1L

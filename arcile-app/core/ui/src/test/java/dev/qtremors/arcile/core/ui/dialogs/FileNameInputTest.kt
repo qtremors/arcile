@@ -18,7 +18,11 @@ class FileNameInputTest {
     @Test
     fun `validation rejects invalid characters and parent paths`() {
         assertEquals(FileNameValidationError.InvalidCharacters, validateFileName("bad/name").error)
-        assertEquals(FileNameValidationError.ParentPath, validateFileName("../secret").error)
+        assertEquals(FileNameValidationError.InvalidCharacters, validateFileName("../secret").error)
+        assertEquals(FileNameValidationError.ParentPath, validateFileName("..").error)
+        assertEquals(FileNameValidationError.ParentPath, validateFileName(".").error)
+        // Dots inside a name are fine; only the bare . and .. entries are reserved.
+        assertEquals(null, validateFileName("Wait...done.txt").error)
     }
 
     @Test

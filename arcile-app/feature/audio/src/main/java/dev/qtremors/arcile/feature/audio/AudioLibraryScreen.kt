@@ -464,7 +464,6 @@ internal fun AudioLibraryScreen(
             currentName = selectedTracks.single().file.name,
             onDismiss = {
                 showRenameDialog = false
-                onClearSelection()
             },
             onConfirm = { newName ->
                 onRenameSelection(newName)
@@ -513,7 +512,6 @@ internal fun AudioLibraryScreen(
             isLoading = state.isPropertiesLoading,
             onDismiss = {
                 onDismissProperties()
-                onClearSelection()
             }
         )
     }

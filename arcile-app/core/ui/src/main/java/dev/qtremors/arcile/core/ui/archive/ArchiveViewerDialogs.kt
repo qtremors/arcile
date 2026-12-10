@@ -49,8 +49,6 @@ import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.ArcileChoiceRow
 import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
 import androidx.compose.material3.ListItemDefaults
-import java.text.SimpleDateFormat
-import java.util.Locale
 import dev.qtremors.arcile.core.ui.theme.FieldShape
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
@@ -197,7 +195,7 @@ internal fun ArchiveConflictDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val formatter = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
+    val formatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
     val allResolved = state.pendingConflicts.all { state.conflictResolutions[it.sourcePath] != null }
     AlertDialog(
         onDismissRequest = onDismiss,

@@ -61,7 +61,9 @@ fun SettingsConnectedChoices(
     modifier: Modifier = Modifier,
     rowTag: String? = null,
     testTagForIndex: ((Int) -> String)? = null,
-    dynamicExpand: Boolean = false
+    dynamicExpand: Boolean = false,
+    /** Lowest reads as an inset on a settings row; on a dialog surface it is a dark hole, so dialogs pass Highest. */
+    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerLowest
 ) {
     if (options.isEmpty()) return
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -104,7 +106,7 @@ fun SettingsConnectedChoices(
                         ),
                     shapes = shapes,
                     colors = ToggleButtonDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        containerColor = containerColor,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                         checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer

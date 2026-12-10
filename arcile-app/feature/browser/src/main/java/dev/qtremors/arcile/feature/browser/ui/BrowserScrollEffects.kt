@@ -2,6 +2,8 @@ package dev.qtremors.arcile.feature.browser.ui
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,11 +18,13 @@ import dev.qtremors.arcile.feature.browser.BrowserUiState
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BrowserScrollEffects(
     state: BrowserUiState,
     scroll: BrowserScrollBindings,
-    resumeRestoreTick: Int
+    resumeRestoreTick: Int,
+    topAppBarState: TopAppBarState
 ) {
     val displayedFiles = state.displayState.visibleFiles
     val pendingRevealIndex = remember(
@@ -66,6 +70,16 @@ internal fun BrowserScrollEffects(
                 } else if (displayedFiles.isNotEmpty()) {
                     scroll.listState.scrollToItem(0)
                     scroll.gridState.scrollToItem(0)
+                }
+                // The top bar is shared across folders, so it follows the list being shown: open at
+                // the top of a folder, collapsed when coming back to one scrolled down.
+                val opensAtTop = savedPosition == null || savedPosition.isAtTop() || displayedFiles.isEmpty()
+                if (opensAtTop) {
+                    topAppBarState.heightOffset = 0f
+                    topAppBarState.contentOffset = 0f
+                } else if (topAppBarState.heightOffsetLimit != -Float.MAX_VALUE) {
+                    // The limit is only known once the bar has been laid out.
+                    topAppBarState.heightOffset = topAppBarState.heightOffsetLimit
                 }
             }
             restoredScrollKey = scroll.positionKey

@@ -5,6 +5,8 @@ import dev.qtremors.arcile.core.storage.domain.BatchMutationResult
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.FileMutationRepository
 import dev.qtremors.arcile.core.storage.domain.FileOperationProgress
+import dev.qtremors.arcile.core.storage.domain.NoOpStorageWorkCoordinator
+import dev.qtremors.arcile.core.storage.domain.StorageWorkCoordinator
 import dev.qtremors.arcile.core.storage.domain.TrashRepository
 import dev.qtremors.arcile.core.storage.domain.VolumeRepository
 import dev.qtremors.arcile.core.storage.domain.supportsTrash
@@ -17,7 +19,8 @@ class DefaultFileMutationRepository(
     private val fileSystemDataSource: FileSystemDataSource,
     private val volumeRepository: VolumeRepository,
     private val trashRepository: TrashRepository,
-    private val dispatchers: ArcileDispatchers
+    private val dispatchers: ArcileDispatchers,
+    private val storageWorkCoordinator: StorageWorkCoordinator = NoOpStorageWorkCoordinator
 ) : FileMutationRepository {
     override suspend fun createDirectory(
         parentPath: String,
@@ -88,7 +91,8 @@ class DefaultFileMutationRepository(
     ): Result<FileModel> = fileSystemDataSource.renameFile(path, newName)
 
     override suspend fun batchRenameFiles(
-        renames: List<Pair<String, String>>
+        renames: List<Pair<String, String>>,
+        onProgress: (FileOperationProgress) -> Unit
     ): Result<List<Pair<String, String>>> = withContext(dispatchers.io) {
         val transaction = renames.map { (originalPath, finalName) ->
             val parent = originalPath.substringBeforeLast('/', "")
@@ -101,6 +105,9 @@ class DefaultFileMutationRepository(
                 temporaryPath = if (parent.isEmpty()) temporaryName else "$parent/$temporaryName"
             )
         }
+        // Marked as one mutation so screens hold their refresh until every name is final, instead
+        // of listing the temporary names in between.
+        storageWorkCoordinator.beginMutation()
         try {
             for (entry in transaction) {
                 entry.phase = BatchRenamePhase.STAGING
@@ -116,7 +123,8 @@ class DefaultFileMutationRepository(
                 entry.phase = BatchRenamePhase.STAGED
             }
 
-            for (entry in transaction) {
+            onProgress(FileOperationProgress(completedItems = 0, totalItems = transaction.size))
+            for ((index, entry) in transaction.withIndex()) {
                 entry.phase = BatchRenamePhase.FINALIZING
                 val result = fileSystemDataSource.renameFile(entry.currentPath, entry.finalName)
                 if (result.isFailure) {
@@ -128,6 +136,7 @@ class DefaultFileMutationRepository(
                 }
                 entry.currentPath = result.getOrThrow().reference
                 entry.phase = BatchRenamePhase.FINAL
+                onProgress(FileOperationProgress(index + 1, transaction.size, entry.currentPath))
             }
 
             Result.success(transaction.map { it.originalPath to it.currentPath })
@@ -137,6 +146,8 @@ class DefaultFileMutationRepository(
             }
             e.rethrowIfCancellation()
             Result.failure(e)
+        } finally {
+            storageWorkCoordinator.endMutation()
         }
     }
 

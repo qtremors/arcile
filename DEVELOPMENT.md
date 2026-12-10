@@ -2,7 +2,7 @@
 
 How Arcile is built, the rules the code follows, and how to verify and release it.
 
-**Version:** 2.5.3 | **Last Updated:** 2026-12-09
+**Version:** 2.5.4 | **Last Updated:** 2026-12-10
 
 ---
 
@@ -300,8 +300,8 @@ Run affected modules while working and the full suite at release milestones. Rob
 Run from `arcile-app/` with JDK 21 and Android SDK 37 (`gradlew.bat` on Windows). Builds run in parallel with the build cache and configuration cache on (`gradle.properties`).
 
 ```bash
-./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/Arcile-2.5.3-debug.apk
-./gradlew :app:assembleRelease   # app/build/outputs/apk/release/Arcile-2.5.3.apk
+./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/Arcile-2.5.4-debug.apk
+./gradlew :app:assembleRelease   # app/build/outputs/apk/release/Arcile-2.5.4.apk
 ```
 
 **Signing** reads `signing.properties`, falling back to `local.properties`. Never commit either file or a keystore.
@@ -316,7 +316,7 @@ signing.keyPassword=...
 **Google Play internal testing** builds a separate bundle with application ID `play.qtremors.arcile`:
 
 ```bash
-./gradlew :app:bundleRelease -Parcile.play=true   # app/build/outputs/bundle/release/Arcile-2.5.3.aab
+./gradlew :app:bundleRelease -Parcile.play=true   # app/build/outputs/bundle/release/Arcile-2.5.4.aab
 ```
 
 **Shrinking.** Release builds use R8 with resource shrinking. `app/proguard-rules.pro` holds only `-dontwarn` lines and line-number attributes; kotlinx.serialization, Hilt, and Navigation bring their own rules. Add a keep rule only for code reached by reflection, and smoke-test a release build after changing rules.

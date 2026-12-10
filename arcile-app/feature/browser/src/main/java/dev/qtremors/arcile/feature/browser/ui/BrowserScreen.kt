@@ -179,7 +179,9 @@ internal fun BrowserScreen(
             foldersFirst = state.browserFoldersFirst
         )
     }
-    BrowserScrollEffects(state, scroll, resumeRestoreTick)
+    val localTopAppBarState = rememberTopAppBarState()
+    val topAppBarState = sharedTopAppBarState ?: localTopAppBarState
+    BrowserScrollEffects(state, scroll, resumeRestoreTick, topAppBarState)
     val workspaceTabsVisible = rememberWorkspaceTabsVisible(Triple(state.browserViewMode, listState, gridState)) {
         if (state.browserViewMode == FileViewMode.GRID) {
             WorkspaceScrollPosition(gridState.isScrollInProgress, gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
@@ -312,16 +314,13 @@ internal fun BrowserScreen(
         }
     }
 
-    val localTopAppBarState = rememberTopAppBarState()
     val scrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-        state = sharedTopAppBarState ?: localTopAppBarState
+        state = topAppBarState
     )
 
-    val isSelectionMode = state.selectedFiles.isNotEmpty()
-    val isClipboardActive = state.clipboardState != null
-    val isRecoveryVisible = state.activeRecoveryOperation != null
+    // The new item button floats over the list too, so the last row always clears it.
     val bottomContentPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-        (if (isSelectionMode || isClipboardActive || isRecoveryVisible) MaterialTheme.spacing.toolbarBottomGap else MaterialTheme.spacing.screenGutter)
+        MaterialTheme.spacing.toolbarBottomGap
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
     var gridContentWidth by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }

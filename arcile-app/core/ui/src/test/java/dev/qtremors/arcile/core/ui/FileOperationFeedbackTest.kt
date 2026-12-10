@@ -5,6 +5,7 @@ import dev.qtremors.arcile.core.operation.BulkFileOperationType
 import dev.qtremors.arcile.core.operation.OperationCompletionStatus
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
+import dev.qtremors.arcile.core.storage.domain.ConflictResolution
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -41,6 +42,32 @@ class FileOperationFeedbackTest {
         assertEquals(
             ArcileFeedbackSeverity.Info,
             fileOperationFeedback(request, OperationCompletionStatus.CANCELLED).severity
+        )
+    }
+
+    @Test
+    fun `completion message does not count skipped conflicts as copied`() {
+        fun copy(resolutions: Map<String, ConflictResolution>) = completedFileOperationMessage(
+            BulkFileOperationRequest(
+                operationId = "operation",
+                type = BulkFileOperationType.COPY,
+                sourcePaths = listOf("/a.txt", "/b.txt", "/c.txt"),
+                destinationPath = "/Target",
+                resolutions = resolutions
+            )
+        )
+
+        assertEquals(
+            UiText.PluralResource(R.plurals.file_operation_copied_items, 3, listOf(3)),
+            copy(mapOf("/a.txt" to ConflictResolution.KEEP_BOTH))
+        )
+        assertEquals(
+            UiText.PluralResource(R.plurals.file_operation_copied_items_skipped, 2, listOf(2, 1)),
+            copy(mapOf("/b.txt" to ConflictResolution.SKIP))
+        )
+        assertEquals(
+            UiText.PluralResource(R.plurals.file_operation_skipped_items, 3, listOf(3)),
+            copy(listOf("/a.txt", "/b.txt", "/c.txt").associateWith { ConflictResolution.SKIP })
         )
     }
 }

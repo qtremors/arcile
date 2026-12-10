@@ -23,6 +23,7 @@ import dev.qtremors.arcile.core.storage.data.DefaultStorageQueryRepository
 import dev.qtremors.arcile.core.storage.data.DefaultAudioLibraryRepository
 import dev.qtremors.arcile.core.storage.data.DefaultTrashRepository
 import dev.qtremors.arcile.core.storage.data.DefaultVolumeRepository
+import dev.qtremors.arcile.core.storage.data.MediaFolderReindexer
 import dev.qtremors.arcile.core.storage.data.MutationFinalizer
 import dev.qtremors.arcile.core.storage.data.DefaultMutationJournal
 import dev.qtremors.arcile.core.storage.data.MutationJournal
@@ -303,11 +304,17 @@ object StorageDataModule {
     @Provides
     @Singleton
     fun provideFileBrowserRepository(
+        @ApplicationContext context: Context,
         fileSystemDataSource: FileSystemDataSource,
         folderStatsStore: FolderStatsStore,
+        mutationFinalizer: MutationFinalizer,
         dispatchers: ArcileDispatchers
-    ): FileBrowserRepository =
-        DefaultFileBrowserRepository(fileSystemDataSource, folderStatsStore, dispatchers)
+    ): FileBrowserRepository = DefaultFileBrowserRepository(
+        fileSystemDataSource,
+        folderStatsStore,
+        dispatchers,
+        MediaFolderReindexer(context, mutationFinalizer, dispatchers)
+    )
 
     @Provides
     @Singleton
@@ -315,12 +322,14 @@ object StorageDataModule {
         fileSystemDataSource: FileSystemDataSource,
         volumeRepository: VolumeRepository,
         trashRepository: TrashRepository,
-        dispatchers: ArcileDispatchers
+        dispatchers: ArcileDispatchers,
+        storageWorkCoordinator: StorageWorkCoordinator
     ): FileMutationRepository = DefaultFileMutationRepository(
         fileSystemDataSource,
         volumeRepository,
         trashRepository,
-        dispatchers
+        dispatchers,
+        storageWorkCoordinator
     )
 
     @Provides

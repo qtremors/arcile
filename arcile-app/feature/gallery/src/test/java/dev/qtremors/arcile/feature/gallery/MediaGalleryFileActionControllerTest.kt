@@ -1,6 +1,8 @@
 package dev.qtremors.arcile.feature.gallery
 
 import dev.qtremors.arcile.core.operation.BulkFileOperationCoordinator
+import dev.qtremors.arcile.core.operation.BulkFileOperationType
+import dev.qtremors.arcile.testutil.FakeBulkFileOperationCoordinator
 import dev.qtremors.arcile.core.storage.domain.ArchivePathResolver
 import dev.qtremors.arcile.core.storage.domain.ClipboardRepository
 import dev.qtremors.arcile.core.storage.domain.FileBrowserRepository
@@ -10,7 +12,6 @@ import dev.qtremors.arcile.core.storage.domain.PropertiesAccessStatus
 import dev.qtremors.arcile.core.storage.domain.SelectionProperties
 import dev.qtremors.arcile.core.storage.domain.VolumeRepository
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,29 +71,24 @@ class MediaGalleryFileActionControllerTest {
     }
 
     @Test
-    fun `batch rename submits the selected files transactionally and refreshes`() = runTest {
-        val mutationRepository = mockk<FileMutationRepository>(relaxed = true)
-        coEvery { mutationRepository.batchRenameFiles(any()) } returns Result.success(
-            listOf("/a" to "/A", "/b" to "/B")
-        )
-        var refreshCount = 0
+    fun `batch rename runs as a tracked operation and clears the selection`() = runTest {
+        val coordinator = FakeBulkFileOperationCoordinator()
         val files = listOf(file("/a"), file("/b"))
         val controller = controller(
             files = files,
             displayedPaths = files.map { it.reference },
-            fileMutationRepository = mutationRepository,
-            onRefreshRequested = { refreshCount += 1 }
+            operationCoordinator = coordinator
         )
         controller.selectMultiple(files.map { it.reference })
 
         controller.batchRename(listOf(files[0] to "A", files[1] to "B"))
         advanceUntilIdle()
 
-        coVerify(exactly = 1) {
-            mutationRepository.batchRenameFiles(listOf("/a" to "A", "/b" to "B"))
-        }
+        val request = coordinator.startedRequests.single()
+        assertEquals(BulkFileOperationType.BATCH_RENAME, request.type)
+        assertEquals(listOf("/a", "/b"), request.sourcePaths)
+        assertEquals(mapOf("/a" to "A", "/b" to "B"), request.renames)
         assertEquals(emptySet<String>(), controller.state.value.selectedFiles)
-        assertEquals(1, refreshCount)
     }
 
     private fun kotlinx.coroutines.test.TestScope.controller(
@@ -100,6 +96,7 @@ class MediaGalleryFileActionControllerTest {
         displayedPaths: List<String>,
         fileBrowserRepository: FileBrowserRepository = mockk(relaxed = true),
         fileMutationRepository: FileMutationRepository = mockk(relaxed = true),
+        operationCoordinator: BulkFileOperationCoordinator = mockk(relaxed = true),
         onRefreshRequested: () -> Unit = {}
     ) = MediaGalleryFileActionController(
         initialState = MediaGalleryFileActionState(),
@@ -108,7 +105,7 @@ class MediaGalleryFileActionControllerTest {
         fileMutationRepository = fileMutationRepository,
         clipboardRepository = mockk<ClipboardRepository>(relaxed = true),
         volumeRepository = mockk<VolumeRepository>(relaxed = true),
-        operationCoordinator = mockk<BulkFileOperationCoordinator>(relaxed = true),
+        operationCoordinator = operationCoordinator,
         archivePathResolver = mockk<ArchivePathResolver>(relaxed = true),
         files = { files },
         displayedPaths = { displayedPaths },

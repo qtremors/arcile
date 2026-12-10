@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.BrowserLocationPreferencesStore
 import dev.qtremors.arcile.core.storage.domain.ArchiveFormat
+import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.ArchiveCompressionLevel
 import dev.qtremors.arcile.core.storage.domain.FileListingPreferences
 import dev.qtremors.arcile.core.storage.domain.ConflictResolution
@@ -30,7 +31,12 @@ import dev.qtremors.arcile.core.operation.BulkFileOperationCoordinator
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import dev.qtremors.arcile.core.storage.domain.NoOpStorageWorkCoordinator
+import dev.qtremors.arcile.core.storage.domain.StorageWorkCoordinator
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -51,6 +57,7 @@ internal class BrowserViewModel @Inject constructor(
     private val bulkFileCoordinator: BulkFileOperationCoordinator,
     private val activityLogStore: ActivityLogStore,
     private val storageMutationNotifier: StorageMutationNotifier = NoOpStorageMutationNotifier,
+    private val storageWorkCoordinator: StorageWorkCoordinator = NoOpStorageWorkCoordinator,
     private val homeAndUtilityPreferencesStore: dev.qtremors.arcile.core.storage.domain.HomeAndUtilityPreferencesStore = dev.qtremors.arcile.core.storage.domain.NoOpHomeAndUtilityPreferencesStore
 ) : ViewModel() {
     val batchRenameHistory: StateFlow<List<String>> = homeAndUtilityPreferencesStore.batchRenameHistory
@@ -127,6 +134,12 @@ internal class BrowserViewModel @Inject constructor(
         operationController.startObserving()
         archiveController.startObserving()
         viewModelScope.launch {
+            searchController.state
+                .map { search -> search.searchResults.filter(FileModel::isDirectory).map(FileModel::reference) }
+                .distinctUntilChanged()
+                .collect(navigationController::trackFolderStats)
+        }
+        viewModelScope.launch {
             fileBrowserRepository.observeFolderStatUpdates().collectLatest { update ->
                 navigationController.updateFolderStat(update.path, update.stats)
             }
@@ -141,6 +154,9 @@ internal class BrowserViewModel @Inject constructor(
             storageMutationNotifier.events
                 .debounce(300L)
                 .collectLatest { event ->
+                    // A running change (a batch rename, a copy) refreshes when it ends; reloading
+                    // in the middle would list its temporary names.
+                    storageWorkCoordinator.isMutationActive.first { active -> !active }
                     if (
                         initializationState.value == BrowserInitializationState.Ready &&
                         shouldRefreshForStorageMutation(event.paths)

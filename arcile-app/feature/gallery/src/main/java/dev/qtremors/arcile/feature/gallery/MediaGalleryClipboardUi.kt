@@ -14,10 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,11 +29,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.operation.BulkFileOperationType
 import dev.qtremors.arcile.core.operation.OperationCompletionStatus
 import dev.qtremors.arcile.core.presentation.OperationUiState
 import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.fileOperationPillIcon
+import dev.qtremors.arcile.core.ui.fileOperationPillIconTint
+import dev.qtremors.arcile.core.ui.fileOperationPillTitle
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.presentation.formatFileSize
@@ -176,16 +175,13 @@ private fun GalleryClipboardProgressPill(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                val icon = when {
-                    activeOperation?.type == BulkFileOperationType.MOVE ||
-                        clipboardOperation == ClipboardOperation.CUT -> Icons.Default.ContentCut
-                    activeOperation?.type == BulkFileOperationType.CREATE_ARCHIVE -> Icons.Default.FolderZip
-                    else -> Icons.Default.ContentCopy
-                }
                 Icon(
-                    imageVector = icon,
+                    imageVector = fileOperationPillIcon(
+                        activeOperation?.type,
+                        isCut = clipboardOperation == ClipboardOperation.CUT
+                    ),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = fileOperationPillIconTint(activeOperation?.type),
                     modifier = Modifier.size(20.dp)
                 )
                 Column(
@@ -194,15 +190,17 @@ private fun GalleryClipboardProgressPill(
                 ) {
                     val itemCount = activeOperation?.totalItems ?: clipboardItemCount
                     Text(
-                        text = pluralStringResource(
-                            if (activeOperation == null) {
-                                R.plurals.clipboard_items_ready_to_paste
-                            } else {
-                                R.plurals.clipboard_item_count
-                            },
-                            itemCount,
-                            itemCount
-                        ),
+                        text = fileOperationPillTitle(activeOperation?.type) {
+                            pluralStringResource(
+                                if (activeOperation == null) {
+                                    R.plurals.clipboard_items_ready_to_paste
+                                } else {
+                                    R.plurals.clipboard_item_count
+                                },
+                                itemCount,
+                                itemCount
+                            )
+                        },
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,

@@ -31,8 +31,11 @@ class FolderSubtitlePresentationTest {
         compose.onNodeWithText("Calculating size…").assertExists()
         compose.onNodeWithText("Folder").assertDoesNotExist()
         compose.runOnIdle { stats.value = FolderStats(0, 0, 0, FolderStatsStatus.Ready) }
-        compose.onNodeWithText("0 files", substring = true).assertExists()
+        compose.onNodeWithText("Empty").assertExists()
         compose.onNodeWithText("Calculating size…").assertDoesNotExist()
+        // Android lists other apps' storage as empty; that must not read as an empty folder.
+        compose.runOnIdle { stats.value = FolderStats(0, 0, 0, FolderStatsStatus.Partial) }
+        compose.onNodeWithText("Size unavailable", substring = true).assertExists()
         compose.runOnIdle { stats.value = FolderStats(0, 0, 0, FolderStatsStatus.Unavailable) }
         compose.onNodeWithText("Size unavailable", substring = true).assertExists()
         compose.onNodeWithText("Folder").assertDoesNotExist()

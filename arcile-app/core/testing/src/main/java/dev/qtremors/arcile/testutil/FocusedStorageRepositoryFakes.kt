@@ -171,7 +171,8 @@ class FakeFileMutationRepository : FileMutationRepository {
     }
 
     override suspend fun batchRenameFiles(
-        renames: List<Pair<String, String>>
+        renames: List<Pair<String, String>>,
+        onProgress: (dev.qtremors.arcile.core.storage.domain.FileOperationProgress) -> Unit
     ): Result<List<Pair<String, String>>> {
         batchRenameRequests += renames
         return batchRenameFilesResultProvider?.invoke(renames)

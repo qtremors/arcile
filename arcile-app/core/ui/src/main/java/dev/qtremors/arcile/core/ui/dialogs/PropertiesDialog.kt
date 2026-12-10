@@ -140,7 +140,11 @@ fun PropertiesDialog(
                     ) {
                         MediaMetadataSectionHeader(title = stringResource(R.string.viewer_metadata_file_information))
                         PropertiesRow(stringResource(R.string.properties_name), model.title)
-                        PropertiesRow(stringResource(R.string.properties_location), model.pathSummary)
+                        PropertiesRow(
+                            stringResource(R.string.properties_location),
+                            // Location is the folder for every selection; the name sits in the row above.
+                            if (model.isSingleItem) java.io.File(model.pathSummary).parent ?: model.pathSummary else model.pathSummary
+                        )
                         modifiedText?.let { PropertiesRow(stringResource(R.string.properties_modified), it) }
                         imageMetadata?.dateTaken?.let { PropertiesRow(stringResource(R.string.viewer_metadata_label_date_taken), it) }
                         imageMetadata?.let { metadata ->
@@ -287,11 +291,13 @@ private fun PropertiesRow(label: String, value: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(0.34f)
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.66f)
-        )
+        // Values can be selected and copied, a path above all.
+        androidx.compose.foundation.text.selection.SelectionContainer(modifier = Modifier.weight(0.66f)) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }

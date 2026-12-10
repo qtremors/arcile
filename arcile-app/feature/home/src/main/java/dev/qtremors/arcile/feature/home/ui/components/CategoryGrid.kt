@@ -76,8 +76,6 @@ internal fun CategoryGrid(
         CategoryDisplay("Archives", stringResource(R.string.category_archives), Icons.Outlined.FolderZip, catColors.archives, categoryStorages.find { it.name == "Archives" }?.sizeBytes ?: 0),
         CategoryDisplay("APKs", stringResource(R.string.category_apks), Icons.Outlined.Android, catColors.apks, categoryStorages.find { it.name == "APKs" }?.sizeBytes ?: 0),
     )
-    val sortedCategories = categories.sortedByDescending { it.sizeBytes }
-
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -87,23 +85,10 @@ internal fun CategoryGrid(
         val columnWidth = maxWidth / 3
         val rowHeight = 115.dp
 
-        categories.forEach { cat ->
-            val index = sortedCategories.indexOf(cat)
-            val column = index % 3
-            val row = index / 3
-
-            val targetX = columnWidth * column
-            val targetY = rowHeight * row
-            val xOffset by animateDpAsState(
-                targetValue = targetX,
-                animationSpec = ArcileMotion.rememberSpatialSpring(),
-                label = "${cat.id}_xOffset"
-            )
-            val yOffset by animateDpAsState(
-                targetValue = targetY,
-                animationSpec = ArcileMotion.rememberSpatialSpring(),
-                label = "${cat.id}_yOffset"
-            )
+        // Tiles keep one order so a tap always lands where it did yesterday; sizes change, places don't.
+        categories.forEachIndexed { index, cat ->
+            val xOffset = columnWidth * (index % 3)
+            val yOffset = rowHeight * (index / 3)
 
             Box(
                 modifier = Modifier
@@ -212,3 +197,15 @@ internal fun CategoryItem(
 }
 
 private const val CATEGORY_CIRCLE_ALPHA = 0.16f
+
+/** The translated label for a storage category id ("Images", "Docs", ...). */
+@Composable
+internal fun categoryLabel(id: String): String = when (id) {
+    "Images" -> stringResource(R.string.category_images)
+    "Videos" -> stringResource(R.string.category_videos)
+    "Audio" -> stringResource(R.string.category_audio)
+    "Docs" -> stringResource(R.string.category_docs)
+    "Archives" -> stringResource(R.string.category_archives)
+    "APKs" -> stringResource(R.string.category_apks)
+    else -> id
+}

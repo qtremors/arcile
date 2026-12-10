@@ -118,13 +118,6 @@ fun CreateArchiveDialog(
                         }
                     }
                 )
-                Text(
-                    text = stringResource(R.string.archive_filename_preview, outputFileName),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)

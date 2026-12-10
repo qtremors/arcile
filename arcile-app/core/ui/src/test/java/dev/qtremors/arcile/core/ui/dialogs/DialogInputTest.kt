@@ -31,7 +31,7 @@ class DialogInputTest {
             ArcileTestTheme { RenameDialog("report.txt", onDismiss = {}, onConfirm = { renamed = it }) }
         }
         composeRule.mainClock.advanceTimeBy(200)
-        val field = composeRule.onNodeWithText("New Name")
+        val field = composeRule.onNodeWithText("New name")
         field.assertIsFocused()
         assertEquals(TextRange(0, 6), field.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
         field.performTextInput("notes")
@@ -45,7 +45,7 @@ class DialogInputTest {
             ArcileTestTheme { RenameDialog("report.txt", onDismiss = {}, onConfirm = {}) }
         }
         composeRule.mainClock.advanceTimeBy(200)
-        val field = composeRule.onNodeWithText("New Name")
+        val field = composeRule.onNodeWithText("New name")
         field.performTextInputSelection(TextRange(7, 10))
         field.performTextInput("md")
         assertEquals("report.md", field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
@@ -74,7 +74,7 @@ class DialogInputTest {
             }
         }
 
-        composeRule.onNodeWithText("File Name (e.g., text.txt)").performTextInput("report.txt")
+        composeRule.onNodeWithText("File name (e.g. text.txt)").performTextInput("report.txt")
 
         composeRule.onNodeWithText("A file or folder with this name already exists").assertExists()
         composeRule.onNodeWithText("Create").assertIsNotEnabled()
@@ -94,7 +94,7 @@ class DialogInputTest {
         composeRule.mainClock.advanceTimeBy(200)
 
         composeRule.onNodeWithText("Invalid name", substring = true).assertDoesNotExist()
-        composeRule.onNodeWithText("File Name (e.g., text.txt)").assertIsFocused()
+        composeRule.onNodeWithText("File name (e.g. text.txt)").assertIsFocused()
         composeRule.onNodeWithText("Create").assertIsNotEnabled()
     }
 
@@ -110,7 +110,7 @@ class DialogInputTest {
             }
         }
 
-        composeRule.onNodeWithText("Folder Name").performTextInput("Docs")
+        composeRule.onNodeWithText("Folder name").performTextInput("Docs")
 
         composeRule.onNodeWithText("Creates at /storage/emulated/0/Download/Docs").assertExists()
     }
@@ -129,7 +129,7 @@ class DialogInputTest {
         composeRule.mainClock.advanceTimeBy(200)
 
         composeRule.onNodeWithText("Invalid name", substring = true).assertDoesNotExist()
-        composeRule.onNodeWithText("Folder Name").assertIsFocused()
+        composeRule.onNodeWithText("Folder name").assertIsFocused()
         composeRule.onNodeWithText("Create").assertIsNotEnabled()
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -39,13 +40,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.operation.BulkFileOperationType
 import dev.qtremors.arcile.core.storage.domain.ArchiveFormat
 import dev.qtremors.arcile.core.storage.domain.FileOpenAsType
 import androidx.compose.material.icons.filled.Lock
 import dev.qtremors.arcile.core.ui.dialogs.OpenAsDialog
 import dev.qtremors.arcile.core.storage.domain.storagePathName
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.presentation
 import dev.qtremors.arcile.feature.browser.BrowserUiState
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import dev.qtremors.arcile.core.ui.FloatingSelectionToolbar
@@ -136,17 +137,7 @@ internal fun BrowserRecoveryToolbar(
 @Composable
 private fun recoverySummary(state: BrowserUiState): String {
     val recovery = state.activeRecoveryOperation ?: return ""
-    val operationName = when (recovery.type) {
-        BulkFileOperationType.COPY -> stringResource(R.string.file_operation_copying_files)
-        BulkFileOperationType.MOVE -> stringResource(R.string.file_operation_moving_files)
-        BulkFileOperationType.TRASH -> stringResource(R.string.file_operation_moving_files_to_trash)
-        BulkFileOperationType.DELETE -> stringResource(R.string.file_operation_deleting_files)
-        BulkFileOperationType.SHRED -> stringResource(R.string.file_operation_shredding_files)
-        BulkFileOperationType.CREATE_SYNTHETIC -> stringResource(R.string.file_operation_creating_synthetic_file)
-        BulkFileOperationType.EXTRACT_ARCHIVE -> stringResource(R.string.file_operation_extracting_archive)
-        BulkFileOperationType.CREATE_ARCHIVE -> stringResource(R.string.file_operation_creating_archive)
-        BulkFileOperationType.SAVE_TO_ARCILE_IMPORT -> stringResource(R.string.save_to_arcile_title)
-    }
+    val operationName = stringResource(recovery.type.presentation.inProgressLabel)
     val current = recovery.currentPath?.let(::storagePathName)?.takeIf(String::isNotBlank)
     val progress = androidx.compose.ui.res.pluralStringResource(
         R.plurals.transfer_progress_items,
@@ -193,7 +184,8 @@ internal fun BrowserSelectionToolbar(
             var showSelectionMenu by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             Box {
                 FloatingSelectionOverflowButton { showSelectionMenu = true }
-                val menuActions = remember(
+                // Two groups: opening this one file, then acting on the whole selection.
+                val (openActions, selectionActions) = remember(
                     selectionIntents.onShareSelected,
                     selectionIntents.onOpenSelectedWith,
                     selectionIntents.onOpenSelectedAs,
@@ -201,7 +193,43 @@ internal fun BrowserSelectionToolbar(
                     state.selectedFiles,
                     isArchiveSelection
                 ) {
-                    mutableListOf<@Composable () -> Unit>().apply {
+                    val selectedPath = state.selectedFiles.singleOrNull()
+                    val selectedFile = selectedPath?.let { path ->
+                        state.displayState.visibleFiles.firstOrNull { it.reference == path }
+                    }
+                    val open = mutableListOf<@Composable () -> Unit>().apply {
+                        if (!isArchiveSelection && selectedPath != null && selectedFile?.isDirectory == false) add {
+                            ArcileDropdownMenuItem(
+                                text = { Text(stringResource(R.string.viewer_open_with)) },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
+                                onClick = {
+                                    showSelectionMenu = false
+                                    selectionIntents.onOpenSelectedWith(selectedPath)
+                                }
+                            )
+                        }
+                        if (!isArchiveSelection && selectedPath != null && selectedFile?.isDirectory == false) add {
+                            ArcileDropdownMenuItem(
+                                text = { Text(stringResource(R.string.open_as)) },
+                                leadingIcon = { Icon(Icons.Default.FileOpen, contentDescription = null) },
+                                onClick = {
+                                    showSelectionMenu = false
+                                    openAsPath = selectedPath
+                                }
+                            )
+                        }
+                        if (selectedArchive) add {
+                            ArcileDropdownMenuItem(
+                                text = { Text(stringResource(R.string.archive_extract_here)) },
+                                leadingIcon = { Icon(Icons.Default.Unarchive, contentDescription = null) },
+                                onClick = {
+                                    showSelectionMenu = false
+                                    dialogVisibility.showExtractArchiveDialog = true
+                                }
+                            )
+                        }
+                    }
+                    val manage = mutableListOf<@Composable () -> Unit>().apply {
                         if (!isArchiveSelection) add {
                             ArcileDropdownMenuItem(
                                 text = { Text(stringResource(R.string.archive_create_menu_action)) },
@@ -221,40 +249,6 @@ internal fun BrowserSelectionToolbar(
                                 onClick = {
                                     showSelectionMenu = false
                                     selectionIntents.onSendToOnlyFiles(state.selectedFiles.toList())
-                                }
-                            )
-                        }
-                        val selectedPath = state.selectedFiles.singleOrNull()
-                        val selectedFile = selectedPath?.let { path ->
-                            state.displayState.visibleFiles.firstOrNull { it.reference == path }
-                        }
-                        if (!isArchiveSelection && selectedPath != null && selectedFile?.isDirectory == false) add {
-                            ArcileDropdownMenuItem(
-                                text = { Text(stringResource(R.string.viewer_open_with)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
-                                onClick = {
-                                    showSelectionMenu = false
-                                    selectionIntents.onOpenSelectedWith(selectedPath)
-                                }
-                            )
-                        }
-                        if (!isArchiveSelection && selectedPath != null && selectedFile?.isDirectory == false) add {
-                            ArcileDropdownMenuItem(
-                                text = { Text(stringResource(R.string.open_as)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
-                                onClick = {
-                                    showSelectionMenu = false
-                                    openAsPath = selectedPath
-                                }
-                            )
-                        }
-                        if (selectedArchive) add {
-                            ArcileDropdownMenuItem(
-                                text = { Text(stringResource(R.string.archive_extract_here)) },
-                                leadingIcon = { Icon(Icons.Default.Unarchive, contentDescription = null) },
-                                onClick = {
-                                    showSelectionMenu = false
-                                    dialogVisibility.showExtractArchiveDialog = true
                                 }
                             )
                         }
@@ -279,11 +273,13 @@ internal fun BrowserSelectionToolbar(
                             )
                         }
                     }
+                    open to manage
                 }
                 dev.qtremors.arcile.core.ui.ArcileDropdownMenu(
                     expanded = showSelectionMenu,
                     onDismissRequest = { showSelectionMenu = false },
-                    items = menuActions
+                    items = openActions.ifEmpty { selectionActions },
+                    secondaryItems = if (openActions.isEmpty()) emptyList() else selectionActions
                 )
             }
         }

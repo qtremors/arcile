@@ -14,7 +14,6 @@ import kotlinx.collections.immutable.persistentMapOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -66,7 +65,7 @@ class HomeCachedPresentationTest {
     }
 
     @Test
-    fun `category shortcuts follow size rank and move only when rank changes`() {
+    fun `category shortcuts keep their places when sizes change`() {
         val categories = mutableStateOf<List<CategoryStorage>>(listOf(
             CategoryStorage("Images", 900L, emptySet()),
             CategoryStorage("Videos", 800L, emptySet())
@@ -75,18 +74,11 @@ class HomeCachedPresentationTest {
         val images = compose.onNodeWithText("Images").fetchSemanticsNode().boundsInRoot
         val videos = compose.onNodeWithText("Videos").fetchSemanticsNode().boundsInRoot
         compose.runOnIdle {
-            categories.value = listOf(CategoryStorage("Videos", 700L, emptySet()), CategoryStorage("Images", 1000L, emptySet()))
-        }
-        compose.mainClock.advanceTimeBy(1000)
-        assertEquals(images, compose.onNodeWithText("Images").fetchSemanticsNode().boundsInRoot)
-        assertEquals(videos, compose.onNodeWithText("Videos").fetchSemanticsNode().boundsInRoot)
-        compose.runOnIdle {
             categories.value = listOf(CategoryStorage("Images", 10L, emptySet()), CategoryStorage("Videos", 1100L, emptySet()))
         }
         compose.mainClock.advanceTimeBy(2000)
-        assertNotEquals(images, compose.onNodeWithText("Images").fetchSemanticsNode().boundsInRoot)
-        assertNotEquals(videos, compose.onNodeWithText("Videos").fetchSemanticsNode().boundsInRoot)
-        assertEquals(images.left, compose.onNodeWithText("Videos").fetchSemanticsNode().boundsInRoot.left, 1f)
+        assertEquals(images, compose.onNodeWithText("Images").fetchSemanticsNode().boundsInRoot)
+        assertEquals(videos, compose.onNodeWithText("Videos").fetchSemanticsNode().boundsInRoot)
     }
 
     @Test

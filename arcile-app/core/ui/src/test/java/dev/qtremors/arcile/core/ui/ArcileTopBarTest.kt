@@ -50,7 +50,7 @@ class ArcileTopBarTest {
 
         composeRule.onNodeWithContentDescription(context.getString(R.string.action_more_options)).performClick()
         composeRule.waitForIdle()
-        composeRule.onNode(hasText("Grid View") or hasText("Grid View", ignoreCase = true), useUnmergedTree = true).performClick()
+        composeRule.onNode(hasText("Grid view"), useUnmergedTree = true).performClick()
         composeRule.waitForIdle()
 
         assertEquals(TopBarAction.GridView, selectedAction)

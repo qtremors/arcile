@@ -281,7 +281,11 @@ internal fun TextEditorBottomChrome(
                 }
             }
             Text(
-                text = androidx.compose.ui.res.pluralStringResource(R.plurals.text_editor_stats_format, lines, lines, words, chars),
+                text = listOf(
+                    androidx.compose.ui.res.pluralStringResource(R.plurals.text_editor_line_count, lines, lines),
+                    androidx.compose.ui.res.pluralStringResource(R.plurals.text_editor_word_count, words, words),
+                    androidx.compose.ui.res.pluralStringResource(R.plurals.text_editor_character_count, chars, chars)
+                ).joinToString(" • "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.align(Alignment.CenterHorizontally)

@@ -555,18 +555,20 @@ internal class MediaGalleryFileActionController(
         if (renames.isEmpty()) return
         val selected = state.value.selectedFiles
         if (renames.any { (file, _) -> file.reference !in selected }) return
-        scope.launch {
-            fileMutationRepository.batchRenameFiles(
-                renames.map { (file, newName) -> file.reference to newName }
-            ).onSuccess {
-                clearSelection()
-                onRefreshRequested()
-            }.onFailure { error ->
-                onError(
-                    error.message?.let(UiText::Dynamic)
-                        ?: UiText.StringResource(R.string.error_rename_file_failed)
-                )
-            }
+        // Runs in the operation service so it shows in the progress pill and reports when done;
+        // the gallery reloads on completion like after any other tracked operation.
+        val started = operationCoordinator.startOperation(
+            type = BulkFileOperationType.BATCH_RENAME,
+            sourcePaths = renames.map { (file, _) -> file.reference },
+            destinationPath = null,
+            resolutions = emptyMap<String, ConflictResolution>(),
+            presentationOwnerId = operationOwnerId,
+            renames = renames.associate { (file, newName) -> file.reference to newName }
+        )
+        if (started) {
+            clearSelection()
+        } else {
+            onError(UiText.StringResource(RuntimeR.string.error_operation_already_running))
         }
     }
 

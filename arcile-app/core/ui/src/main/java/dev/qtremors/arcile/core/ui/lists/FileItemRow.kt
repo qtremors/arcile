@@ -155,9 +155,9 @@ fun FileItemRow(
         .copy(fontWeight = FontWeight.Medium)
     val supportStyle = MaterialTheme.typography.bodySmall.scaled(animatedScale)
         .copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val subtitleText = presentation.contextLabel?.invoke(file) ?: row.displaySubtitle()
+    val subtitleText = presentation.subtitle(file, row)
     val details = LocalFileDetailVisibility.current
-    val visibleSubtitle = presentation.contextLabel?.invoke(file) ?: row.displaySubtitle(details)
+    val visibleSubtitle = presentation.subtitle(file, row, details)
     val visibleTimestamp = row.displayTimestamp(details)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()

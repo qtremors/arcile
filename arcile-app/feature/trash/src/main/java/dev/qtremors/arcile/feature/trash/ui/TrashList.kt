@@ -53,7 +53,6 @@ import dev.qtremors.arcile.core.ui.image.ThumbnailTargetSize
 import dev.qtremors.arcile.core.ui.image.ThumbnailType
 import dev.qtremors.arcile.core.ui.image.buildThumbnailImageRequest
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
-import dev.qtremors.arcile.core.ui.rememberDateFormatter
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import java.util.Calendar
 import java.util.Date
@@ -67,7 +66,7 @@ internal fun TrashList(
     onRequestRestore: (String) -> Unit,
     contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp)
 ) {
-    val formatter = rememberDateFormatter("MMM dd, yyyy \u2022 HH:mm")
+    val formatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
     val todayLabel = stringResource(R.string.today)
     val yesterdayLabel = stringResource(R.string.yesterday)
     val olderLabel = stringResource(R.string.older)

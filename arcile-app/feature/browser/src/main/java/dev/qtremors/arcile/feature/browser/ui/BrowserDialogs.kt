@@ -162,7 +162,6 @@ internal fun BrowserDialogs(
             isDirectory = state.files.firstOrNull { it.reference == selectedPath }?.isDirectory == true,
             onDismiss = {
                 dialogVisibility.showRenameDialog = false
-                selectionIntents.onClearSelection()
             },
             onConfirm = { newName ->
                 mutationIntents.onRenameFile(selectedPath, newName)
@@ -179,7 +178,6 @@ internal fun BrowserDialogs(
             files = selectedModels,
             onDismiss = {
                 dialogVisibility.showRenameDialog = false
-                selectionIntents.onClearSelection()
             },
             onConfirm = { renames ->
                 mutationIntents.onBatchRenameFiles(renames)
@@ -224,7 +222,6 @@ internal fun BrowserDialogs(
             isLoading = state.isPropertiesLoading,
             onDismiss = {
                 selectionIntents.onDismissProperties()
-                selectionIntents.onClearSelection()
             }
         )
     }

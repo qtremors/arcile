@@ -34,9 +34,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.FlipToBack
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -390,14 +390,14 @@ fun CategorySelectionTopBar(
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     CategorySelectionIconButton(
-                        icon = Icons.Default.GridView,
+                        icon = Icons.Default.SelectAll,
                         description = stringResource(R.string.select_all)
                     ) {
                         haptics.selectionChanged()
                         onSelectAll()
                     }
                     CategorySelectionIconButton(
-                        icon = Icons.Default.SelectAll,
+                        icon = Icons.Default.FlipToBack,
                         description = stringResource(R.string.invert_selection)
                     ) {
                         haptics.selectionChanged()

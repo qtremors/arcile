@@ -60,7 +60,8 @@ fun validateFileName(
         .toSet()
     val error = when {
         sanitizedName.isBlank() -> FileNameValidationError.Blank
-        sanitizedName == "." || sanitizedName == ".." || sanitizedName.contains("..") -> FileNameValidationError.ParentPath
+        // Slashes are rejected below, so ".." inside a name ("Wait...mp3") can't climb folders.
+        sanitizedName == "." || sanitizedName == ".." -> FileNameValidationError.ParentPath
         invalidFileNameChars.any { it in sanitizedName } -> FileNameValidationError.InvalidCharacters
         sanitizedName.lowercase() in normalizedExistingNames -> FileNameValidationError.Duplicate
         else -> null
@@ -163,9 +164,9 @@ fun FileNameInput(
         )
         validation.error?.takeIf { showValidationErrors }?.let { error ->
             val errorText = when (error) {
-                FileNameValidationError.Blank,
-                FileNameValidationError.InvalidCharacters,
-                FileNameValidationError.ParentPath -> stringResource(R.string.error_invalid_name)
+                FileNameValidationError.Blank -> stringResource(R.string.error_name_blank)
+                FileNameValidationError.InvalidCharacters -> stringResource(R.string.error_name_characters)
+                FileNameValidationError.ParentPath -> stringResource(R.string.error_name_dots)
                 FileNameValidationError.Duplicate -> stringResource(R.string.error_duplicate_name)
             }
             Text(

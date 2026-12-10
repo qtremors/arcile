@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.FlipToBack
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -152,18 +153,29 @@ fun ArcileTopBar(
         },
         actions = {
             if (selectionCount > 0) {
-                IconButton(onClick = withTapHaptic { onActionSelected(TopBarAction.SelectAll) }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(
-                        imageVector = Icons.Default.GridView,
-                        contentDescription = stringResource(R.string.select_all)
+                // The same filled group as the browsing actions, so the bar keeps its shape in selection.
+                val selectAllDesc = stringResource(R.string.select_all)
+                val invertDesc = stringResource(R.string.invert_selection)
+                val selectionActions = remember(selectAllDesc, invertDesc, onActionSelected) {
+                    listOf(
+                        ToolbarAction(
+                            icon = Icons.Default.SelectAll,
+                            contentDescription = selectAllDesc,
+                            onClick = { onActionSelected(TopBarAction.SelectAll) }
+                        ),
+                        ToolbarAction(
+                            icon = Icons.Default.FlipToBack,
+                            contentDescription = invertDesc,
+                            onClick = { onActionSelected(TopBarAction.InvertSelection) }
+                        )
                     )
                 }
-                IconButton(onClick = withTapHaptic { onActionSelected(TopBarAction.InvertSelection) }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(
-                        imageVector = Icons.Default.SelectAll,
-                        contentDescription = stringResource(R.string.invert_selection)
-                    )
-                }
+                SplitButtonGroup(
+                    actions = selectionActions,
+                    height = TopBarActionSize,
+                    minWidth = TopBarActionSize,
+                    modifier = androidx.compose.ui.Modifier.padding(end = 8.dp)
+                )
             } else {
                 // With the bar's own 4 dp inset, the last action ends 12 dp from the edge, like search.
                 Row(

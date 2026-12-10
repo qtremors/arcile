@@ -51,6 +51,21 @@ class DefaultArchivePathResolverTest {
     }
 
     @Test
+    fun `a named extraction folder never reuses an existing folder`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val resolver = DefaultArchivePathResolver(
+            ArcileDispatchers(dispatcher, dispatcher, dispatcher, dispatcher)
+        )
+        val archive = File(temporaryFolder.root, "Source.zip")
+        File(temporaryFolder.root, "Source").mkdir()
+        File(temporaryFolder.root, "Source (1)").mkdir()
+
+        val named = resolver.resolveExtraction(ArchiveExtractionPathRequest(archive.path)).getOrThrow()
+
+        assertEquals(File(temporaryFolder.root, "Source (2)").path.replace('\\', '/'), named)
+    }
+
+    @Test
     fun `single source uses source name and underscore collision style`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val resolver = DefaultArchivePathResolver(

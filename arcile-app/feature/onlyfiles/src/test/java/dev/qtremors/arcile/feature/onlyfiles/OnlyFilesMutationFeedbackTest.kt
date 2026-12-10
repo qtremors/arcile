@@ -79,6 +79,7 @@ class OnlyFilesMutationFeedbackTest {
 
         val action = f.feedback.undo as OnlyFilesUndoAction.Renamed
         assertEquals(listOf(VaultRenameUndoEntry(updated[0], second.name), VaultRenameUndoEntry(updated[1], first.name)), action.entries)
+        assertEquals(UiText.PluralResource(UiR.plurals.file_operation_renamed_items, 2, listOf(2)), f.feedback.message)
         assertTrue(f.state.value.selectedNodeIds.isEmpty())
         assertEquals(1, f.reloads)
     }

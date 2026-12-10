@@ -43,6 +43,8 @@ internal data class HomeState(
     val isSearchFilterMenuVisible: Boolean = false,
     val isLoading: Boolean = true,
     val hasRestoredCachedHomeData: Boolean = false,
+    /** Saved Quick Access, utilities and section order have each been read once. */
+    val hasLoadedHomePreferences: Boolean = false,
     val isPullToRefreshing: Boolean = false,
     val isCalculatingStorage: Boolean = false,
     val isRootStorageUsageLoading: Boolean = false,

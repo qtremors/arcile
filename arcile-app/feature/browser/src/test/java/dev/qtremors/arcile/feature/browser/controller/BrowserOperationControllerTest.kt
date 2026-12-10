@@ -17,6 +17,7 @@ import dev.qtremors.arcile.core.storage.domain.TrashRepository
 import dev.qtremors.arcile.feature.browser.BrowserOperationState
 import dev.qtremors.arcile.feature.browser.BrowserUndoAction
 import dev.qtremors.arcile.feature.browser.MoveUndoEntry
+import dev.qtremors.arcile.feature.browser.RenameUndoEntry
 import dev.qtremors.arcile.testutil.FakeBulkFileOperationCoordinator
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -211,6 +212,34 @@ class BrowserOperationControllerTest {
             assertEquals(0, lateRefreshCount)
             recreated.stopObserving()
         }
+    }
+
+    @Test
+    fun `completed batch rename offers undo back to the original names`() = scope.runTest {
+        controller.startObserving()
+        advanceUntilIdle()
+
+        coordinator.startOperation(
+            type = BulkFileOperationType.BATCH_RENAME,
+            sourcePaths = listOf("/dir/a.txt", "/dir/b.txt"),
+            destinationPath = null,
+            resolutions = emptyMap(),
+            renames = mapOf("/dir/a.txt" to "One.txt", "/dir/b.txt" to "Two.txt")
+        )
+        val request = requireNotNull(coordinator.activeRequest.value)
+        coordinator.onOperationCompleted(request)
+        runCurrent()
+
+        assertEquals(
+            BrowserUndoAction.BatchRename(
+                persistentListOf(
+                    RenameUndoEntry("/dir/a.txt", "/dir/One.txt"),
+                    RenameUndoEntry("/dir/b.txt", "/dir/Two.txt")
+                )
+            ),
+            controller.state.value.pendingUndoAction
+        )
+        controller.stopObserving()
     }
 
     @Test

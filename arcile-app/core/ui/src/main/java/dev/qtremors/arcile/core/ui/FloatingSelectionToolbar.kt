@@ -65,7 +65,9 @@ fun fileSelectionToolbarActions(
 @Composable
 fun FloatingSelectionOverflowButton(onClick: () -> Unit) {
     val haptics = rememberArcileHaptics()
-    FloatingToolbarDefaults.StandardFloatingActionButton(
+    // Vibrant (tertiary) rather than standard (primary container): selected rows use the primary
+    // container too, and the button vanished over a fully selected list.
+    FloatingToolbarDefaults.VibrantFloatingActionButton(
         onClick = {
             haptics.tap()
             onClick()

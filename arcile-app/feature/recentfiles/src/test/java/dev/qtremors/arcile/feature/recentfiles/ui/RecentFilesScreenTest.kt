@@ -56,8 +56,8 @@ class RecentFilesScreenTest {
 
         composeRule.onNodeWithText("View options").assertExists()
         composeRule.onNodeWithText("Sort").assertDoesNotExist()
-        composeRule.onNodeWithText("View mode").assertExists()
-        composeRule.onNodeWithText("Grid View").assertExists()
+        composeRule.onNodeWithText("View Mode").assertExists()
+        composeRule.onNodeWithText("Grid view").assertExists()
     }
 
     @Test
@@ -114,7 +114,7 @@ class RecentFilesScreenTest {
 
         composeRule.onNodeWithContentDescription("Clear Selection").assertExists()
         composeRule.onNodeWithText("1 selected").assertExists()
-        composeRule.onNodeWithContentDescription("Select All").assertExists()
+        composeRule.onNodeWithContentDescription("Select all").assertExists()
         composeRule.onNodeWithContentDescription("Share").assertExists()
         composeRule.onNodeWithContentDescription("Delete").assertExists()
     }
