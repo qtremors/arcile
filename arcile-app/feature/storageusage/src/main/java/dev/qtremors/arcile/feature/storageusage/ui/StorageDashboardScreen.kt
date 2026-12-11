@@ -37,6 +37,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -258,6 +259,11 @@ internal fun StorageDashboardScreen(
                         }
                     }
                 } else {
+                    // Back climbs out of an opened folder before it leaves the dashboard, like Browse.
+                    val crumbs = usageState.breadcrumbs.size
+                    BackHandler(enabled = crumbs > 1) {
+                        if (crumbs == 2) onResetUsageOverview() else onUsageBreadcrumbClick(crumbs - 2)
+                    }
                     StorageUsageMap(
                         state = usageState,
                         onSelectNode = onSelectUsageNode,
@@ -401,15 +407,10 @@ private fun StorageSummaryTab(
                     StorageSectionHeader(stringResource(R.string.storage_usage_title))
                 }
                 item {
-                    val percentage = if (totalBytes > 0) {
-                        (trashBytes.toFloat() / totalBytes.toFloat() * 100).toInt()
-                    } else {
-                        0
-                    }
                     StorageUsageTile(
                         name = stringResource(R.string.trash_bin),
                         sizeBytes = trashBytes,
-                        percentage = percentage,
+                        totalBytes = totalBytes,
                         icon = Icons.Default.Delete,
                         color = MaterialTheme.colorScheme.error,
                         index = 0,
@@ -434,15 +435,10 @@ private fun StorageSummaryTab(
             }
 
             itemsIndexed(visibleCategories) { index, (cat, icon, color) ->
-                val percentage = if (totalBytes > 0) {
-                    (cat.sizeBytes.toFloat() / totalBytes.toFloat() * 100).toInt()
-                } else {
-                    0
-                }
                 StorageUsageTile(
                     name = cat.name,
                     sizeBytes = cat.sizeBytes,
-                    percentage = percentage,
+                    totalBytes = totalBytes,
                     icon = icon,
                     color = color,
                     index = index,
@@ -454,15 +450,10 @@ private fun StorageSummaryTab(
 
             if (otherUsedBytes > 0) {
                 item {
-                    val percentage = if (totalBytes > 0) {
-                        (otherUsedBytes.toFloat() / totalBytes.toFloat() * 100).toInt()
-                    } else {
-                        0
-                    }
                     StorageUsageTile(
                         name = stringResource(R.string.other_files_system),
                         sizeBytes = otherUsedBytes,
-                        percentage = percentage,
+                        totalBytes = totalBytes,
                         icon = Icons.Default.Android,
                         color = unassignedColor,
                         index = categoryRowCount - 1,

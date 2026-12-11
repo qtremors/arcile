@@ -61,7 +61,9 @@ data class CategoryFolderSummary(
     val itemCount: Int,
     val totalSize: Long,
     val lastModified: Long,
-    val preview: FileModel?
+    val preview: FileModel?,
+    /** Parent folder, set only when another folder has the same name. */
+    val location: String? = null
 )
 
 data class CategoryLibraryLabels(

@@ -19,6 +19,7 @@ import dev.qtremors.arcile.core.storage.domain.storageParentPath
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import dev.qtremors.arcile.core.ui.image.ArchiveEntryThumbnailData
+import dev.qtremors.arcile.feature.browser.ArchivePasswordAction
 import dev.qtremors.arcile.feature.browser.BrowserNavigationEvent
 import dev.qtremors.arcile.feature.browser.BrowserNavigationState
 import dev.qtremors.arcile.feature.browser.applyNavigationPreferences
@@ -299,18 +300,10 @@ internal class BrowserNavigationController(
                 loadArchiveEntries(archive.archivePath, parent, archive.password, archive.nameEncoding, pushHistory = false)
                 return true
             }
-            val parentPath = storageParentPath(archive.archivePath)
-            if (!parentPath.isNullOrBlank()) {
-                navigationPersistence.clear()
-                loadDirectory(
-                    parentPath,
-                    state.value.currentVolumeId,
-                    clearHistory = false,
-                    isRootStorageScope = state.value.isRootStorageScope
-                )
-                return true
-            }
-            return false
+            // At the archive's root, Back returns to where it was opened from: the seeded parent folder
+            // when browsing, or the previous screen (a category, recents) when nothing was seeded.
+            navigationPersistence.popWhile { it is BrowserHistoryEntry.Archive && it.archivePath == archive.archivePath }
+            if (!navigationPersistence.isNotEmpty()) return false
         }
 
         if (navigationPersistence.isNotEmpty()) {
@@ -511,6 +504,17 @@ internal class BrowserNavigationController(
         update {
             it.withValues(
                 archiveContext = it.archiveContext.withArchivePrompt(state.passwordPrompt)
+            )
+        }
+    }
+
+    fun requestArchivePassword() {
+        update {
+            it.withValues(
+                archiveContext = it.archiveContext?.copy(
+                    passwordRequired = true,
+                    pendingPasswordAction = ArchivePasswordAction.OPEN
+                )
             )
         }
     }

@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -63,8 +63,7 @@ internal fun ThemePresetSelector(
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
         SettingsChoiceHeader(
             title = stringResource(R.string.settings_theme_preset),
-            description = stringResource(R.string.settings_theme_preset_description),
-            icon = Icons.Default.Palette
+            icon = Icons.Default.Style
         )
         SettingsConnectedChoices(
             options = presets.map(labels::getValue),

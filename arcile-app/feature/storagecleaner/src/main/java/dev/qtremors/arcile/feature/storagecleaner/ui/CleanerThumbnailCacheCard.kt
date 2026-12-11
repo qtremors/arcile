@@ -45,14 +45,21 @@ internal fun CleanerThumbnailCacheCard(
                 text = when {
                     state.isLoading -> stringResource(R.string.settings_thumbnail_cache_calculating)
                     state.isClearing -> stringResource(R.string.settings_thumbnail_cache_clearing)
+                    // Thumbnails are decoded on the device, so the disk cache usually stays empty; then
+                    // total and memory are the same number and one is enough.
+                    state.stats.diskBytes <= 0L -> stringResource(
+                        R.string.settings_thumbnail_cache_memory_only,
+                        formatFileSize(LocalContext.current, state.stats.memoryBytes).replace(' ', '\u00A0')
+                    )
                     else -> {
                         val context = LocalContext.current
                         pluralStringResource(
                             R.plurals.settings_thumbnail_cache_stats,
                             state.stats.loadedCount,
-                            formatFileSize(context, state.stats.totalBytes),
-                            formatFileSize(context, state.stats.memoryBytes),
-                            formatFileSize(context, state.stats.diskBytes),
+                            // Non-breaking spaces keep "0 B" from splitting across lines.
+                            formatFileSize(context, state.stats.totalBytes).replace(' ', '\u00A0'),
+                            formatFileSize(context, state.stats.memoryBytes).replace(' ', '\u00A0'),
+                            formatFileSize(context, state.stats.diskBytes).replace(' ', '\u00A0'),
                             state.stats.loadedCount,
                             state.stats.failedCount,
                             state.stats.inFlightCount

@@ -83,8 +83,29 @@ class ImageMetadataTest {
     fun `aspect ratio is reduced using exact dimensions`() {
         assertEquals("16:9", formatMediaAspectRatio(3840, 2160))
         assertEquals("9:16", formatMediaAspectRatio(1080, 1920))
-        assertEquals("1053:317", formatMediaAspectRatio(1053, 317))
+        assertEquals("3.32:1", formatMediaAspectRatio(1053, 317))
+        assertEquals("16:9", formatMediaAspectRatio(854, 480))
+        assertEquals("9:16", formatMediaAspectRatio(480, 854))
+        assertEquals("12:5", formatMediaAspectRatio(3840, 1600))
+        assertEquals("2.39:1", formatMediaAspectRatio(1920, 803))
         assertNull(formatMediaAspectRatio(0, 1080))
+    }
+
+    @Test
+    fun `exif and container dates parse to the same instant`() {
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        val expected = 1_220_460_735_000L // 2008-09-03 16:52:15 UTC
+        assertEquals(expected, parseExifDateTime("2008:09:03 16:52:15", utc))
+        assertEquals(expected, parseExifDateTime("2008-09-03 16:52:15", utc))
+        assertEquals(expected, parseExifDateTime("20080903T165215.000Z"))
+        assertNull(parseExifDateTime("sometime"))
+    }
+
+    @Test
+    fun `coordinates drop float noise`() {
+        assertEquals("72.87", formatCoordinate(72.86999999999999))
+        assertEquals("-33.865143", formatCoordinate(-33.8651431))
+        assertEquals("19", formatCoordinate(19.0))
     }
 }
 

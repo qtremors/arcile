@@ -33,7 +33,7 @@ import dev.qtremors.arcile.core.ui.withTapHaptic
 internal fun StorageUsageTile(
     name: String,
     sizeBytes: Long,
-    percentage: Int,
+    totalBytes: Long,
     icon: ImageVector,
     color: Color,
     index: Int,
@@ -46,7 +46,7 @@ internal fun StorageUsageTile(
         containerColor = MaterialTheme.colorScheme.surfaceContainer
     )
     val leading: @Composable () -> Unit = { StorageUsageBadge(icon = icon, color = color) }
-    val supporting: @Composable () -> Unit = { Text("$percentage%") }
+    val supporting: @Composable () -> Unit = { Text(storageShareLabel(sizeBytes, totalBytes)) }
     val trailing: @Composable () -> Unit = {
         Text(
             text = formatFileSize(LocalContext.current, sizeBytes),
@@ -98,4 +98,11 @@ private fun StorageUsageBadge(icon: ImageVector, color: Color) {
             )
         }
     }
+}
+
+/** Share of the volume as "12%"; a non-empty amount under 1% reads "<1%" rather than looking empty. */
+internal fun storageShareLabel(sizeBytes: Long, totalBytes: Long): String {
+    if (totalBytes <= 0L || sizeBytes <= 0L) return "0%"
+    val percent = (sizeBytes.toDouble() / totalBytes * 100).toInt()
+    return if (percent < 1) "<1%" else "$percent%"
 }

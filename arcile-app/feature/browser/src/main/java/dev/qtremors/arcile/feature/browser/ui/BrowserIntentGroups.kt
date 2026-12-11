@@ -86,7 +86,8 @@ internal data class BrowserArchiveIntents(
         String?
     ) -> Unit,
     val onSubmitArchivePassword: (String) -> Unit,
-    val onDismissArchivePassword: () -> Unit
+    val onDismissArchivePassword: () -> Unit,
+    val onRequestArchivePassword: () -> Unit = {}
 )
 
 @Stable

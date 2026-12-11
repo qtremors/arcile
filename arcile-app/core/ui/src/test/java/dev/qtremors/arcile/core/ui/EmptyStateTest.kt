@@ -66,7 +66,7 @@ class EmptyStateTest {
             }
         }
 
-        composeRule.onNodeWithText("Archive is empty").assertExists()
+        composeRule.onNodeWithText("Empty Archive").assertExists()
         composeRule.onNodeWithText("This archive does not contain any files or folders.").assertExists()
     }
 

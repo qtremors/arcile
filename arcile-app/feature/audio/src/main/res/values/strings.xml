@@ -15,9 +15,11 @@
     <string name="audio_genres">Genres</string>
     <string name="audio_playlists">Playlists</string>
     <string name="audio_open_to_page">Open to %1$s</string>
-    <string name="audio_page_view_sort">%1$s view and sort</string>
+    <string name="audio_page_view_sort">View And Sort %1$s</string>
     <string name="audio_new_playlist">New playlist</string>
+    <string name="audio_new_playlist_title">New Playlist</string>
     <string name="audio_add_to_playlist">Add to playlist</string>
+    <string name="audio_add_to_playlist_title">Add To Playlist</string>
     <string name="audio_clear">Clear</string>
     <string name="audio_cancel">Cancel</string>
     <string name="audio_add_selected">Add selected</string>
@@ -41,6 +43,7 @@
     <string name="audio_playlist_options">Playlist options</string>
     <string name="audio_edit_playlist_songs">Edit songs</string>
     <string name="audio_rename_playlist">Rename playlist</string>
+    <string name="audio_rename_playlist_title">Rename Playlist</string>
     <string name="audio_delete_playlist">Delete playlist</string>
     <string name="audio_delete_playlist_question">Delete Playlist?</string>
     <string name="audio_delete_playlist_note">The songs will remain in your music library.</string>
@@ -69,7 +72,7 @@
     <string name="audio_lyrics_load_failed">Lyrics could not be loaded.</string>
     <string name="audio_lyrics_editor">Lyrics editor</string>
     <string name="audio_more_from_artist">More from %1$s</string>
-    <string name="audio_no_playlists">Your playlists start here</string>
+    <string name="audio_no_playlists">Your Playlists Start Here</string>
     <string name="audio_playlist_empty_description">Create a playlist, then select songs from your library to add them.</string>
     <string name="audio_metadata_album_artist">Album artist</string>
     <string name="audio_artwork_section">Artwork</string>
@@ -78,8 +81,7 @@
     <string name="audio_metadata_year">Year</string>
     <string name="audio_metadata_track">Track</string>
     <string name="audio_metadata_disc">Disc</string>
-    <string name="audio_metadata_unknown">Unknown</string>
-    <string name="audio_play_info">Listening history</string>
+    <string name="audio_play_info">Listening History</string>
     <string name="audio_play_count">Play count</string>
     <string name="audio_last_played">Last played</string>
     <string name="audio_never_played">Never</string>
@@ -127,7 +129,7 @@
     <string name="audio_queue">Queue</string>
     <plurals name="audio_queue_count"><item quantity="one">%1$d item</item><item quantity="other">%1$d items</item></plurals>
     <string name="audio_queue_empty">The playback queue is empty.</string>
-    <string name="audio_now_playing">Now playing</string>
+    <string name="audio_now_playing">Now Playing</string>
     <string name="audio_collapse_player">Collapse player</string>
     <string name="audio_close_player">Close player</string>
     <string name="audio_open_with">Open with</string>
@@ -142,7 +144,7 @@
     <string name="audio_grouping">Grouping</string>
     <string name="audio_play_selected">Play selected</string>
     <plurals name="audio_selected_count"><item quantity="one">%1$d selected</item><item quantity="other">%1$d selected</item></plurals>
-    <string name="audio_metadata">Audio information</string>
+    <string name="audio_metadata">Audio Information</string>
     <string name="audio_metadata_title">Title</string>
     <string name="audio_metadata_artist">Artist</string>
     <string name="audio_metadata_album">Album</string>
@@ -171,10 +173,10 @@
     <string name="audio_editor_no_files">No readable audio files were provided.</string>
     <string name="audio_editor_unavailable">Audio editing unavailable</string>
     <string name="audio_editor_export_failed">Couldn’t export the edited audio.</string>
-    <string name="audio_editor_combine_heading">Arrange audio files</string>
-    <string name="audio_editor_precision_heading">Shape the exact selection</string>
+    <string name="audio_editor_combine_heading">Arrange Audio Files</string>
+    <string name="audio_editor_precision_heading">Shape The Exact Selection</string>
     <string name="audio_editor_precision_subheading">Drag the waveform handles, zoom in, then fine-tune either boundary in milliseconds.</string>
-    <string name="audio_editor_combine_subheading">Set the final order. Every waveform is decoded locally from its source file.</string>
+    <string name="audio_editor_combine_subheading">Set the final order.</string>
     <string name="audio_editor_extract">Extract</string>
     <string name="audio_editor_remove">Remove</string>
     <string name="audio_editor_lossless_note">Arcile first tries to copy the original audio samples without re-encoding. If the container requires conversion, the export still completes and Arcile shows a quality warning. Lossless cut points may move slightly to the nearest codec frame. Source files are never changed.</string>
@@ -188,8 +190,8 @@
     <string name="audio_editor_move_down">Move later</string>
     <string name="audio_editor_same_container">Selected files must use the same container for a lossless combine.</string>
     <string name="audio_editor_invalid_range">Choose a valid audio range.</string>
-    <string name="audio_editor_unsupported_format">.%1$s is not supported for lossless editing yet.</string>
-    <string name="audio_editor_unsupported_unknown">This audio format is not supported for lossless editing.</string>
+    <string name="audio_editor_unsupported_format">Lossless editing doesn’t support %1$s files.</string>
+    <string name="audio_editor_unsupported_unknown">Lossless editing doesn’t support this format.</string>
     <string name="audio_editor_zoom">Zoom</string>
     <string name="audio_editor_waveform_mode">Waveform</string>
     <string name="audio_editor_classic_description">Original range slider without the waveform.</string>
@@ -199,7 +201,7 @@
     <string name="audio_editor_segments">Segments: %1$d</string>
     <string name="audio_editor_add_segment">Add</string>
     <string name="audio_editor_remove_segment">Remove active segment</string>
-    <string name="audio_editor_audio_info">Audio information</string>
+    <string name="audio_editor_audio_info">Audio Information</string>
     <string name="audio_editor_info_name">File</string>
     <string name="audio_editor_info_title">Title</string>
     <string name="audio_editor_info_artist">Artist</string>

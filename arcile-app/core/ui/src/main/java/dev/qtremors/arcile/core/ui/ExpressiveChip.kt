@@ -55,11 +55,10 @@ fun ExpressiveFilterChip(
         modifier = modifier.heightIn(min = 44.dp),
         enabled = enabled,
         shapes = standaloneToggleShapes(),
+        // Checked uses the same primary fill as ExpressiveSegmentedRow; sort grids sit beside segmented rows.
         colors = ToggleButtonDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ),
         contentPadding = PaddingValues(horizontal = 16.dp)
     ) {

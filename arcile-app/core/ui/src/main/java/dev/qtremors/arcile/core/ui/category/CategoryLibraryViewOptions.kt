@@ -198,6 +198,7 @@ internal fun CategoryLibraryViewOptionsSheet(
                 )
                 CategorySortSection(
                     preferences = draft,
+                    includeFileCounts = isFolderPage,
                     onSortChange = { draft = draft.copy(sortOption = it) }
                 )
                 if (!isFolderPage) {
@@ -413,11 +414,12 @@ private fun CategorySizeSection(
 @Composable
 private fun CategorySortSection(
     preferences: FileListingPreferences,
+    includeFileCounts: Boolean,
     onSortChange: (FileSortOption) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CategorySectionTitle(stringResource(R.string.action_sort))
-        FileSortOption.entries.chunked(2).forEach { options ->
+        sortOptionsFor(includeFileCounts).chunked(2).forEach { options ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEach { option ->
                     ExpressiveFilterChip(

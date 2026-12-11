@@ -134,7 +134,8 @@ private fun MountedStorageSummaryCard(
                 .clip(MaterialTheme.shapes.extraLarge)
                 .arcileCombinedClickable(
                     onLongClick = { onOpenStorageDashboard(primaryVolume?.id) },
-                    onClick = onOpenFileBrowser
+                    // Opens this volume's root, like each card in the several-volume layout.
+                    onClick = { primaryVolume?.path?.let(onNavigateToPath) ?: onOpenFileBrowser() }
                 )
                 .animateContentSize(
                     animationSpec = ArcileMotion.spring(

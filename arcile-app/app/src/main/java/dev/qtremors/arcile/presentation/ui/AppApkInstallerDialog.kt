@@ -22,6 +22,7 @@ import dev.qtremors.arcile.core.operation.android.apk.ApkPackageDetails
 import dev.qtremors.arcile.core.operation.android.apk.ApkPackageParser
 import dev.qtremors.arcile.core.operation.android.apk.PackageInstallerEngine
 import dev.qtremors.arcile.presentation.ui.apk.ApkInstallerDialog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -43,6 +44,7 @@ internal fun AppApkInstallerDialog(
     val lifecycleOwner = LocalLifecycleOwner.current
     val installState by PackageInstallerEngine.installState.collectAsState()
     var details by remember(target) { mutableStateOf<ApkPackageDetails?>(null) }
+    var unreadable by remember(target) { mutableStateOf(false) }
     val currentDetails by rememberUpdatedState(details)
     val currentInstallState by rememberUpdatedState(installState)
     val targetKey = "${target.path}|${target.contentUri}|${target.splitPaths}"
@@ -64,6 +66,11 @@ internal fun AppApkInstallerDialog(
             }
             PackageInstallerEngine.rememberPreparedDetails(targetKey, details)
             pending = null
+            unreadable = details == null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            unreadable = true
         } finally {
             ApkPackageParser.cleanupStaging(context, pending)
         }
@@ -108,6 +115,7 @@ internal fun AppApkInstallerDialog(
         details = details,
         installState = installState,
         isSelfUpdate = details?.packageName == context.packageName,
+        unreadable = unreadable,
         onInstall = {
             details?.let { pkg ->
                 PackageInstallerEngine.installPackage(context, pkg)

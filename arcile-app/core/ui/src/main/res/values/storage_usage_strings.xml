@@ -6,7 +6,7 @@
         <item quantity="one">%1$d item • %2$s found</item>
         <item quantity="other">%1$d items • %2$s found</item>
     </plurals>
-    <string name="storage_usage_map_error_title">Could not scan storage</string>
+    <string name="storage_usage_map_error_title">Couldn’t Scan Storage</string>
     <string name="storage_usage_map_error_description">Try refreshing, or open the folder in the browser.</string>
     <string name="storage_usage_map_chart_description">Storage usage chart for %1$s</string>
     <plurals name="storage_usage_map_selected_state">
@@ -15,7 +15,7 @@
     </plurals>
     <string name="storage_usage_map_select_segment">Select %1$s</string>
     <string name="storage_usage_map_reset_overview">Reset storage overview</string>
-    <string name="storage_usage_map_segments_heading">Storage segments</string>
+    <string name="storage_usage_map_segments_heading">Storage Segments</string>
     <plurals name="storage_usage_map_segment_description">
         <item quantity="one">%1$s, %2$s, %3$d item</item>
         <item quantity="other">%1$s, %2$s, %3$d items</item>

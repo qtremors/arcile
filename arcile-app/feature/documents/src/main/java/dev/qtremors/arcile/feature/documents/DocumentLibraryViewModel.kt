@@ -135,8 +135,24 @@ internal class DocumentLibraryViewModel @Inject constructor(
         }
     }
 
-    fun load() {
-        _state.update { it.copy(isLoading = true, error = null) }
+    private var resumedOnce = false
+
+    /**
+     * The text editor saves from its own activity, so a document edited there would keep its old
+     * size and date here. Reload quietly when the list comes back; the first resume is the initial load.
+     */
+    fun onResumed() {
+        if (!resumedOnce) {
+            resumedOnce = true
+            return
+        }
+        loadFiles(showLoading = false)
+    }
+
+    fun load() = loadFiles(showLoading = true)
+
+    private fun loadFiles(showLoading: Boolean) {
+        if (showLoading) _state.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             searchRepository.getFilesByCategory(
                 StorageScope.Category(volumeId, FileCategories.Documents.storageName),

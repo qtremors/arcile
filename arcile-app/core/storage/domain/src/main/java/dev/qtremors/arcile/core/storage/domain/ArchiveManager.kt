@@ -25,6 +25,14 @@ interface ArchiveManager {
         onProgress: ((FileOperationProgress) -> Unit)? = null
     ): Result<Unit>
 
+    suspend fun copyArchiveEntry(
+        archivePath: String,
+        entryPath: String,
+        targetPath: String,
+        password: String?,
+        nameEncoding: ArchiveNameEncoding
+    ): Result<Unit>
+
     suspend fun detectArchiveConflicts(
         archivePath: String,
         destinationPath: String,

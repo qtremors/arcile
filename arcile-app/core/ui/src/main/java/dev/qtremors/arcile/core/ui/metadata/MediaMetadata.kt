@@ -87,15 +87,72 @@ fun buildMediaMetadataDetailRows(
     return rows
 }
 
+/**
+ * EXIF dates ("2008:09:03 16:52:15") carry no zone; they are the camera's local time, read in [timeZone].
+ * Video containers use "20080903T165215.000Z", which is UTC. Returns null for anything else.
+ */
+fun parseExifDateTime(value: String, timeZone: java.util.TimeZone = java.util.TimeZone.getDefault()): Long? {
+    val trimmed = value.trim()
+    val patterns = listOf(
+        "yyyy:MM:dd HH:mm:ss" to timeZone,
+        "yyyy-MM-dd HH:mm:ss" to timeZone,
+        "yyyyMMdd'T'HHmmss.SSS'Z'" to java.util.TimeZone.getTimeZone("UTC")
+    )
+    return patterns.firstNotNullOfOrNull { (pattern, zone) ->
+        runCatching {
+            java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply {
+                isLenient = false
+                this.timeZone = zone
+            }.parse(trimmed)?.time
+        }.getOrNull()
+    }
+}
+
+/**
+ * A capture date for display: [format]ted when it parses, as written when it doesn't, and null for the
+ * "no date" placeholders cameras and muxers write (EXIF "0000:00:00 00:00:00", the MP4 1904 epoch).
+ */
+fun formatMediaDate(
+    value: String,
+    timeZone: java.util.TimeZone = java.util.TimeZone.getDefault(),
+    format: (Long) -> String?
+): String? {
+    val trimmed = value.trim()
+    if (trimmed.isEmpty() || trimmed.startsWith("0000")) return null
+    val millis = parseExifDateTime(trimmed, timeZone) ?: return trimmed
+    if (millis <= 0L) return null
+    return format(millis) ?: trimmed
+}
+
+/** Six decimals is about 10 cm, finer than any phone's GPS; drops float noise like 72.86999999999999. */
+fun formatCoordinate(value: Double): String =
+    String.format(java.util.Locale.ROOT, "%.6f", value).trimEnd('0').trimEnd('.')
+
 fun formatMediaResolution(width: Int, height: Int): String? {
     if (width <= 0 || height <= 0) return null
     return "$width x $height"
 }
 
+private val CommonAspectRatios = listOf(1 to 1, 5 to 4, 4 to 3, 3 to 2, 16 to 10, 16 to 9, 2 to 1)
+
+/**
+ * Small exact ratios read as they are (4:3, 12:5). Encodes a few pixels off a known ratio
+ * (854 x 480 is 427:240) snap to it within 1%; anything else reads as a decimal, like 2.39:1.
+ */
 fun formatMediaAspectRatio(width: Int, height: Int): String? {
     if (width <= 0 || height <= 0) return null
     val divisor = greatestCommonDivisor(width, height)
-    return "${width / divisor}:${height / divisor}"
+    val exactWidth = width / divisor
+    val exactHeight = height / divisor
+    if (maxOf(exactWidth, exactHeight) <= 32) return "$exactWidth:$exactHeight"
+    val landscape = width >= height
+    val wide = if (landscape) width.toDouble() / height else height.toDouble() / width
+    CommonAspectRatios.firstOrNull { (long, short) ->
+        val known = long.toDouble() / short
+        kotlin.math.abs(wide - known) / known < 0.01
+    }?.let { (long, short) -> return if (landscape) "$long:$short" else "$short:$long" }
+    val decimal = String.format(java.util.Locale.ROOT, "%.2f", wide).trimEnd('0').trimEnd('.')
+    return if (landscape) "$decimal:1" else "1:$decimal"
 }
 
 private tailrec fun greatestCommonDivisor(a: Int, b: Int): Int =

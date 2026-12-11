@@ -55,6 +55,7 @@ fun ApkInstallerDialog(
     details: ApkPackageDetails?,
     installState: ApkInstallState,
     isSelfUpdate: Boolean = false,
+    unreadable: Boolean = false,
     onInstall: () -> Unit,
     onGrantPermission: () -> Unit,
     onOpenApp: (String) -> Unit,
@@ -80,7 +81,21 @@ fun ApkInstallerDialog(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (details == null) {
+                if (details == null && unreadable) {
+                    // The parser gives up without details; a spinner here would never stop.
+                    Icon(
+                        imageVector = Icons.Default.Error,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(36.dp)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.apk_unreadable),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                } else if (details == null) {
                     LoadingIndicator(modifier = Modifier.size(36.dp))
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
@@ -415,7 +430,15 @@ fun ApkInstallerDialog(
                     (installState is ApkInstallState.Idle || installState is ApkInstallState.Failed) &&
                     !details.isDowngrade
 
-                if (canOpenAndAction) {
+                if (details == null && unreadable) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Text(stringResource(R.string.action_close))
+                    }
+                } else if (canOpenAndAction) {
                     // Two side-by-side buttons: Open App (Outlined) & Update/Reinstall (Primary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),

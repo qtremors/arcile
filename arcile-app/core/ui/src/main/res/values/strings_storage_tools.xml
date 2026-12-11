@@ -1,7 +1,7 @@
 <resources>
     <!-- Trash Bin -->
     <string name="restore">Restore</string>
-    <string name="empty_trash">Empty Trash</string>
+    <string name="empty_trash">Empty trash</string>
     <string name="empty_trash_title">Empty Trash?</string>
     <string name="empty_trash_description">All items in the trash will be permanently deleted. This action cannot be undone.</string>
     <string name="trash_is_empty">Trash Is Empty</string>
@@ -25,7 +25,7 @@
     <string name="trash_open_preview">Open %1$s</string>
     <string name="trash_restore_item_action">Restore %1$s</string>
     <string name="trash_restore_item_title">Restore “%1$s”?</string>
-    <string name="trash_restore_original_description">This item will be restored to its original folder.</string>
+    <string name="trash_restore_original_description">Back to %1$s.</string>
     <string name="trash_restore_rename_description">An item with the same name exists in the original folder. The restored item will be renamed.</string>
     <string name="trash_restore_destination_description">You’ll choose a folder for this item because its original location is unavailable.</string>
 

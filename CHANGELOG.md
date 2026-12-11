@@ -1,10 +1,52 @@
 # Arcile Changelog
 
 > **Project:** Arcile
-> **Version:** 2.5.4
-> **Last Updated:** 2026-12-10
+> **Version:** 2.5.5
+> **Last Updated:** 2026-12-12
 
 ---
+
+## [2.5.5] - 2026-12-12
+
+### Added
+- Files inside archives open in Arcile's viewers or another app.
+- Embedded video subtitles can be turned on from the player menu.
+- TIFF, AVIF, and DNG images appear in Images.
+- Locked archives offer to enter the password again.
+- Folders that share a name show their parent folder in Images, Audio, Docs, and APKs.
+
+### Changed
+- File Opening is a full settings page.
+- Tapping a folder in the storage map opens it; Back goes up one level.
+- Small storage shares read "<1%" instead of "0%".
+- The Home storage card opens its storage root.
+- Settings descriptions that only repeated their options are gone.
+- Accent colors have a See all button.
+- Internal storage no longer shows disabled reclassify buttons.
+- Settings backups are named with the date.
+- Trash shows the original folder without the storage path, and Restore says where an item goes.
+- The thumbnail cache shows only the memory size when nothing is on disk.
+- Activity no longer records visits to Home or to Activity itself.
+- Back sits inside the info pill in the image and video viewers.
+- Capture dates follow the app's date format; coordinates are rounded.
+- Aspect ratios read as common ratios like 16:9.
+- Audio editor waveforms decode faster, shortest file first.
+- The text editor keeps a file's Windows or classic Mac line endings when saving.
+- Missing audio tags are left out instead of reading "Unknown".
+- Sorting by file count appears only for folders.
+- Unplayable videos and unreadable images show a short title.
+
+### Fixed
+- Back from an archive opened from a category returns to the category.
+- Returning to a list no longer scrolls it when the item is already in view.
+- Damaged archives say they can't be opened instead of looking empty.
+- Packages that can't be read say so instead of showing an empty installer.
+- Docs and category lists show new sizes and dates after a text file is saved.
+- Select all is hidden on the gallery folder list.
+- The video player keeps its controls up while its menu is open.
+- Long folder names in browser tabs end in an ellipsis.
+- Right-to-left file names in categories are no longer cut short.
+- A disabled cleanup row dims its icon.
 
 ## [2.5.4] - 2026-12-10
 

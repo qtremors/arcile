@@ -35,7 +35,8 @@ import androidx.compose.ui.unit.dp
  * 24 dp icon, 12 dp gap) so its text lines up with the toggle rows around it.
  */
 @Composable
-fun SettingsChoiceHeader(title: String, description: String, icon: ImageVector) {
+/** [description] is for a fact the choices don't show; leave it out when the options speak for themselves. */
+fun SettingsChoiceHeader(title: String, description: String? = null, icon: ImageVector) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -44,11 +45,13 @@ fun SettingsChoiceHeader(title: String, description: String, icon: ImageVector) 
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (description != null) {
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

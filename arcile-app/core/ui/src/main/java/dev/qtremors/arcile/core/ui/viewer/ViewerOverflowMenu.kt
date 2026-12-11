@@ -51,10 +51,17 @@ fun ViewerOverflowMenu(
     extraItems: List<@Composable () -> Unit> = emptyList(),
     buttonShape: Shape = CircleShape,
     buttonColor: Color = Color.Black.copy(alpha = 0.5f),
-    buttonContentColor: Color = Color.White
+    buttonContentColor: Color = Color.White,
+    onExpandedChange: (Boolean) -> Unit = {}
 ) {
     var expanded by remember { mutableStateOf(false) }
     val haptics = rememberArcileHaptics()
+    // Lets a host keep its chrome up while the menu is open; the popup's own touches don't reach it.
+    val currentOnExpandedChange by androidx.compose.runtime.rememberUpdatedState(onExpandedChange)
+    androidx.compose.runtime.DisposableEffect(expanded) {
+        currentOnExpandedChange(expanded)
+        onDispose { if (expanded) currentOnExpandedChange(false) }
+    }
 
     Box(modifier = modifier) {
         FilledIconToggleButton(

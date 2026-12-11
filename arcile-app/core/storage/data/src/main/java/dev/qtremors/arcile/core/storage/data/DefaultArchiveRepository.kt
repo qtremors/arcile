@@ -46,6 +46,14 @@ class DefaultArchiveRepository(
         onProgress
     )
 
+    override suspend fun copyArchiveEntry(
+        archivePath: String,
+        entryPath: String,
+        targetPath: String,
+        password: String?,
+        nameEncoding: ArchiveNameEncoding
+    ): Result<Unit> = archiveManager.copyArchiveEntry(archivePath, entryPath, targetPath, password, nameEncoding)
+
     override suspend fun detectArchiveConflicts(
         archivePath: String,
         destinationPath: String,

@@ -9,7 +9,6 @@ import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -116,8 +115,9 @@ internal fun GalleryThumbnail(
     val isVideo = remember(file.extension, file.mimeType) {
         FileCategories.getCategoryForFile(file.extension, file.mimeType) == FileCategories.Videos
     }
+    // No fill of its own: the card's container shows while a thumbnail loads or can't be decoded.
     BoxWithConstraints(
-        modifier = modifier.background(MaterialTheme.colorScheme.surface),
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
         val requestSizePx = remember(maxWidth, maxHeight, density) {
@@ -154,7 +154,8 @@ internal fun GalleryThumbnail(
                 .networkCachePolicy(CachePolicy.DISABLED)
                 .build()
         }
-        if (showPlaceholder) {
+        // Video tiles carry a play badge in the same spot, so they skip the file icon.
+        if (showPlaceholder && !isVideo) {
             Icon(
                 imageVector = getFileIconVector(
                     file,

@@ -91,6 +91,20 @@ class ArchiveManagerTest {
     }
 
     @Test
+    fun `one entry can be copied out for viewing`() = runTest {
+        val archive = zipWithEntries("pick.zip", "docs/a.txt" to "alpha", "docs/b.txt" to "beta")
+        val target = File(root, "stage/b.txt")
+
+        assertTrue(manager.copyArchiveEntry(archive.absolutePath, "docs/b.txt", target.absolutePath, null, ArchiveNameEncoding.UTF_8).isSuccess)
+        assertEquals("beta", target.readText())
+        assertEquals(listOf("b.txt"), target.parentFile!!.list()!!.toList())
+
+        val missing = File(root, "stage/c.txt")
+        assertTrue(manager.copyArchiveEntry(archive.absolutePath, "docs/c.txt", missing.absolutePath, null, ArchiveNameEncoding.UTF_8).isFailure)
+        assertFalse(missing.exists())
+    }
+
+    @Test
     fun `7z archive can be created listed and extracted`() = runTest {
         val source = File(root, "note.txt").apply { writeText("seven zip") }
         val archive = File(root, "note.7z")

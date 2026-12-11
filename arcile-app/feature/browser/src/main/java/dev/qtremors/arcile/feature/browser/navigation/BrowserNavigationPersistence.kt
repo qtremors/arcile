@@ -69,6 +69,11 @@ internal class BrowserNavigationPersistence(
     fun push(entry: BrowserHistoryEntry) = history.push(entry)
     fun pop(): BrowserHistoryEntry = history.pop()
     fun isNotEmpty(): Boolean = history.isNotEmpty()
+
+    /** Drops entries from the top while [predicate] holds, such as folders of an archive being left. */
+    fun popWhile(predicate: (BrowserHistoryEntry) -> Boolean) {
+        while (history.isNotEmpty() && predicate(history.peek())) history.pop()
+    }
 }
 
 internal sealed interface BrowserHistoryEntry {

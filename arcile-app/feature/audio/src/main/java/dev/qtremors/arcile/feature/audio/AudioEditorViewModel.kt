@@ -145,9 +145,7 @@ internal class AudioEditorViewModel @Inject constructor(
                 sources = sources,
                 waveformPathsLoading = sources.mapTo(mutableSetOf(), AudioEditorSource::path)
             )
-            sources.forEach { source ->
-                extractWaveform(source)
-            }
+            extractWaveforms(sources)
         }
     }
 
@@ -187,7 +185,7 @@ internal class AudioEditorViewModel @Inject constructor(
                 sources = sources,
                 waveformPathsLoading = sources.mapTo(mutableSetOf(), AudioEditorSource::path)
             )
-            sources.forEach { source -> extractWaveform(source) }
+            extractWaveforms(sources)
         }
     }
 
@@ -221,7 +219,7 @@ internal class AudioEditorViewModel @Inject constructor(
                     isAddingSources = false
                 )
             }
-            addedSources.forEach { source -> extractWaveform(source) }
+            extractWaveforms(addedSources)
         }
     }
 
@@ -451,6 +449,11 @@ internal class AudioEditorViewModel @Inject constructor(
                 delay(33)
             }
         }
+    }
+
+    /** Shortest first, so one long file does not hold back every other row. */
+    private suspend fun extractWaveforms(sources: List<AudioEditorSource>) {
+        sources.sortedBy(AudioEditorSource::durationMs).forEach { source -> extractWaveform(source) }
     }
 
     private suspend fun extractWaveform(source: AudioEditorSource) {

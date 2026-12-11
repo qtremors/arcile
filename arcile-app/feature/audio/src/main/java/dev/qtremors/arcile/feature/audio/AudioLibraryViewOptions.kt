@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.FileListingPreferences
 import dev.qtremors.arcile.core.storage.domain.FileSortOption
+import dev.qtremors.arcile.core.ui.category.sortOptionsFor
 import dev.qtremors.arcile.core.storage.domain.FileViewMode
 import dev.qtremors.arcile.core.storage.domain.CategoryGrouping
 import dev.qtremors.arcile.core.ui.ExpressiveFilterChip
@@ -279,7 +280,8 @@ private fun AudioSortSection(
     onSelected: (FileSortOption) -> Unit
 ) {
     val options = when (section) {
-        AudioCollectionKind.SONGS, AudioCollectionKind.FOLDERS -> FileSortOption.entries
+        AudioCollectionKind.SONGS -> sortOptionsFor(includeFileCounts = false)
+        AudioCollectionKind.FOLDERS -> sortOptionsFor(includeFileCounts = true)
         AudioCollectionKind.ALBUMS -> listOf(
             FileSortOption.NAME_ASC, FileSortOption.NAME_DESC,
             FileSortOption.DATE_NEWEST, FileSortOption.DATE_OLDEST,

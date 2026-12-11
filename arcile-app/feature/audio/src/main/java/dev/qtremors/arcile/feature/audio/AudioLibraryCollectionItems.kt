@@ -1,5 +1,10 @@
 package dev.qtremors.arcile.feature.audio
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.filled.Delete
+import dev.qtremors.arcile.core.ui.category.storageLocationLabel
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -101,11 +106,7 @@ internal fun AudioCollectionListItem(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                collection.subtitle?.takeUnless { collection.isDirectory }.orEmpty().ifBlank {
-                    androidx.compose.ui.res.pluralStringResource(
-                        R.plurals.audio_song_count, collection.tracks.size, collection.tracks.size
-                    )
-                },
+                collection.supportingText(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -246,7 +247,11 @@ internal fun AudioCollectionGridItem(
         }
         if (collection.kind == AudioCollectionType.Playlist && !isSelected) {
             Box(modifier = Modifier.align(Alignment.TopEnd)) {
-                IconButton(onClick = withTapHaptic { showPlaylistMenu = true }, shapes = IconButtonDefaults.shapes()) {
+                IconButton(
+                    onClick = withTapHaptic { showPlaylistMenu = true },
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = artworkIconButtonColors()
+                ) {
                     Icon(Icons.Default.MoreVert,
                         contentDescription = stringResource(R.string.audio_playlist_options))
                 }
@@ -261,7 +266,11 @@ internal fun AudioCollectionGridItem(
         }
         if (collection.isDirectory && !isSelected && !canPaste) {
             Box(modifier = Modifier.align(Alignment.TopEnd)) {
-                IconButton(onClick = withTapHaptic { showFolderMenu = true }, shapes = IconButtonDefaults.shapes()) {
+                IconButton(
+                    onClick = withTapHaptic { showFolderMenu = true },
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = artworkIconButtonColors()
+                ) {
                     Icon(Icons.Default.MoreVert,
                         contentDescription = stringResource(R.string.audio_folder_options))
                 }
@@ -285,11 +294,7 @@ internal fun AudioCollectionGridItem(
             modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
         )
         Text(
-            collection.subtitle?.takeUnless { collection.isDirectory }.orEmpty().ifBlank {
-                androidx.compose.ui.res.pluralStringResource(
-                    R.plurals.audio_song_count, collection.tracks.size, collection.tracks.size
-                )
-            },
+            collection.supportingText(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -319,10 +324,13 @@ private fun AudioPlaylistOptionsMenu(
         onDismissRequest = onDismiss,
         items = listOf(
             { ArcileDropdownMenuItem(text = stringResource(R.string.audio_edit_playlist_songs),
+                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
                 onClick = { onDismiss(); onEdit() }) },
             { ArcileDropdownMenuItem(text = stringResource(R.string.audio_rename_playlist),
+                leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, contentDescription = null) },
                 onClick = { onDismiss(); onRename() }) },
             { ArcileDropdownMenuItem(text = stringResource(R.string.audio_delete_playlist),
+                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
                 onClick = { onDismiss(); onDelete() }) }
         )
     )
@@ -389,3 +397,19 @@ private fun AudioFolderOptionsMenu(
 
 internal fun AudioCollection.displayTitle(favoritesTitle: String): String =
     if (kind == AudioCollectionType.Favorites) favoritesTitle else title
+
+/** Artist for albums, song count for folders; a folder sharing its name with another also names its parent. */
+@Composable
+private fun AudioCollection.supportingText(): String {
+    val count = androidx.compose.ui.res.pluralStringResource(R.plurals.audio_song_count, tracks.size, tracks.size)
+    if (!isDirectory) return subtitle.orEmpty().ifBlank { count }
+    val parent = location ?: return count
+    return "${storageLocationLabel(parent)} \u2022 $count"
+}
+
+/** Over artwork the icon needs its own backing; a plain icon disappears on light covers. */
+@Composable
+private fun artworkIconButtonColors() = IconButtonDefaults.iconButtonColors(
+    containerColor = Color.Black.copy(alpha = 0.36f),
+    contentColor = Color.White
+)

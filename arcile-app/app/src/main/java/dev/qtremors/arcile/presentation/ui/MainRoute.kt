@@ -606,7 +606,10 @@ internal fun AppRoutes.Main.initialBrowserEntry(requestId: Long): BrowserEntryRe
     val requestedPath = path
     val requestedCategory = category
     val entry = when {
-        !requestedArchivePath.isNullOrEmpty() -> BrowserEntry.Archive(requestedArchivePath)
+        !requestedArchivePath.isNullOrEmpty() -> BrowserEntry.Archive(
+            path = requestedArchivePath,
+            seedHistory = seedInitialPathHistory
+        )
         !requestedPath.isNullOrEmpty() -> BrowserEntry.Path(
             path = requestedPath,
             seedInitialPathHistory = seedInitialPathHistory,

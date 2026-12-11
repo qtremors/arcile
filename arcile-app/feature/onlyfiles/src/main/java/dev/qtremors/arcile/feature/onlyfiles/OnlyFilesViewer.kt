@@ -70,7 +70,6 @@ import dev.qtremors.arcile.core.ui.viewer.ZoomableImageViewer
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
 import dev.qtremors.arcile.core.ui.viewer.ViewerSourceScope
-import java.text.DateFormat
 import androidx.compose.material3.ButtonDefaults
 
 @Composable
@@ -367,17 +366,19 @@ private fun VaultImagePager(
                 )
             }
         }
+        val dateTimeFormatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
         ImageViewerTopChrome(
             visible = chromeVisible,
             currentFile = file,
             positionText = "${pager.settledPage + 1}/${files.size}",
-            dateText = remember(node.modifiedAtMillis) {
-                DateFormat.getDateTimeInstance().format(node.modifiedAtMillis)
+            dateText = remember(node.modifiedAtMillis, dateTimeFormatter) {
+                dateTimeFormatter.format(node.modifiedAtMillis)
             },
             resolutionText = resolution,
             sizeText = formatBytes(context, node.sizeBytes),
             marqueeEnabled = LocalMarqueeFilenames.current,
-            modifier = Modifier.align(Alignment.TopCenter)
+            modifier = Modifier.align(Alignment.TopCenter),
+            onBack = onBack
         )
         ImageViewerBottomChrome(
             visible = chromeVisible,

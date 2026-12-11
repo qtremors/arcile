@@ -250,7 +250,7 @@ private fun FolderGridItem(
     Box(modifier = modifier) {
         CategoryFolderGridItem(
             info = CategoryItemInfo(
-                title = folder.label,
+                title = folder.path?.let { galleryFolderTitle(it, folder.label) } ?: folder.label,
                 detailLines = listOf(
                     pluralStringResource(R.plurals.image_gallery_folder_count, folder.count, folder.count)
                 )

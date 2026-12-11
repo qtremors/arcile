@@ -18,7 +18,7 @@
     <string name="deselect_image">Deselect image</string>
     <string name="share">Share</string>
     <string name="done">Done</string>
-    <string name="open_app">Open App</string>
+    <string name="open_app">Open app</string>
     <string name="regex_presets">Regex Presets</string>
     <string name="search_history">Search History</string>
     <string name="accent_palette_warm">Warm Palette</string>
@@ -67,6 +67,8 @@
     <string name="viewer_metadata_location">Location</string>
     <string name="video_player_hide_thumbnails">Hide thumbnails</string>
     <string name="video_player_show_thumbnails">Show thumbnails</string>
+    <string name="video_player_show_subtitles">Show subtitles</string>
+    <string name="video_player_hide_subtitles">Hide subtitles</string>
     <string name="action_create">Create</string>
     <string name="title_create_folder">Create Folder</string>
     <plurals name="title_batch_rename">
@@ -357,7 +359,11 @@
     <string name="archive_extract_folder">Extract folder</string>
     <string name="archive_extract_archive">Extract archive</string>
     <string name="archive_root">Archive root</string>
-    <string name="archive_empty_title">Archive is empty</string>
+    <string name="archive_empty_title">Empty Archive</string>
+    <string name="archive_locked_title">Locked Archive</string>
+    <string name="archive_unreadable_title">Can’t Open This Archive</string>
+    <string name="archive_unreadable_description">It may be damaged or incomplete.</string>
+    <string name="archive_enter_password">Enter password</string>
     <string name="archive_empty_description">This archive does not contain any files or folders.</string>
     <string name="archive_breadcrumb">%1$s / %2$s</string>
     <string name="archive_destination_preview">Extracts to %1$s</string>
@@ -477,10 +483,11 @@
     <string name="text_editor_saving">Saving…</string>
     <string name="text_editor_wait_for_save">Wait for the current save to finish</string>
     <string name="text_editor_unsaved_changes">Unsaved Changes</string>
-    <string name="text_editor_unsaved_changes_message">You have unsaved changes. Do you want to save them before closing?</string>
-    <string name="text_editor_save_and_exit">Save &amp; Exit</string>
+    <string name="text_editor_status_unsaved">Unsaved changes</string>
+    <string name="text_editor_unsaved_changes_message">Save before closing?</string>
+    <string name="text_editor_save_and_exit">Save and exit</string>
     <string name="text_editor_discard">Discard</string>
-    <string name="text_editor_read_only">Read-Only</string>
+    <string name="text_editor_read_only">Read-only</string>
     <plurals name="text_editor_line_count">
         <item quantity="one">%d line</item>
         <item quantity="other">%d lines</item>
@@ -494,6 +501,7 @@
         <item quantity="other">%d characters</item>
     </plurals>
     <string name="text_editor_file_info">Document Info</string>
+    <string name="text_editor_file_info_action">Document info</string>
     <string name="text_editor_save_success">File saved successfully</string>
     <string name="text_editor_provider_save_success">Saved. This storage can\'t replace files in one step.</string>
     <string name="text_editor_save_failed_detail">Failed to save file: %1$s</string>
@@ -553,8 +561,7 @@
     <string name="audio_metadata_year">Year</string>
     <string name="audio_metadata_track">Track</string>
     <string name="audio_metadata_disc">Disc</string>
-    <string name="audio_metadata_unknown">Unknown</string>
-    <string name="audio_play_info">Listening history</string>
+    <string name="audio_play_info">Listening History</string>
     <string name="audio_play_count">Play count</string>
     <string name="audio_last_played">Last played</string>
     <string name="audio_never_played">Never</string>
@@ -572,14 +579,14 @@
     <string name="audio_repeat_all">Repeat all</string>
     <string name="audio_repeat_one">Repeat one</string>
     <string name="audio_shuffle">Shuffle</string>
-    <string name="audio_now_playing">Now playing</string>
+    <string name="audio_now_playing">Now Playing</string>
     <string name="audio_collapse_player">Collapse player</string>
     <string name="audio_open_with">Open with</string>
     <string name="audio_share">Share</string>
     <string name="audio_more">More options</string>
     <string name="audio_visualizer_on">Turn visualizer on</string>
     <string name="audio_visualizer_off">Turn visualizer off</string>
-    <string name="audio_metadata">Audio information</string>
+    <string name="audio_metadata">Audio Information</string>
     <string name="audio_metadata_artist">Artist</string>
     <string name="audio_metadata_album">Album</string>
     <string name="audio_metadata_duration">Duration</string>
@@ -596,6 +603,7 @@
     <string name="onlyfiles_lock_failed">Unable to finish locking vaults. Try again.</string>
     <string name="onlyfiles_retry_lock">Retry lock</string>
     <string name="apk_analyzing">Analyzing package metadata…</string>
+    <string name="apk_unreadable">Can’t Read This Package</string>
     <string name="apk_version">APK version</string>
     <string name="apk_version_value">v%1$s (%2$s)</string>
     <string name="apk_installed_version">Installed</string>

@@ -569,6 +569,16 @@ class MediaGalleryStateTest {
     }
 
     @Test
+    fun `exif dates use the viewer date format`() {
+        val utc = TimeZone.getTimeZone("UTC")
+        val text = formatExifDateTime("2008:09:03 16:52:15", Locale.US, utc).orEmpty()
+        assertTrue(text, text.startsWith("Sep 3, 2008 • 4:52"))
+        assertEquals("sometime", formatExifDateTime(" sometime ", Locale.US, utc))
+        assertNull(formatExifDateTime("0000:00:00 00:00:00", Locale.US, utc))
+        assertNull(formatExifDateTime("19040101T000000.000Z", Locale.US, utc))
+    }
+
+    @Test
     fun `metadata detail rows include core file information when available`() {
         val file = FileModel(
             name = "photo.jpg",
@@ -619,7 +629,8 @@ class MediaGalleryStateTest {
         assertEquals("2026:06:10 10:14:00", rows.valueFor("Date taken"))
         assertEquals("1053 x 317", rows.valueFor("Resolution"))
         assertEquals("30 kB", rows.valueFor("Size"))
-        assertEquals("content://media/external/images/media/42", rows.valueFor("URI"))
+        // The MediaStore address adds nothing next to the path.
+        assertNull(rows.valueFor("URI"))
         assertEquals("/storage/emulated/0/DCIM/photo.jpg", rows.valueFor("Path"))
         assertEquals("image/jpeg", rows.valueFor("MIME type"))
         assertEquals("JPG", rows.valueFor("Extension"))

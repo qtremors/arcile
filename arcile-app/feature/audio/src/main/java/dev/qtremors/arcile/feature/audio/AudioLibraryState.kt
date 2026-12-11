@@ -42,7 +42,9 @@ internal data class AudioCollection(
     val tracks: List<AudioTrack>,
     val customCoverPath: String? = null,
     val isPinned: Boolean = false,
-    val kind: AudioCollectionType = AudioCollectionType.Directory
+    val kind: AudioCollectionType = AudioCollectionType.Directory,
+    /** Parent folder, set only when another folder has the same name so the two can be told apart. */
+    val location: String? = null
 ) {
     val isFavorites: Boolean get() = kind == AudioCollectionType.Favorites
     val isDirectory: Boolean get() = kind == AudioCollectionType.Directory

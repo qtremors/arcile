@@ -82,7 +82,7 @@ fun locationMetadataRows(metadata: VisualMediaMetadata?): List<MediaMetadataDeta
     val latitude = metadata?.latitude ?: return emptyList()
     val longitude = metadata.longitude ?: return emptyList()
     return listOfNotNull(
-        MediaMetadataDetailRow(stringResource(R.string.metadata_coordinates), "$latitude, $longitude"),
+        MediaMetadataDetailRow(stringResource(R.string.metadata_coordinates), "${formatCoordinate(latitude)}, ${formatCoordinate(longitude)}"),
         metadata.altitude?.let {
             MediaMetadataDetailRow(stringResource(R.string.metadata_altitude), stringResource(R.string.metadata_altitude_value, it.toString()))
         }

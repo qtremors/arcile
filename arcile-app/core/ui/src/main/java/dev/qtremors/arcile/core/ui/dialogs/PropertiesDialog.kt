@@ -53,7 +53,6 @@ import dev.qtremors.arcile.core.ui.metadata.formatMediaResolution
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
 import java.util.Date
 import androidx.compose.material3.ButtonDefaults
 
@@ -128,7 +127,8 @@ fun PropertiesDialog(
                     } else {
                         formatFileSize(context, model.totalBytes)
                     }
-                    val modifiedText = model.newestModifiedAt?.let { DateFormat.getDateTimeInstance().format(Date(it)) }
+                    val dateTimeFormatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
+                    val modifiedText = model.newestModifiedAt?.let { dateTimeFormatter.format(Date(it)) }
 
                     Column(
                         modifier = Modifier
@@ -146,7 +146,9 @@ fun PropertiesDialog(
                             if (model.isSingleItem) java.io.File(model.pathSummary).parent ?: model.pathSummary else model.pathSummary
                         )
                         modifiedText?.let { PropertiesRow(stringResource(R.string.properties_modified), it) }
-                        imageMetadata?.dateTaken?.let { PropertiesRow(stringResource(R.string.viewer_metadata_label_date_taken), it) }
+                        imageMetadata?.dateTaken
+                            ?.let { dev.qtremors.arcile.core.ui.metadata.formatMediaDate(it) { millis -> dateTimeFormatter.format(Date(millis)) } }
+                            ?.let { PropertiesRow(stringResource(R.string.viewer_metadata_label_date_taken), it) }
                         imageMetadata?.let { metadata ->
                             formatMediaResolution(metadata.width, metadata.height)?.let {
                                 PropertiesRow(stringResource(R.string.viewer_metadata_label_resolution), it)
@@ -200,7 +202,7 @@ fun PropertiesDialog(
                         }
                         if (!model.isSingleItem) {
                             model.oldestModifiedAt?.let {
-                                PropertiesRow(stringResource(R.string.properties_oldest_modified), DateFormat.getDateTimeInstance().format(Date(it)))
+                                PropertiesRow(stringResource(R.string.properties_oldest_modified), dateTimeFormatter.format(Date(it)))
                             }
                         }
                         if (model.hiddenCount > 0) {

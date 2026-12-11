@@ -337,13 +337,14 @@ internal fun AudioCollectionsContent(
     if (showCreatePlaylist) {
         AlertDialog(
             onDismissRequest = { showCreatePlaylist = false },
-            title = { Text(stringResource(R.string.audio_new_playlist)) },
+            title = { Text(stringResource(R.string.audio_new_playlist_title)) },
             text = {
                 AudioTextField(
                     value = playlistName,
                     onValueChange = { playlistName = it },
                     label = { Text(stringResource(R.string.audio_playlist_name)) },
-                    singleLine = true
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
             },
             confirmButton = {
@@ -367,13 +368,14 @@ internal fun AudioCollectionsContent(
     renamePlaylistId?.let { id ->
         AlertDialog(
             onDismissRequest = { renamePlaylistId = null },
-            title = { Text(stringResource(R.string.audio_rename_playlist)) },
+            title = { Text(stringResource(R.string.audio_rename_playlist_title)) },
             text = {
                 AudioTextField(
                     value = playlistName,
                     onValueChange = { playlistName = it },
                     label = { Text(stringResource(R.string.audio_playlist_name)) },
-                    singleLine = true
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
             },
             confirmButton = {

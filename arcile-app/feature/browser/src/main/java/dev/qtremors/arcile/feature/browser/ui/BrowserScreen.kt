@@ -428,6 +428,7 @@ internal fun BrowserScreen(
                     navigationIntents = intents.navigation,
                     selectionIntents = intents.selection,
                     searchIntents = intents.search,
+                    onRequestArchivePassword = intents.archive.onRequestArchivePassword,
                     onShowSearchBarChange = { showSearchBar = it },
                     onSwitchCategoryFolderTab = switchCategoryFolderTab,
                     onWorkspaceSwipe = onWorkspaceContentSwipe,

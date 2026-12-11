@@ -80,6 +80,8 @@ class ActivityLogRepository(
     }
 
     override suspend fun recordPageVisited(page: ActivityLogPage, detail: String?) {
+        // Home is passed through on the way to everything and Activity is this log itself; both only bury real entries.
+        if (page == ActivityLogPage.HOME || page == ActivityLogPage.ACTIVITY) return
         append(
             ActivityLogEntry.PageVisited(
                 id = UUID.randomUUID().toString(),

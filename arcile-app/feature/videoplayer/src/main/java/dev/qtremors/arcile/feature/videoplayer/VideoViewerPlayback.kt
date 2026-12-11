@@ -400,7 +400,8 @@ internal fun VideoPlayerItemView(
                 LoadingIndicator(color = Color.White)
             }
 
-            playbackError?.let { error ->
+            // ExoPlayer messages are internal codes ("Source error"); people get one plain title.
+            playbackError?.let { _ ->
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
                     color = Color.Black.copy(alpha = 0.8f),
@@ -412,7 +413,7 @@ internal fun VideoPlayerItemView(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            error.localizedMessage ?: playbackFailed,
+                            playbackFailed,
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.weight(1f, fill = false)
                         )

@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.apk
 
+import dev.qtremors.arcile.core.ui.category.detailLine
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -246,7 +247,7 @@ private fun ApkFolderItem(
     CategoryFolderGridItem(
         info = CategoryItemInfo(
             title = folder.label,
-            detailLines = listOf(androidx.compose.ui.res.pluralStringResource(R.plurals.apk_folder_count, folder.itemCount, folder.itemCount))
+            detailLines = listOf(folder.detailLine(androidx.compose.ui.res.pluralStringResource(R.plurals.apk_folder_count, folder.itemCount, folder.itemCount)))
         ),
         onClick = onClick,
         modifier = modifier

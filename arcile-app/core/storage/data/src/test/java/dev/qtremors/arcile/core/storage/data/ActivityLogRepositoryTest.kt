@@ -112,6 +112,16 @@ class ActivityLogRepositoryTest {
     }
 
     @Test
+    fun `home and the activity page itself are not recorded as visits`() = runBlocking {
+        repository.recordPageVisited(ActivityLogPage.HOME)
+        repository.recordPageVisited(ActivityLogPage.ACTIVITY)
+        repository.recordPageVisited(ActivityLogPage.SETTINGS)
+
+        val entry = repository.entries.first().single() as ActivityLogEntry.PageVisited
+        assertEquals(ActivityLogPage.SETTINGS, entry.page)
+    }
+
+    @Test
     fun `recording switch stops new history without clearing existing entries`() = runBlocking {
         repository.recordFolderOpened("/storage/emulated/0/Download", "primary")
         repository.setRecordingEnabled(false)

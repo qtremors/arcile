@@ -42,7 +42,7 @@ internal fun AudioAddToPlaylistDialog(
     var newName by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.audio_add_to_playlist)) },
+        title = { Text(stringResource(R.string.audio_add_to_playlist_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (playlists.isEmpty()) {

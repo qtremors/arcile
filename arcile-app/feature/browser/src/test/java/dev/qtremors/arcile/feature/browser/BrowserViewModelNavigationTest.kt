@@ -636,6 +636,38 @@ class BrowserViewModelNavigationTest {
     }
 
     @Test
+    fun `archive opened on its own screen leaves that screen from its root`() = runTest(mainDispatcherRule.dispatcher) {
+        val internal = browserVolume("primary", "Internal", "/storage/emulated/0", isPrimary = true)
+        val archivePath = "/storage/emulated/0/Download/bundle.zip"
+        val repo = BrowserFakeFileRepository(
+            volumes = listOf(internal),
+            filesByPath = mapOf(
+                "/storage/emulated/0/Download" to listOf(browserFile("bundle.zip", archivePath))
+            )
+        )
+        repo.archiveRepository.archiveEntriesResultProvider = { _, _, _ ->
+            Result.success(
+                listOf(
+                    ArchiveEntryModel("docs", "docs/", 0L, null, 10L, isDirectory = true),
+                    ArchiveEntryModel("note.txt", "docs/note.txt", 12L, null, 20L, isDirectory = false)
+                )
+            )
+        }
+        val viewModel = createViewModel(
+            repository = repo,
+            savedStateHandle = SavedStateHandle(mapOf("archivePath" to archivePath))
+        )
+        advanceUntilIdle()
+        viewModel.navigateToFolder(ArchiveEntryThumbnailData.virtualPath(archivePath, "docs"))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.navigateBack())
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.archiveContext?.entryPrefix)
+        assertFalse(viewModel.navigateBack())
+    }
+
+    @Test
     fun `selected archive entry extraction starts targeted archive operation`() = runTest(mainDispatcherRule.dispatcher) {
         val internal = browserVolume("primary", "Internal", "/storage/emulated/0", isPrimary = true)
         val archivePath = "/storage/emulated/0/Download/bundle.zip"

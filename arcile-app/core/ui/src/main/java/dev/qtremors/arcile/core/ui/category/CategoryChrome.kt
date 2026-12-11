@@ -498,7 +498,10 @@ private fun CategoryTabItem(tab: CategoryTabSpec) {
                     text = tab.label,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1
+                    maxLines = 1,
+                    // A tab can carry an open folder's name, so long ones end in an ellipsis.
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 200.dp)
                 )
             }
         }
@@ -577,10 +580,16 @@ fun CategoryBottomChrome(
                 if (rotationX <= 90f) {
                     normalContent()
                 } else {
+                    // Same pill as the tab bar it replaces, so actions stay readable over selected rows.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .graphicsLayer { this.rotationX = 180f }
+                            .background(
+                                color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
+                                shape = CircleShape
+                            )
+                            .padding(6.dp)
                     ) {
                         selectionContent()
                     }

@@ -24,6 +24,7 @@ import dev.qtremors.arcile.core.storage.domain.FileConflict
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.runtime.di.ArcileDispatchers
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.nio.file.Files
 import java.util.UUID
@@ -115,6 +116,45 @@ class DefaultArchiveManager(
             }
             cleanupReplacementBackups(replacementBackups)
             mutationFinalizer.finalize(destination.absolutePath)
+        }
+    }
+
+    @SuppressLint("UsableSpace")
+    override suspend fun copyArchiveEntry(
+        archivePath: String,
+        entryPath: String,
+        targetPath: String,
+        password: String?,
+        nameEncoding: ArchiveNameEncoding
+    ): Result<Unit> = withContext(dispatchers.io) {
+        runArchiveCatching {
+            val archive = File(archivePath)
+            validatePath(archive).getOrThrow()
+            require(archive.isFile) { "Archive is not available" }
+            val wanted = entryPath.normalizeEntryName().trimEnd('/')
+            val target = File(targetPath)
+            readArchive(archive, supportedFormat(archivePath), password, nameEncoding) { reader ->
+                val entry = reader.entries.firstOrNull { entry ->
+                    !entry.isDirectory && entry.toModel()?.path?.normalizeEntryName() == wanted
+                } ?: throw FileNotFoundException("This file is no longer in the archive")
+                val parent = requireNotNull(target.parentFile) { "Invalid target" }
+                if (!parent.exists()) parent.mkdirs()
+                val free = parent.usableSpace
+                require(free <= 0L || entry.size <= (free - ARCHIVE_EXTRACTION_FREE_SPACE_RESERVE_BYTES).coerceAtLeast(0L)) {
+                    "Not enough free space to open this file"
+                }
+                try {
+                    entry.openStream().buffered().use { input ->
+                        target.outputStream().buffered().use { output ->
+                            copyWithProgress(input::read, output::write) {}
+                        }
+                    }
+                } catch (e: Exception) {
+                    target.delete()
+                    throw e
+                }
+            }
+            Unit
         }
     }
 

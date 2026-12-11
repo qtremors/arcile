@@ -46,6 +46,7 @@ import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.StorageKind
 import dev.qtremors.arcile.core.storage.domain.TrashMetadata
 import dev.qtremors.arcile.core.storage.domain.storageParentPath
+import dev.qtremors.arcile.core.storage.domain.storagePathWithinVolume
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.getFileIconVector
 import dev.qtremors.arcile.core.ui.image.ThumbnailKey
@@ -177,18 +178,8 @@ private fun TrashRow(
         },
         supportingContent = {
             Column {
-                val sourceVolumeStr = when (trashItem.sourceStorageKind) {
-                    StorageKind.INTERNAL -> stringResource(R.string.internal_storage)
-                    StorageKind.SD_CARD -> stringResource(R.string.sd_card)
-                    StorageKind.EXTERNAL_UNCLASSIFIED -> stringResource(R.string.external_unclassified)
-                    else -> stringResource(R.string.otg_usb)
-                }
-                val parentPath = storageParentPath(trashItem.originalPath)
-                    ?: trashItem.originalPath.ifBlank {
-                        stringResource(R.string.trash_original_unavailable)
-                    }
                 Text(
-                    text = stringResource(R.string.trash_original_location, sourceVolumeStr, parentPath),
+                    text = trashItem.originalLocationLabel(),
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -213,6 +204,20 @@ private fun TrashRow(
             }
         }
     )
+}
+
+/** "Internal Storage • ArcileTest/Ops": the volume is named, so the folder is shown below it, not as a full path. */
+@Composable
+internal fun TrashMetadata.originalLocationLabel(): String {
+    if (originalPath.isBlank()) return stringResource(R.string.trash_original_unavailable)
+    val volume = when (sourceStorageKind) {
+        StorageKind.INTERNAL -> stringResource(R.string.internal_storage)
+        StorageKind.SD_CARD -> stringResource(R.string.sd_card)
+        StorageKind.EXTERNAL_UNCLASSIFIED -> stringResource(R.string.external_unclassified)
+        else -> stringResource(R.string.otg_usb)
+    }
+    val folder = storageParentPath(originalPath)?.let(::storagePathWithinVolume)
+    return if (folder.isNullOrEmpty()) volume else stringResource(R.string.trash_original_location, volume, folder)
 }
 
 @Composable

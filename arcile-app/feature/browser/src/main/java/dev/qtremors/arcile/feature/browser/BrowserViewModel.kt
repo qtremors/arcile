@@ -214,6 +214,7 @@ internal class BrowserViewModel @Inject constructor(
     fun navigateToFolder(path: String) = navigationController.navigateToFolder(path)
     fun openArchive(path: String) = navigationController.openArchive(path)
     fun submitArchivePassword(password: String) = navigationController.submitArchivePassword(password)
+    fun requestArchivePassword() = navigationController.requestArchivePassword()
     fun navigateBack(allowVolumeRootFallback: Boolean = true): Boolean =
         browserCoordinator.navigateBack(allowVolumeRootFallback)
     fun refresh(pullToRefresh: Boolean = false) = navigationController.refresh(pullToRefresh)
@@ -267,6 +268,8 @@ internal class BrowserViewModel @Inject constructor(
         archiveController.extractSelectedEntries(target, customDestination)
     fun extractCurrentArchiveFolder(target: ArchiveExtractionTarget, customDestination: String?) =
         archiveController.extractCurrentFolder(target, customDestination)
+    fun openArchiveEntry(virtualPath: String, stagingDirPath: String, onReady: (String) -> Unit) =
+        archiveController.openEntry(virtualPath, stagingDirPath, navigationController::requestArchivePassword, onReady)
     fun createArchiveFromSelection(
         archiveName: String,
         format: ArchiveFormat,

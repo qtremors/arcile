@@ -18,6 +18,8 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -88,7 +90,8 @@ internal fun BrowserContent(
     onSwitchCategoryFolderTab: (Int) -> Unit,
     onWorkspaceSwipe: (Int) -> Unit,
     onGridSizeChange: (Float) -> Unit,
-    onGridSizeFinalized: (Float) -> Unit
+    onGridSizeFinalized: (Float) -> Unit,
+    onRequestArchivePassword: () -> Unit = {}
 ) {
     val categoryFolderTabs = state.displayState.categoryFolderTabs
     val selectedCategoryFolderTabIndex = state.displayState.selectedCategoryFolderTabIndex
@@ -228,7 +231,8 @@ internal fun BrowserContent(
                         navigationIntents = navigationIntents,
                         selectionIntents = selectionIntents,
                         onGridSizeChange = onGridSizeChange,
-                        onGridSizeFinalized = onGridSizeFinalized
+                        onGridSizeFinalized = onGridSizeFinalized,
+                        onRequestArchivePassword = onRequestArchivePassword
                     )
                 }
             }
@@ -328,7 +332,7 @@ private fun BrowserSearchResults(
                     files = sortedSearchResults,
                     selectedFiles = state.selectedFiles,
                     onNavigateTo = navigateToSearchResult,
-                    onOpenFile = if (state.archiveContext == null) openSearchResult else { _ -> },
+                    onOpenFile = openSearchResult,
                     onToggleSelection = selectionIntents.onToggleSelection,
                     onSelectMultiple = selectionIntents.onSelectMultiple,
                     gridState = searchGridState,
@@ -352,7 +356,7 @@ private fun BrowserSearchResults(
                     files = sortedSearchResults,
                     selectedFiles = state.selectedFiles,
                     onNavigateTo = navigateToSearchResult,
-                    onOpenFile = if (state.archiveContext == null) openSearchResult else { _ -> },
+                    onOpenFile = openSearchResult,
                     onToggleSelection = selectionIntents.onToggleSelection,
                     onSelectMultiple = selectionIntents.onSelectMultiple,
                     listState = searchListState,
@@ -400,7 +404,8 @@ private fun BrowserListingContent(
     navigationIntents: BrowserNavigationIntents,
     selectionIntents: BrowserSelectionIntents,
     onGridSizeChange: (Float) -> Unit,
-    onGridSizeFinalized: (Float) -> Unit
+    onGridSizeFinalized: (Float) -> Unit,
+    onRequestArchivePassword: () -> Unit
 ) {
     val currentGridCellSize = rememberUpdatedState(currentPresentation.gridMinCellSize)
     val currentGridSizeChange = rememberUpdatedState(onGridSizeChange)
@@ -424,6 +429,28 @@ private fun BrowserListingContent(
                 end = scaffoldPadding.calculateRightPadding(layoutDirection)
             )
         )
+    } else if (displayedFiles.isEmpty() && !state.isLoading && state.archiveContext?.locked == true) {
+        EmptyState(
+            variant = EmptyStateVariant.Archive,
+            title = stringResource(R.string.archive_locked_title),
+            description = stringResource(R.string.archive_password_description),
+            action = {
+                Button(onClick = onRequestArchivePassword, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(R.string.archive_enter_password))
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+    } else if (displayedFiles.isEmpty() && !state.isLoading && state.archiveContext?.unreadable == true) {
+        EmptyState(
+            variant = EmptyStateVariant.Archive,
+            title = stringResource(R.string.archive_unreadable_title),
+            description = stringResource(R.string.archive_unreadable_description),
+            modifier = Modifier.fillMaxSize()
+        )
+    } else if (displayedFiles.isEmpty() && !state.isLoading && state.archiveContext != null) {
+        // An archive can't take new files, so the folder state's + hint would mislead.
+        EmptyState(variant = EmptyStateVariant.Archive, modifier = Modifier.fillMaxSize())
     } else if (displayedFiles.isEmpty() && !state.isLoading) {
         EmptyState(
             variant = EmptyStateVariant.Folder,
@@ -445,7 +472,7 @@ private fun BrowserListingContent(
                     selectedFiles = state.selectedFiles,
                     highlightedPath = highlightedPath,
                     onNavigateTo = { file -> navigationIntents.onNavigateTo(file.reference) },
-                    onOpenFile = if (state.archiveContext == null) navigationIntents.onOpenFile else { _ -> },
+                    onOpenFile = navigationIntents.onOpenFile,
                     onToggleSelection = selectionIntents.onToggleSelection,
                     onSelectMultiple = selectionIntents.onSelectMultiple,
                     presentation = FileItemPresentation(
@@ -492,7 +519,7 @@ private fun BrowserListingContent(
                     selectedFiles = state.selectedFiles,
                     highlightedPath = highlightedPath,
                     onNavigateTo = { file -> navigationIntents.onNavigateTo(file.reference) },
-                    onOpenFile = if (state.archiveContext == null) navigationIntents.onOpenFile else { _ -> },
+                    onOpenFile = navigationIntents.onOpenFile,
                     onToggleSelection = selectionIntents.onToggleSelection,
                     onSelectMultiple = selectionIntents.onSelectMultiple,
                     presentation = FileItemPresentation(

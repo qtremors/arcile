@@ -93,7 +93,10 @@ internal fun SettingsRoute(
             fileOpenBehaviorRemove = viewModel::removeFileOpenBehavior
         ),
         backupActions = SettingsBackupActions(
-            requestExport = { exportBackupLauncher.launch("arcile-settings-backup.json") },
+            // Dated so several backups can sit side by side and be told apart.
+            requestExport = {
+                exportBackupLauncher.launch("arcile-settings-${java.time.LocalDate.now()}.json")
+            },
             requestRestore = {
                 restoreBackupLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
             }

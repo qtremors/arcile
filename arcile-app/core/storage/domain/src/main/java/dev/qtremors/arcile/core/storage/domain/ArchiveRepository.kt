@@ -39,6 +39,15 @@ interface ArchiveRepository {
         onProgress: ((FileOperationProgress) -> Unit)? = null
     ): Result<Unit> = unsupportedCapability(StorageCapability.ARCHIVE_EXTRACT)
 
+    /** Copies one file entry to [targetPath], an app-private path the caller owns, so it can be viewed. */
+    suspend fun copyArchiveEntry(
+        archivePath: String,
+        entryPath: String,
+        targetPath: String,
+        password: String? = null,
+        nameEncoding: ArchiveNameEncoding = ArchiveNameEncoding.UTF_8
+    ): Result<Unit> = unsupportedCapability(StorageCapability.ARCHIVE_EXTRACT)
+
     suspend fun detectArchiveConflicts(
         archivePath: String,
         destinationPath: String,

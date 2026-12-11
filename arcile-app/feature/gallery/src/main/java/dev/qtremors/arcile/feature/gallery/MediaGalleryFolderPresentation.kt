@@ -1,12 +1,25 @@
 package dev.qtremors.arcile.feature.gallery
 
 import dev.qtremors.arcile.core.storage.domain.FileModel
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import dev.qtremors.arcile.core.storage.domain.isPrimaryStorageRoot
 import dev.qtremors.arcile.core.storage.domain.storageParentPath
+import dev.qtremors.arcile.core.storage.domain.storagePathName
+import dev.qtremors.arcile.core.ui.R
 
 internal const val FAVORITES_FOLDER_PATH = "__favorites__"
 
 internal fun isPasteDestinationFolderPath(folderPath: String?): Boolean =
     !folderPath.isNullOrBlank() && folderPath != FAVORITES_FOLDER_PATH
+
+/** The name people see for a gallery folder: its tile title, and the folder tab while it's open. */
+@Composable
+internal fun galleryFolderTitle(path: String, label: String? = null): String = when {
+    path == FAVORITES_FOLDER_PATH -> stringResource(R.string.image_gallery_favorites_folder)
+    isPrimaryStorageRoot(path) -> stringResource(R.string.internal_storage)
+    else -> label ?: storagePathName(path).ifBlank { path }
+}
 
 internal fun buildVisibleFolderTiles(
     sortedFolders: List<MediaGalleryFolder>,

@@ -90,13 +90,14 @@ fun StorageManagementCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            FlowRow(
+            // Internal storage can't be reclassified, so it gets no buttons rather than disabled ones.
+            if (!volume.isPrimary) FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val onClassifySdClick = { onSetVolumeClassification(volume.storageKey, StorageKind.SD_CARD) }
-                val classifySdEnabled = !volume.isPrimary && volume.kind != StorageKind.SD_CARD
+                val classifySdEnabled = volume.kind != StorageKind.SD_CARD
                 TextButton(
                     onClick = onClassifySdClick,
                     enabled = classifySdEnabled,
@@ -112,7 +113,7 @@ fun StorageManagementCard(
                 }
 
                 val onClassifyOtgClick = { onSetVolumeClassification(volume.storageKey, StorageKind.OTG) }
-                val classifyOtgEnabled = !volume.isPrimary && volume.kind != StorageKind.OTG
+                val classifyOtgEnabled = volume.kind != StorageKind.OTG
                 TextButton(
                     onClick = onClassifyOtgClick,
                     enabled = classifyOtgEnabled,
@@ -127,22 +128,20 @@ fun StorageManagementCard(
                     Text(stringResource(R.string.classify_as_otg))
                 }
 
-                if (!volume.isPrimary) {
-                    val onResetClick = { onResetVolumeClassification(volume.storageKey) }
-                    val resetEnabled = volume.isUserClassified
-                    TextButton(
-                        onClick = onResetClick,
-                        enabled = resetEnabled,
-                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.reset))
-                    }
+                val onResetClick = { onResetVolumeClassification(volume.storageKey) }
+                val resetEnabled = volume.isUserClassified
+                TextButton(
+                    onClick = onResetClick,
+                    enabled = resetEnabled,
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.reset))
                 }
             }
 

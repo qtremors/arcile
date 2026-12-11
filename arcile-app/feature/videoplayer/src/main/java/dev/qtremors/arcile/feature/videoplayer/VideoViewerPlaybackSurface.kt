@@ -134,6 +134,7 @@ internal fun VideoViewerPlaybackSurface(
     val coroutineScope = rememberCoroutineScope()
     var isDismissing by remember { mutableStateOf(false) }
     var controlsInteractionVersion by remember { mutableLongStateOf(0L) }
+    var overflowMenuOpen by remember { mutableStateOf(false) }
 
     val dismissPlayer: () -> Unit = {
         if (!isDismissing) {
@@ -332,6 +333,7 @@ internal fun VideoViewerPlaybackSurface(
                 loadedPath = initialPath
             }
 
+            val subtitleTracks = rememberVideoSubtitleTracks(player)
             DisposableEffect(player) {
                 val playerListener = object : Player.Listener {
                     override fun onIsPlayingChanged(playing: Boolean) {
@@ -411,11 +413,12 @@ internal fun VideoViewerPlaybackSurface(
                 showMetadataSheet,
                 isDeleteDialogVisible,
                 isScrubbing,
-                controlsInteractionVersion
+                controlsInteractionVersion,
+                overflowMenuOpen
             ) {
                 if (
                     isPlaying && state.viewerUiVisible && !showMetadataSheet &&
-                    !isDeleteDialogVisible && !isScrubbing
+                    !isDeleteDialogVisible && !isScrubbing && !overflowMenuOpen
                 ) {
                     kotlinx.coroutines.delay(3000L)
                     viewModel.setViewerUiVisible(false)
@@ -737,7 +740,8 @@ internal fun VideoViewerPlaybackSurface(
                     },
                     onToggleThumbnails = {
                         viewModel.toggleThumbnails()
-                    }
+                    },
+                    onToggleSubtitles = { player.toggleSubtitles() }
                 )
             }
 
@@ -786,6 +790,8 @@ internal fun VideoViewerPlaybackSurface(
                 showThumbnails = state.showThumbnails,
                 thumbnailData = thumbnailData,
                 actions = chromeActions,
+                subtitles = subtitleTracks,
+                onMenuExpandedChange = { overflowMenuOpen = it },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
             ViewerActionHost(viewerActionController)

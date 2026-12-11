@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.gallery
 
+import dev.qtremors.arcile.core.ui.category.sortOptionsFor
 import dev.qtremors.arcile.core.ui.ArcileToggleRow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +65,7 @@ internal fun GalleryItemsViewOptions(
     }
     GallerySortSection(
         preferences = preferences,
+        includeFileCounts = false,
         onSortChange = { onPreferencesChange(preferences.copy(sortOption = it)) }
     )
     GalleryGroupingSection(grouping, onGroupingChange)
@@ -87,6 +89,7 @@ internal fun GalleryFolderViewOptions(
     )
     GallerySortSection(
         preferences = preferences,
+        includeFileCounts = true,
         onSortChange = { onPreferencesChange(preferences.copy(sortOption = it)) }
     )
 }
@@ -223,11 +226,12 @@ private fun GalleryAspectRatioSection(
 @Composable
 private fun GallerySortSection(
     preferences: FileListingPreferences,
+    includeFileCounts: Boolean,
     onSortChange: (FileSortOption) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.action_sort))
-        FileSortOption.entries.chunked(2).forEach { options ->
+        sortOptionsFor(includeFileCounts).chunked(2).forEach { options ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEach { option ->
                     SortChip(

@@ -68,13 +68,7 @@ internal fun buildMetadataDetailRows(
     isUriReference = false,
     context = context,
     fileSizeFormatter = fileSizeFormatter
-).let { rows ->
-    val uri = file.nodeRef.contentUri?.takeIf { it.isNotBlank() } ?: return@let rows
-    val pathIndex = rows.indexOfFirst { it.label == labels.path }.takeIf { it >= 0 } ?: rows.size
-    rows.toMutableList().apply {
-        add(pathIndex, MetadataDetailRow(labels.uri, uri))
-    }
-}
+)
 
 @Composable
 internal fun MetadataSheet(
@@ -198,17 +192,7 @@ internal fun MetadataSheet(
                             extension = stringResource(R.string.viewer_metadata_label_extension),
                             aspectRatio = stringResource(R.string.viewer_metadata_label_aspect_ratio)
                         )
-                        val formattedDateTaken = metadata?.dateTaken?.let { dt ->
-                            val parts = dt.trim().split(' ')
-                            val datePart = parts.firstOrNull() ?: ""
-                            val timePart = parts.getOrNull(1) ?: ""
-                            if (datePart.isBlank()) {
-                                dt
-                            } else {
-                                val formattedDate = datePart.replace(':', '-')
-                                if (timePart.isNotBlank()) "$formattedDate $timePart" else formattedDate
-                            }
-                        }
+                        val formattedDateTaken = metadata?.dateTaken?.let { formatExifDateTime(it) }
                         val displayMetadata = metadata?.copy(dateTaken = formattedDateTaken)
                         val context = androidx.compose.ui.platform.LocalContext.current
                         MediaMetadataSections(

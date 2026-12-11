@@ -119,6 +119,7 @@ fun StandaloneTextEditor(
     var textState by session::text
     var sessionInitialized by session::initialized
     var originalText by session::original
+    var lineEnding by session::lineEnding
     var recoveryDraft by session::recoveryDraft
     var cursorStart by rememberSaveable(reference) { mutableIntStateOf(0) }
     var cursorEnd by rememberSaveable(reference) { mutableIntStateOf(0) }
@@ -143,15 +144,17 @@ fun StandaloneTextEditor(
         loadState = TextLoadState.Loading
         val loaded = withContext(Dispatchers.IO) {
             runCatchingCancellable {
-                val source = loadContent?.invoke() ?: readTextFileContent(context, reference)
-                if (!textFitsEditor(source)) throw TextTooLargeException()
+                val source = (loadContent?.invoke() ?: readTextFileContent(context, reference)).toEditableText()
+                if (!textFitsEditor(source.text)) throw TextTooLargeException()
                 val draft = if (!privateSession && writable && !sessionInitialized) readRecoveryDraft(context, reference) else null
                 source to draft
             }
         }
         loaded.fold(
-            onSuccess = { (sourceText, restoredDraft) ->
+            onSuccess = { (source, restoredDraft) ->
                 if (!sessionInitialized) {
+                    val sourceText = source.text
+                    lineEnding = source.lineEnding
                     originalText = sourceText
                     recoveryDraft = restoredDraft?.takeUnless { it.matches(sourceText) || it.text == sourceText }
                     val restoredText = restoredDraft?.takeIf { it.matches(sourceText) }?.text ?: sourceText
@@ -261,8 +264,9 @@ fun StandaloneTextEditor(
                 runCatchingCancellable {
                     // Preserve this snapshot durably before any provider can truncate its target.
                     if (!privateSession) writeDraft(context, reference, originalText, snapshot)
-                    (persistContent?.invoke(snapshot)
-                        ?: writeAndVerifyTextFile(context, reference, snapshot)).getOrThrow()
+                    val fileText = snapshot.withLineEnding(lineEnding)
+                    (persistContent?.invoke(fileText)
+                        ?: writeAndVerifyTextFile(context, reference, fileText)).getOrThrow()
                 }
             }
             isSaving = false
@@ -433,7 +437,7 @@ fun StandaloneTextEditor(
                 TextDocumentInfoSheet(
                     title = title,
                     reference = reference,
-                    sizeBytes = if (writable) textState.text.toByteArray().size.toLong() else sizeBytes,
+                    sizeBytes = if (writable) textState.text.withLineEnding(lineEnding).toByteArray().size.toLong() else sizeBytes,
                     text = textState.text,
                     onDismiss = { infoVisible = false }
                 )
@@ -511,7 +515,7 @@ private fun LoadFailure(
             TextButton(onClick = onOpenWith, shapes = ButtonDefaults.shapes()) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.open_app))
+                Text(stringResource(R.string.action_open_with))
             }
         }
     }
@@ -566,6 +570,11 @@ internal fun writeAndVerifyTextFile(
                 "The file is read-only or no longer available"
             }
             persistAtomicText(file, content).getOrThrow()
+            // The replace is a rename, which Android's media index does not notice on its own;
+            // without this, category lists keep the old size and date.
+            android.media.MediaScannerConnection.scanFile(
+                context.applicationContext, arrayOf(file.absolutePath), null, null
+            )
         }
         else -> Result.failure(IllegalStateException("Unsupported URI scheme ${uri.scheme}"))
     }

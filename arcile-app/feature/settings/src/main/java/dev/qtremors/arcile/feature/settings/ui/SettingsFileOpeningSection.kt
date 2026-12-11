@@ -12,28 +12,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.AudioFile
@@ -45,29 +34,25 @@ import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.VideoFile
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,15 +71,11 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
-import dev.qtremors.arcile.core.ui.settings.SettingsSection
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.LocalCategoryColors
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import dev.qtremors.arcile.core.ui.theme.getCategoryColor
-import dev.qtremors.arcile.core.ui.theme.sheet
 import dev.qtremors.arcile.core.ui.theme.FieldShape
 import androidx.compose.material3.IconButtonDefaults
-import dev.qtremors.arcile.core.ui.ArcileModalSheet
 
 private data class ExtensionGroup(
     val id: String,
@@ -105,178 +86,140 @@ private data class ExtensionGroup(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SettingsFileOpeningSection(
+/** The File Opening settings page: which extensions Arcile opens itself, by category. */
+internal fun SettingsFileOpeningPage(
     behaviors: Map<String, FileOpenBehavior>,
     pluginExtensions: Set<String> = emptySet(),
     onBehaviorChange: (String, FileOpenBehavior) -> Unit,
-    onBehaviorRemove: (String) -> Unit,
-    showHeading: Boolean = true,
-    index: Int = 0,
-    count: Int = 1
+    onBehaviorRemove: (String) -> Unit
 ) {
-    var showSheet by remember { mutableStateOf(false) }
-
-    SettingsSection(
-        title = stringResource(R.string.settings_file_opening_title),
-        showTitle = showHeading
-    ) {
-        SettingsNavigationRow(
-            title = stringResource(R.string.settings_file_opening_title),
-            description = stringResource(R.string.settings_file_opening_summary),
-            icon = Icons.AutoMirrored.Filled.OpenInNew,
-            index = index,
-            count = count,
-            onClick = { showSheet = true }
+    val nativeGroups = remember {
+        listOf(
+            ExtensionGroup("images", R.string.category_images, Icons.Outlined.Image,
+                FileCategories.Images.extensions.sorted()),
+            ExtensionGroup("videos", R.string.category_videos, Icons.Outlined.VideoFile,
+                FileCategories.Videos.extensions.sorted()),
+            ExtensionGroup("audio", R.string.category_audio, Icons.Outlined.AudioFile,
+                FileCategories.Audio.extensions.sorted()),
+            ExtensionGroup("documents", R.string.settings_file_opening_documents_text, Icons.Outlined.Description,
+                ArcileOpenExtensions.documents.sorted()),
+            ExtensionGroup("archives", R.string.category_archives, Icons.Outlined.FolderZip,
+                ArcileOpenExtensions.archives.sorted()),
+            ExtensionGroup("apps", R.string.category_apks, Icons.Outlined.Android,
+                FileCategories.APKs.extensions.sorted())
         )
     }
+    val knownExtensions = nativeGroups.flatMapTo(mutableSetOf()) { it.extensions }
+    val installedExtensions = pluginExtensions.mapNotNull(::normalizedExtension).toSet()
+    val userAddedExtensions = behaviors.keys.mapNotNull(FileOpenPreferences::extensionFromKey)
+        .filterNot { it in knownExtensions || it in installedExtensions }.toSet()
+    val additionalExtensions = (
+        installedExtensions +
+            behaviors.keys.mapNotNull(FileOpenPreferences::extensionFromKey)
+        ).filterNot { it in knownExtensions }.distinct().sorted()
+    val groups = nativeGroups + ExtensionGroup(
+        "other", R.string.settings_file_opening_other, Icons.Outlined.Extension, additionalExtensions
+    )
+    var expandedGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    var customExtension by rememberSaveable { mutableStateOf("") }
 
-    if (showSheet) {
-        val nativeGroups = remember {
-            listOf(
-                ExtensionGroup("images", R.string.category_images, Icons.Outlined.Image,
-                    FileCategories.Images.extensions.sorted()),
-                ExtensionGroup("videos", R.string.category_videos, Icons.Outlined.VideoFile,
-                    FileCategories.Videos.extensions.sorted()),
-                ExtensionGroup("audio", R.string.category_audio, Icons.Outlined.AudioFile,
-                    FileCategories.Audio.extensions.sorted()),
-                ExtensionGroup("documents", R.string.settings_file_opening_documents_text, Icons.Outlined.Description,
-                    ArcileOpenExtensions.documents.sorted()),
-                ExtensionGroup("archives", R.string.category_archives, Icons.Outlined.FolderZip,
-                    ArcileOpenExtensions.archives.sorted()),
-                ExtensionGroup("apps", R.string.category_apks, Icons.Outlined.Android,
-                    FileCategories.APKs.extensions.sorted())
-            )
-        }
-        val knownExtensions = nativeGroups.flatMapTo(mutableSetOf()) { it.extensions }
-        val installedExtensions = pluginExtensions.mapNotNull(::normalizedExtension).toSet()
-        val userAddedExtensions = behaviors.keys.mapNotNull(FileOpenPreferences::extensionFromKey)
-            .filterNot { it in knownExtensions || it in installedExtensions }.toSet()
-        val additionalExtensions = (
-            installedExtensions +
-                behaviors.keys.mapNotNull(FileOpenPreferences::extensionFromKey)
-            ).filterNot { it in knownExtensions }.distinct().sorted()
-        val groups = nativeGroups + ExtensionGroup(
-            "other", R.string.settings_file_opening_other, Icons.Outlined.Extension, additionalExtensions
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("file_open_page_content"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.settings_file_opening_explanation),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 12.dp)
         )
-        var expandedGroup by rememberSaveable { mutableStateOf<String?>(null) }
-        var customExtension by rememberSaveable { mutableStateOf("") }
 
-        ArcileModalSheet(
-            onDismissRequest = { showSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            shape = ExpressiveShapes.sheet,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            dragHandle = { BottomSheetDefaults.DragHandle() }
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .testTag("file_open_sheet_content")
-                    .imePadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_file_opening_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-                Text(
-                    text = stringResource(R.string.settings_file_opening_explanation),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 12.dp)
-                )
-
-                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                groups.forEachIndexed { groupIndex, group ->
-                    ExtensionGroupCard(
-                        group = group,
-                        index = groupIndex,
-                        count = groups.size,
-                        expanded = expandedGroup == group.id,
-                        behaviors = behaviors,
-                        removableExtensions = if (group.id == "other") userAddedExtensions else emptySet(),
-                        onToggle = {
-                            expandedGroup = if (expandedGroup == group.id) null else group.id
-                        },
-                        onBehaviorChange = onBehaviorChange,
-                        onBehaviorRemove = onBehaviorRemove,
-                        extraContent = if (group.id == "other") {
-                            {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(
-                                        stringResource(R.string.settings_file_opening_custom_description),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        OutlinedTextField(
-                                            value = customExtension,
-                                            onValueChange = { customExtension = it.removePrefix(".") },
-                                            label = { Text(stringResource(R.string.settings_file_opening_extension)) },
-                                            prefix = { Text(".") },
-                                            leadingIcon = { Icon(Icons.Outlined.Extension, null) },
-                                            shape = FieldShape,
-                                            singleLine = true,
-                                            keyboardOptions = KeyboardOptions(
-                                                keyboardType = KeyboardType.Ascii,
-                                                imeAction = ImeAction.Done
-                                            ),
-                                            keyboardActions = KeyboardActions(
-                                                onDone = {
-                                                    normalizedExtension(customExtension)?.let { extension ->
-                                                        if (extension !in knownExtensions && extension !in additionalExtensions) {
-                                                            onBehaviorChange(
-                                                                FileOpenPreferences.extensionKey(extension),
-                                                                FileOpenBehavior.EXTERNAL
-                                                            )
-                                                            customExtension = ""
-                                                        }
-                                                    }
-                                                }
-                                            ),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .testTag("custom_file_extension")
-                                        )
-                                        FilledTonalIconButton(
-                                            onClick = withTapHaptic {
-                                                normalizedExtension(customExtension)?.let { extension ->
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        groups.forEachIndexed { groupIndex, group ->
+            ExtensionGroupCard(
+                group = group,
+                index = groupIndex,
+                count = groups.size,
+                expanded = expandedGroup == group.id,
+                behaviors = behaviors,
+                removableExtensions = if (group.id == "other") userAddedExtensions else emptySet(),
+                onToggle = {
+                    expandedGroup = if (expandedGroup == group.id) null else group.id
+                },
+                onBehaviorChange = onBehaviorChange,
+                onBehaviorRemove = onBehaviorRemove,
+                extraContent = if (group.id == "other") {
+                    {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                stringResource(R.string.settings_file_opening_custom_description),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedTextField(
+                                    value = customExtension,
+                                    onValueChange = { customExtension = it.removePrefix(".") },
+                                    label = { Text(stringResource(R.string.settings_file_opening_extension)) },
+                                    prefix = { Text(".") },
+                                    leadingIcon = { Icon(Icons.Outlined.Extension, null) },
+                                    shape = FieldShape,
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Ascii,
+                                        imeAction = ImeAction.Done
+                                    ),
+                                    keyboardActions = KeyboardActions(
+                                        onDone = {
+                                            normalizedExtension(customExtension)?.let { extension ->
+                                                if (extension !in knownExtensions && extension !in additionalExtensions) {
                                                     onBehaviorChange(
                                                         FileOpenPreferences.extensionKey(extension),
                                                         FileOpenBehavior.EXTERNAL
                                                     )
                                                     customExtension = ""
                                                 }
-                                            },
-                                            enabled = normalizedExtension(customExtension)
-                                                ?.let { it !in knownExtensions && it !in additionalExtensions } == true,
-                                            shapes = IconButtonDefaults.shapes(shape = CircleShape),
-                                            modifier = Modifier
-                                                .size(56.dp)
-                                                .testTag("custom_file_extension_add")
-                                        ) {
-                                            Icon(
-                                                Icons.Default.Add,
-                                                contentDescription = stringResource(R.string.settings_file_opening_add)
-                                            )
+                                            }
                                         }
-                                    }
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("custom_file_extension")
+                                )
+                                FilledTonalIconButton(
+                                    onClick = withTapHaptic {
+                                        normalizedExtension(customExtension)?.let { extension ->
+                                            onBehaviorChange(
+                                                FileOpenPreferences.extensionKey(extension),
+                                                FileOpenBehavior.EXTERNAL
+                                            )
+                                            customExtension = ""
+                                        }
+                                    },
+                                    enabled = normalizedExtension(customExtension)
+                                        ?.let { it !in knownExtensions && it !in additionalExtensions } == true,
+                                    shapes = IconButtonDefaults.shapes(shape = CircleShape),
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .testTag("custom_file_extension_add")
+                                ) {
+                                    Icon(
+                                        Icons.Default.Add,
+                                        contentDescription = stringResource(R.string.settings_file_opening_add)
+                                    )
                                 }
                             }
-                        } else null
-                    )
-                }
-                }
-                Spacer(Modifier.height(12.dp))
-            }
+                        }
+                    }
+                } else null
+            )
+        }
         }
     }
 }

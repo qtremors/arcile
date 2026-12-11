@@ -45,11 +45,8 @@
     <string name="settings_appearance_theme_section">Colors and Theme</string>
     <string name="settings_appearance_names_section">File Names</string>
     <string name="settings_appearance_feedback_section">Feedback</string>
-    <string name="settings_storage_temporary_section">Temporary files</string>
-    <string name="settings_theme_mode_description">Follow your device or choose a display mode.</string>
+    <string name="settings_storage_temporary_section">Temporary Files</string>
     <string name="settings_theme_preset">Theme preset</string>
-    <string name="settings_theme_preset_description">Choose a theme or create your own.</string>
-    <string name="settings_filename_display_description">Choose how file names wrap or scroll in lists.</string>
     <string name="settings_custom_colors">Custom colors</string>
     <string name="settings_privacy_summary">Activity history</string>
     <string name="settings_storage_summary">External drives and shared-file cache</string>
@@ -100,7 +97,7 @@
     <string name="settings_folder_icon_special">Special</string>
     <string name="settings_folder_icon_app">App</string>
     <string name="settings_file_details">Item details</string>
-    <string name="settings_file_details_description">Choose what appears under file and folder names. Turn everything off to show names only.</string>
+    <string name="settings_file_details_description">Turn everything off to show names only.</string>
     <string name="settings_file_details_count">Count</string>
     <string name="settings_file_details_size">Size</string>
     <string name="settings_file_details_date">Date</string>
@@ -136,7 +133,6 @@
     <string name="settings_record_activity">Record activity</string>
     <string name="settings_record_activity_description">Keep local history of opened files, folders, and file actions. Turning this off keeps existing history.</string>
     <string name="settings_app_start_page">Start page</string>
-    <string name="settings_app_start_page_description">Choose what you see when Arcile opens.</string>
     <string name="start_page_home">Home</string>
     <string name="start_page_browser">Browse</string>
     

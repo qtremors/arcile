@@ -129,7 +129,10 @@ private fun GalleryNavigationOrClipboardBar(
             ),
             CategoryTabSpec(
                 selected = currentTab == CategoryLibraryPage.FOLDERS,
-                label = stringResource(R.string.image_gallery_tab_folders),
+                // Inside a folder the tab names it; the top bar has no title.
+                label = state.selectedFolderPath?.takeIf { currentTab == CategoryLibraryPage.FOLDERS }?.let { path ->
+                    galleryFolderTitle(path, state.folders.firstOrNull { it.path == path }?.label)
+                } ?: stringResource(R.string.image_gallery_tab_folders),
                 icon = Icons.Default.Folder,
                 onClick = onSelectFolders
             )

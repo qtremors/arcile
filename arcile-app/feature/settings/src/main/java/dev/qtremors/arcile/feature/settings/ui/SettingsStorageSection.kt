@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
@@ -93,9 +94,10 @@ internal fun SettingsStorageSection(
             }
         }
         SettingsSection(title = stringResource(R.string.settings_storage_temporary_section)) {
+            val canClear = !cache.isBusy && cache.fileCount > 0
             SegmentedListItem(
                 onClick = withTapHaptic(onClearExternalCache),
-                enabled = !cache.isBusy && cache.fileCount > 0,
+                enabled = canClear,
                 shapes = dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes(index = 0, count = 1),
                 content = { Text(stringResource(R.string.clear_external_access_cache)) },
                 supportingContent = {
@@ -119,7 +121,8 @@ internal fun SettingsStorageSection(
                         Icon(
                             Icons.Default.DeleteSweep,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            // Dims with the row when there is nothing to clear.
+                            tint = if (canClear) MaterialTheme.colorScheme.primary else LocalContentColor.current
                         )
                     }
                 },

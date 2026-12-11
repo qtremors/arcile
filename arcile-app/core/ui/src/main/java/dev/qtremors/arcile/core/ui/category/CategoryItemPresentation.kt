@@ -312,7 +312,10 @@ private fun CategoryItemText(
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            // A fixed width: laid out at its measured width, a right-to-left name ending in ".txt"
+            // came out narrower than the text and was cut to "name.t…" with room to spare.
+            modifier = Modifier.fillMaxWidth()
         )
         info.detailLines.filter(String::isNotBlank).forEach { line ->
             Text(

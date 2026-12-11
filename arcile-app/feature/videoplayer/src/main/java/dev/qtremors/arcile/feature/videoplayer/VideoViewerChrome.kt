@@ -42,6 +42,8 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.ClosedCaptionOff
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ButtonDefaults
@@ -100,7 +102,8 @@ internal data class VideoViewerChromeActions(
     val onSeek: (Long) -> Unit,
     val onScrubStateChange: (Boolean) -> Unit,
     val onResizeModeToggle: () -> Unit,
-    val onToggleThumbnails: () -> Unit = {}
+    val onToggleThumbnails: () -> Unit = {},
+    val onToggleSubtitles: () -> Unit = {}
 )
 
 private val LandscapeThumbnailStripWidth = 56.dp
@@ -222,7 +225,9 @@ internal fun VideoViewerBottomChrome(
     modifier: Modifier = Modifier,
     showThumbnails: Boolean = true,
     thumbnailData: ((FileModel, Int) -> SensitiveThumbnailRequest?)? = null,
-    canShowMetadata: Boolean = !readOnly
+    canShowMetadata: Boolean = !readOnly,
+    subtitles: VideoSubtitleTracks = VideoSubtitleTracks.None,
+    onMenuExpandedChange: (Boolean) -> Unit = {}
 ) {
     val coroutineScope = rememberCoroutineScope()
     val haptics = rememberArcileHaptics()
@@ -613,12 +618,24 @@ internal fun VideoViewerBottomChrome(
                     currentFile = currentFile,
                     allowedActions = viewerActions,
                     onAction = onViewerAction,
+                    onExpandedChange = onMenuExpandedChange,
                     onShowMetadata = if (canShowMetadata && currentFile != null) {
                         { actions.onShowMetadata(currentFile.reference) }
                     } else {
                         null
                     },
-                    extraActions = listOf(
+                    extraActions = listOfNotNull(
+                        ViewerOverflowExtraAction(
+                            label = stringResource(
+                                if (subtitles.enabled) {
+                                    R.string.video_player_hide_subtitles
+                                } else {
+                                    R.string.video_player_show_subtitles
+                                }
+                            ),
+                            icon = if (subtitles.enabled) Icons.Default.ClosedCaptionOff else Icons.Default.ClosedCaption,
+                            onClick = actions.onToggleSubtitles
+                        ).takeIf { subtitles.available },
                         ViewerOverflowExtraAction(
                             label = stringResource(
                                 if (showThumbnails) {

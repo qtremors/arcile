@@ -58,6 +58,7 @@ import dev.qtremors.arcile.core.ui.theme.buildScheme
 import dev.qtremors.arcile.core.ui.theme.sheet
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButtonDefaults
 import dev.qtremors.arcile.core.ui.ArcileModalSheet
 
@@ -189,18 +190,14 @@ fun AccentColorSelector(
                 modifier = Modifier.weight(1f)
             )
 
-            // Open Full Sheet Icon Button
-            IconButton(
+            // A labelled button, not a second palette icon beside the leading one, opens every color.
+            val seeAllDescription = stringResource(R.string.select_accent_color)
+            TextButton(
                 onClick = { showPicker = true },
-                modifier = Modifier.size(36.dp),
-                shapes = IconButtonDefaults.shapes()
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.semantics { contentDescription = seeAllDescription }
             ) {
-                Icon(
-                    imageVector = Icons.Default.Palette,
-                    contentDescription = stringResource(R.string.select_accent_color),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
+                Text(stringResource(R.string.see_all))
             }
         }
 

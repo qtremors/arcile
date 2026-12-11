@@ -2,6 +2,7 @@
 
 package dev.qtremors.arcile.feature.settings.ui
 
+import androidx.compose.material.icons.filled.Gradient
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
@@ -73,7 +74,6 @@ internal fun FilenameDisplaySelector(
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
         SettingsChoiceHeader(
             title = stringResource(R.string.settings_filename_display),
-            description = stringResource(R.string.settings_filename_display_description),
             icon = Icons.Default.TextFields
         )
         SettingsConnectedChoices(
@@ -136,7 +136,7 @@ internal fun SettingsAppearanceSection(
                 checked = theme.harmonizeColors,
                 switchTag = "harmonize_colors_switch",
                 rowTag = "harmonize_colors_setting_row",
-                leadingIcon = Icons.Default.Palette,
+                leadingIcon = Icons.Default.Gradient,
                 onCheckedChange = { checked ->
                     actions.themeChange(theme.copy(harmonizeColors = checked))
                 }

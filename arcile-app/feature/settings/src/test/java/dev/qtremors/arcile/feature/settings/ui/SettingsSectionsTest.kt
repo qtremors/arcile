@@ -1,5 +1,9 @@
 package dev.qtremors.arcile.feature.settings.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateMapOf
@@ -436,11 +440,11 @@ class SettingsSectionsTest {
     }
 
     @Test
-    fun `file opening sheet exposes a text extension choice`() {
+    fun `file opening page exposes a text extension choice`() {
         var request: Pair<String, FileOpenBehavior>? = null
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = emptyMap(),
                     onBehaviorChange = { key, behavior -> request = key to behavior },
                     onBehaviorRemove = {}
@@ -448,7 +452,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_documents").performScrollTo().performClick()
         revealExtension("documents", "css")
         composeRule.onNodeWithTag("file_extension_css").performClick()
@@ -457,11 +460,11 @@ class SettingsSectionsTest {
     }
 
     @Test
-    fun `file opening sheet includes installed plugin extensions`() {
+    fun `file opening page includes installed plugin extensions`() {
         var request: Pair<String, FileOpenBehavior>? = null
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = emptyMap(),
                     pluginExtensions = setOf("stl"),
                     onBehaviorChange = { key, behavior -> request = key to behavior },
@@ -470,7 +473,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_other").performScrollTo().performClick()
         revealExtension("other", "stl")
         composeRule.onNodeWithTag("file_extension_stl").performClick()
@@ -483,7 +485,7 @@ class SettingsSectionsTest {
         var request: Pair<String, FileOpenBehavior>? = null
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = emptyMap(),
                     onBehaviorChange = { key, behavior -> request = key to behavior },
                     onBehaviorRemove = {}
@@ -491,7 +493,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_other").performScrollTo().performClick()
         composeRule.onNodeWithTag("custom_file_extension").performScrollTo().performTextInput(".stl")
         composeRule.onNodeWithContentDescription("Add extension").performScrollTo().performClick()
@@ -500,14 +501,14 @@ class SettingsSectionsTest {
     }
 
     @Test
-    fun `user added extension can be removed from the sheet`() {
+    fun `user added extension can be removed from the page`() {
         var removedKey: String? = null
         val behaviors = mutableStateMapOf(
             FileOpenPreferences.extensionKey("stl") to FileOpenBehavior.EXTERNAL
         )
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = behaviors,
                     onBehaviorChange = { _, _ -> },
                     onBehaviorRemove = {
@@ -518,7 +519,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_other").performScrollTo().performClick()
         composeRule.onNodeWithTag("remove_file_extension_stl").assertDoesNotExist()
         composeRule.onNodeWithTag("file_extension_stl").performScrollTo().performTouchInput { longClick() }
@@ -535,7 +535,7 @@ class SettingsSectionsTest {
         )
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = behaviors,
                     onBehaviorChange = { _, _ -> },
                     onBehaviorRemove = { behaviors.remove(it) }
@@ -543,7 +543,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_other").performScrollTo().performClick()
         composeRule.onNodeWithTag("remove_file_extension_stl").assertDoesNotExist()
 
@@ -559,7 +558,7 @@ class SettingsSectionsTest {
         var request: Pair<String, FileOpenBehavior>? = null
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = emptyMap(),
                     pluginExtensions = setOf(
                         "proprietaryformat", "anotherlongextension", "verylongfileextension"
@@ -570,7 +569,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_other").performScrollTo().performClick()
         revealExtension("other", "verylongfileextension")
         composeRule.onNodeWithTag("file_extension_verylongfileextension").performClick()
@@ -578,6 +576,19 @@ class SettingsSectionsTest {
             FileOpenPreferences.extensionKey("verylongfileextension") to FileOpenBehavior.EXTERNAL,
             request
         )
+    }
+
+    /** The page scrolls inside the settings pane's list; tests give it a scrolling parent the same way. */
+    @Composable
+    private fun ScrollingFileOpeningPage(
+        behaviors: Map<String, FileOpenBehavior>,
+        pluginExtensions: Set<String> = emptySet(),
+        onBehaviorChange: (String, FileOpenBehavior) -> Unit,
+        onBehaviorRemove: (String) -> Unit
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            SettingsFileOpeningPage(behaviors, pluginExtensions, onBehaviorChange, onBehaviorRemove)
+        }
     }
 
     private fun revealExtension(group: String, extension: String) {

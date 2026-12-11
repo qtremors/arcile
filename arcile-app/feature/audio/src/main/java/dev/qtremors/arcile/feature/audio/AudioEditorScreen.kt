@@ -444,7 +444,7 @@ private fun AudioEditorContent(
                                 } else {
                                     context.resources.getString(
                                         R.string.audio_editor_unsupported_format,
-                                        result.extension.lowercase()
+                                        result.extension.uppercase()
                                     )
                                 }
                             AudioEditPlanResult.MixedFormats -> planningError =

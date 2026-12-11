@@ -65,8 +65,8 @@ class ArchiveViewerScreenTest {
 
         // The large top bar leaves the empty state just below the small test screen; scroll to it.
         composeRule.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-            .performScrollToNode(hasText("Archive is empty"))
-        composeRule.onNodeWithText("Archive is empty").assertExists()
+            .performScrollToNode(hasText("Empty Archive"))
+        composeRule.onNodeWithText("Empty Archive").assertExists()
         composeRule.onNodeWithText("This archive does not contain any files or folders.").assertExists()
     }
 }

@@ -60,7 +60,12 @@ internal fun buildVideoMetadataRows(
         lastModifiedText = dateText ?: formatViewerDateTime(file.lastModified),
         mimeType = file.mimeType,
         extension = file.extension,
-        metadata = metadata,
+        // Containers store "20080903T165215.000Z"; shown like every other date in the viewer.
+        metadata = metadata?.copy(
+            dateTaken = metadata.dateTaken?.let { raw ->
+                dev.qtremors.arcile.core.ui.metadata.formatMediaDate(raw) { formatViewerDateTime(it) }
+            }
+        ),
         labels = labels,
         context = context,
         isUriReference = file.reference.startsWith("content://")
@@ -78,13 +83,6 @@ internal fun buildVideoMetadataRows(
         } else {
             finalRows.add(MediaMetadataDetailRow(durationLabel, formattedDuration))
         }
-    }
-
-    // Insert Content URI if available
-    val uri = file.nodeRef.contentUri?.takeIf { showReference && it.isNotBlank() }
-    if (uri != null) {
-        val pathIndex = finalRows.indexOfFirst { it.label == labels.path }.takeIf { it >= 0 } ?: finalRows.size
-        finalRows.add(pathIndex, MediaMetadataDetailRow(labels.uri, uri))
     }
 
     return finalRows

@@ -23,6 +23,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import dev.qtremors.arcile.core.storage.domain.ActivityLogEntry
+import dev.qtremors.arcile.core.storage.domain.isPrimaryStorageRoot
 import dev.qtremors.arcile.core.storage.domain.ActivityLogPage
 import dev.qtremors.arcile.core.storage.domain.ActivityLogOperationStatus
 import dev.qtremors.arcile.core.ui.R
@@ -91,7 +92,7 @@ private fun FolderOpenedRow(entry: ActivityLogEntry.FolderOpened, shapes: ListIt
         shapes = shapes,
         modifier = modifier,
         icon = Icons.Default.FolderOpen,
-        title = if (PrimaryStorageRoot.matches(entry.path.trimEnd('/'))) {
+        title = if (isPrimaryStorageRoot(entry.path)) {
             stringResource(R.string.internal_storage)
         } else {
             entry.path.displayName()
@@ -224,7 +225,6 @@ internal fun ActivityLogPage.activityLogPageNameRes(): Int = when (this) {
 }
 
 /** The internal storage root, which would otherwise be titled "0". */
-private val PrimaryStorageRoot = Regex("""/storage/emulated/\d+""")
 
 private fun String.displayName(): String =
     trimEnd('/').substringAfterLast('/').ifBlank { this }

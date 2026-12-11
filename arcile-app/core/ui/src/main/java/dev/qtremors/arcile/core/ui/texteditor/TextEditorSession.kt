@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 internal class TextEditorSession : ViewModel() {
     var text by mutableStateOf(TextFieldValue(""))
     var original by mutableStateOf("")
+    var lineEnding by mutableStateOf(LineEnding.LF)
     var initialized by mutableStateOf(false)
     var recoveryDraft by mutableStateOf<TextEditorDraft?>(null)
     var undo by mutableStateOf(listOf<TextFieldValue>())

@@ -62,6 +62,18 @@ internal fun formatViewerDateTime(
     return "$dateText • $timeText"
 }
 
+/**
+ * EXIF stores "2008:09:03 16:52:15" in the camera's local time; shown in the viewer's own format.
+ * Anything that doesn't parse is shown as written; "no date" placeholders give null.
+ */
+internal fun formatExifDateTime(
+    value: String,
+    locale: Locale = Locale.getDefault(),
+    timeZone: TimeZone = TimeZone.getDefault()
+): String? = dev.qtremors.arcile.core.ui.metadata.formatMediaDate(value, timeZone) {
+    formatViewerDateTime(it, locale, timeZone)
+}
+
 internal fun formatResolution(width: Int, height: Int): String? {
     if (width <= 0 || height <= 0) return null
     return "$width x $height"

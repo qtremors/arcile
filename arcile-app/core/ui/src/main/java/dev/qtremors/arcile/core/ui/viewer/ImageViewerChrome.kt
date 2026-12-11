@@ -34,12 +34,16 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,8 +102,10 @@ fun ImageViewerTopChrome(
     resolutionText: String,
     sizeText: String,
     marqueeEnabled: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null
 ) {
+    val haptics = rememberArcileHaptics()
     val windowSize = LocalWindowInfo.current.containerSize
     val isLandscape = windowSize.width > windowSize.height
     AnimatedVisibility(
@@ -121,15 +127,31 @@ fun ImageViewerTopChrome(
                 )
         ) {
             if (currentFile != null) {
-                Column(
-                    horizontalAlignment = Alignment.Start,
+                // Back sits inside the header pill, as in the video player's header.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(horizontal = 4.dp)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
                         .background(Color.Black.copy(alpha = 0.5f))
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(start = if (onBack != null) 4.dp else 16.dp, end = 16.dp, top = if (onBack != null) 0.dp else 8.dp, bottom = if (onBack != null) 0.dp else 8.dp)
+                ) {
+                if (onBack != null) {
+                    IconButton(
+                        onClick = {
+                            haptics.selectionChanged()
+                            onBack()
+                        },
+                        shapes = IconButtonDefaults.shapes()
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White)
+                    }
+                }
+                Column(
+                    horizontalAlignment = Alignment.Start,
+                    modifier = Modifier.weight(1f)
                 ) {
                     val titleText = currentFile.name
                     Text(
@@ -152,6 +174,7 @@ fun ImageViewerTopChrome(
                             modifier = if (marqueeEnabled) Modifier.basicMarquee() else Modifier
                         )
                     }
+                }
                 }
             }
         }
@@ -428,6 +451,8 @@ private fun ImageViewerStripThumbnail(
                 scaleY = animScale
             }
             .clip(thumbnailShape)
+            // A faint tile, so an image the decoder can't read still shows as a strip item.
+            .background(Color.White.copy(alpha = 0.12f))
             .border(
                 width = if (selected) 2.dp else 0.dp,
                 color = if (selected) Color.White else Color.Transparent,

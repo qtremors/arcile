@@ -38,6 +38,6 @@
     <string name="permission_recovery_note">Your files stay on this device. Arcile uses this permission only for file manager actions you start.</string>
     <string name="cannot_open_sensitive_files">Cannot open sensitive files</string>
     <string name="cannot_open_file">Cannot open file: %1$s</string>
-    <string name="cannot_render_image">Arcile couldn’t decode this image. The file may be damaged, unsupported, or temporarily inaccessible. Try opening it with another app.</string>
+    <string name="cannot_render_image">Can’t Show This Image</string>
     <string name="storage_access_setup_description">Grant Android file access to continue.</string>
 </resources>

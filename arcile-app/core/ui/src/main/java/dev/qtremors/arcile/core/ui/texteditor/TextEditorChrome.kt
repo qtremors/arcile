@@ -106,7 +106,7 @@ internal fun TextEditorTopChrome(
                 text = when {
                     !writable -> stringResource(R.string.text_editor_read_only)
                     isSaving -> stringResource(R.string.text_editor_saving)
-                    isDirty -> stringResource(R.string.text_editor_unsaved_changes)
+                    isDirty -> stringResource(R.string.text_editor_status_unsaved)
                     else -> stringResource(R.string.text_editor_saved)
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -255,14 +255,14 @@ internal fun TextEditorBottomChrome(
                         items = listOf(
                             {
                                 ArcileDropdownMenuItem(
-                                    text = stringResource(R.string.text_editor_file_info),
+                                    text = stringResource(R.string.text_editor_file_info_action),
                                     leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
                                     onClick = { showMenu = false; onInfo() }
                                 )
                             },
                             {
                                 ArcileDropdownMenuItem(
-                                    text = stringResource(R.string.open_app),
+                                    text = stringResource(R.string.action_open_with),
                                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
                                     enabled = !isSaving,
                                     onClick = { showMenu = false; onOpenWith() }

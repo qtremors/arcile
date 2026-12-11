@@ -28,6 +28,7 @@ import dev.qtremors.arcile.core.storage.domain.TrashRestoreStatus
 import dev.qtremors.arcile.core.ui.ArcileChoiceRow
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.feature.trash.ui.originalLocationLabel
 import androidx.compose.material3.ButtonDefaults
 
 @Composable
@@ -38,7 +39,7 @@ internal fun RestoreItemDialog(
 ) {
     val description = when (item.restoreStatus) {
         TrashRestoreStatus.ORIGINAL_AVAILABLE ->
-            stringResource(R.string.trash_restore_original_description)
+            stringResource(R.string.trash_restore_original_description, item.originalLocationLabel())
         TrashRestoreStatus.ORIGINAL_CONFLICT_RENAME ->
             stringResource(R.string.trash_restore_rename_description)
         TrashRestoreStatus.DESTINATION_REQUIRED,

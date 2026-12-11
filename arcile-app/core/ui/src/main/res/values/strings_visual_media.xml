@@ -3,7 +3,7 @@
     <string name="image_gallery_search_placeholder">Search images</string>
     <string name="image_gallery_empty_title">No images found</string>
     <string name="image_gallery_empty_description">Images indexed by Android will appear here.</string>
-    <string name="image_gallery_view_sort_title">View and sort images</string>
+    <string name="image_gallery_view_sort_title">View And Sort Images</string>
     <string name="image_gallery_show_file_details">Show file names and info</string>
     <string name="image_gallery_show_file_details_description">Turn off for a clean image-only gallery.</string>
     <string name="category_show_file_details">Show file names and info</string>
@@ -13,6 +13,7 @@
         <item quantity="one">%1$s total • %2$s in memory • %3$s on disk</item>
         <item quantity="other">%1$s total • %2$s in memory • %3$s on disk</item>
     </plurals>
+    <string name="settings_thumbnail_cache_memory_only">%1$s in memory</string>
     <string name="settings_thumbnail_cache_calculating">Calculating cache size…</string>
     <string name="settings_thumbnail_cache_clearing">Clearing thumbnail cache…</string>
     <string name="settings_clear_thumbnail_cache">Clear</string>
@@ -33,8 +34,8 @@
         <item quantity="other">%1$d items</item>
     </plurals>
     <string name="viewer_metadata_title">Details</string>
-    <string name="viewer_metadata_label_title">Title</string>
-    <string name="viewer_metadata_label_date">Date</string>
+    <string name="viewer_metadata_label_title">Name</string>
+    <string name="viewer_metadata_label_date">Modified</string>
     <string name="viewer_metadata_label_date_taken">Date taken</string>
     <string name="viewer_metadata_label_resolution">Resolution</string>
     <string name="viewer_metadata_label_aspect_ratio">Aspect ratio</string>
@@ -77,11 +78,11 @@
     <string name="video_gallery_search_placeholder">Search videos</string>
     <string name="video_gallery_empty_title">No videos found</string>
     <string name="video_gallery_empty_description">Videos indexed by Android will appear here.</string>
-    <string name="video_gallery_view_sort_title">View and sort videos</string>
+    <string name="video_gallery_view_sort_title">View And Sort Videos</string>
     <string name="video_gallery_show_file_details_description">Turn off for a clean video-only gallery.</string>
     <string name="video_gallery_open_to_videos">Open to Videos</string>
     <string name="video_gallery_tab_videos">Videos</string>
-    <string name="image_gallery_view_sort_folders">View and sort folders</string>
+    <string name="image_gallery_view_sort_folders">View And Sort Folders</string>
     <string name="open_video">Open video</string>
     <string name="video_player_play">Play</string>
     <string name="video_player_pause">Pause</string>
@@ -89,7 +90,7 @@
     <string name="video_player_replay">Replay</string>
     <string name="video_player_content_description_generic">Video player</string>
     <string name="video_player_content_description">Video player: %1$s</string>
-    <string name="video_player_playback_failed">Video playback failed</string>
+    <string name="video_player_playback_failed">Can’t Play This Video</string>
     <string name="video_player_seek_forward">+10 seconds</string>
     <string name="video_player_seek_backward">−10 seconds</string>
     <string name="video_player_resize_fit">Resize: fit</string>

@@ -459,7 +459,8 @@ internal fun ImageViewerScreen(
                 resolutionText = currentResolution,
                 sizeText = currentSizeText,
                 marqueeEnabled = marqueeEnabled,
-                modifier = Modifier.align(Alignment.TopCenter)
+                modifier = Modifier.align(Alignment.TopCenter),
+                onBack = onNavigateBack
             )
 
             val chromeActions = remember(viewModel, pagerState) {

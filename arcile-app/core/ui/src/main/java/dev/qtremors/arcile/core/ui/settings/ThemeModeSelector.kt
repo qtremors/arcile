@@ -43,7 +43,6 @@ fun ThemeModeSelector(
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         SettingsChoiceHeader(
             title = stringResource(R.string.theme_mode),
-            description = stringResource(R.string.settings_theme_mode_description),
             icon = Icons.Default.Contrast
         )
         Spacer(Modifier.height(16.dp))

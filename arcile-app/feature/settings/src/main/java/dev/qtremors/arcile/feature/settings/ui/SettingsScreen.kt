@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.settings.ui
 
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +68,7 @@ import androidx.compose.material3.IconButtonDefaults
 private enum class SettingsPage(val title: Int) {
     APPEARANCE(R.string.section_appearance),
     BROWSING(R.string.section_browsing),
+    FILE_OPENING(R.string.settings_file_opening_title),
     PRIVACY(R.string.section_activity_privacy),
     STORAGE(R.string.section_storage),
     BACKUP(R.string.section_setup)
@@ -116,6 +118,7 @@ internal fun SettingsScreen(
                             SettingsPageContent(
                                 page = detailPage,
                                 state = state,
+                                pluginExtensions = pluginExtensions,
                                 preferenceActions = preferenceActions,
                                 backupActions = backupActions,
                                 storageActions = storageActions
@@ -148,6 +151,7 @@ internal fun SettingsScreen(
                             SettingsPageContent(
                                 page = page,
                                 state = state,
+                                pluginExtensions = pluginExtensions,
                                 preferenceActions = preferenceActions,
                                 backupActions = backupActions,
                                 storageActions = storageActions
@@ -236,14 +240,14 @@ private fun LazyListScope.settingsHomeItems(
                 selected = selectedPage == SettingsPage.BROWSING,
                 onClick = { onOpenPage(SettingsPage.BROWSING) }
             )
-            SettingsFileOpeningSection(
-                behaviors = state.preferences.fileOpenBehaviors,
-                pluginExtensions = pluginExtensions,
-                onBehaviorChange = preferenceActions.fileOpenBehaviorChange,
-                onBehaviorRemove = preferenceActions.fileOpenBehaviorRemove,
-                showHeading = false,
+            SettingsDestinationRow(
+                title = stringResource(R.string.settings_file_opening_title),
+                description = stringResource(R.string.settings_file_opening_summary),
+                icon = Icons.AutoMirrored.Filled.OpenInNew,
                 index = 2,
-                count = 3
+                count = 3,
+                selected = selectedPage == SettingsPage.FILE_OPENING,
+                onClick = { onOpenPage(SettingsPage.FILE_OPENING) }
             )
         }
     }
@@ -304,6 +308,7 @@ private fun LazyListScope.settingsHomeItems(
 private fun SettingsPageContent(
     page: SettingsPage,
     state: SettingsScreenState,
+    pluginExtensions: Set<String>,
     preferenceActions: SettingsPreferenceActions,
     backupActions: SettingsBackupActions,
     storageActions: SettingsStorageActions
@@ -320,6 +325,12 @@ private fun SettingsPageContent(
             preferences = state.preferences,
             actions = preferenceActions,
             showHeading = false
+        )
+        SettingsPage.FILE_OPENING -> SettingsFileOpeningPage(
+            behaviors = state.preferences.fileOpenBehaviors,
+            pluginExtensions = pluginExtensions,
+            onBehaviorChange = preferenceActions.fileOpenBehaviorChange,
+            onBehaviorRemove = preferenceActions.fileOpenBehaviorRemove
         )
         SettingsPage.PRIVACY -> SettingsActivityPrivacySection(
             recordingEnabled = state.preferences.activityRecordingEnabled,

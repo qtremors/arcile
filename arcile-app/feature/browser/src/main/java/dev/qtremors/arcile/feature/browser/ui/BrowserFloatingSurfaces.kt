@@ -54,7 +54,8 @@ internal fun BrowserCreateFab(
 ) {
     // Inside an archive the main action is extracting it, in the same place and style as creating in a folder.
     if (state.archiveContext != null) {
-        if (state.selectedFiles.isEmpty() && !showSearchBar && state.activeFileOperation == null) {
+        val canExtract = !state.archiveContext.unreadable
+        if (canExtract && state.selectedFiles.isEmpty() && !showSearchBar && state.activeFileOperation == null) {
             ExtendedFloatingActionButton(
                 modifier = Modifier.navigationBarsPadding(),
                 text = { Text(stringResource(R.string.archive_extract_archive)) },

@@ -37,7 +37,6 @@ import dev.qtremors.arcile.core.storage.domain.ArchiveNameEncoding
 import dev.qtremors.arcile.core.ui.ExpressiveFilterChip
 import dev.qtremors.arcile.core.ui.keyboardInputField
 import dev.qtremors.arcile.core.presentation.formatFileSize
-import java.text.DateFormat
 import java.util.Date
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButtonDefaults
@@ -173,7 +172,7 @@ internal fun ArchiveSummaryHeader(state: ArchiveViewerState) {
         )
         summary.newestModifiedAt?.let {
             Text(
-                text = stringResource(R.string.archive_newest_modified, DateFormat.getDateTimeInstance().format(Date(it))),
+                text = stringResource(R.string.archive_newest_modified, dev.qtremors.arcile.core.ui.rememberDateTimeFormatter().format(Date(it))),
                 style = MaterialTheme.typography.bodySmall
             )
         }

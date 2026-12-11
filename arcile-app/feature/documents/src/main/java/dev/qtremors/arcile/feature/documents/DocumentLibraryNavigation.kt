@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.documents
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +29,10 @@ fun NavGraphBuilder.registerDocumentLibraryRoute(
         val scope = rememberCoroutineScope()
         LaunchedEffect(viewModel, onFeedback) {
             viewModel.feedbackEvents.collect(onFeedback)
+        }
+        LifecycleResumeEffect(viewModel) {
+            viewModel.onResumed()
+            onPauseOrDispose { }
         }
         DocumentLibraryScreen(
             state = state,

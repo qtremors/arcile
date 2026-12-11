@@ -159,14 +159,12 @@ internal fun BrowserNavigationController.loadArchiveEntries(
                             nameEncoding = nameEncoding,
                             entries = previous?.entries.orEmpty(),
                             passwordRequired = passwordError,
+                            locked = passwordError,
+                            unreadable = !passwordError,
                             pendingPasswordAction = ArchivePasswordAction.OPEN
                         ),
-                        error = if (passwordError) {
-                            null
-                        } else {
-                            error.message?.let(UiText::Dynamic)
-                                ?: UiText.StringResource(R.string.error_unsupported_archive)
-                        }
+                        // The archive's empty state explains both cases in place.
+                        error = null
                     ).withUpdatedDisplayState()
                 }
             }

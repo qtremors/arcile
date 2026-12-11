@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.qtremors.arcile.core.storage.domain.ArchiveFormat
+import dev.qtremors.arcile.core.ui.externalfile.ExternalFileAccessHelper
+import dev.qtremors.arcile.core.ui.image.ArchiveEntryThumbnailData
 import dev.qtremors.arcile.core.storage.domain.AppStartPage
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.FileOpenAsType
@@ -59,7 +61,9 @@ sealed interface BrowserEntry {
     data class Archive(
         val path: String,
         val entryPrefix: String? = null,
-        val isRootStorageScope: Boolean = false
+        val isRootStorageScope: Boolean = false,
+        /** False when opened on its own screen: Back from its root then leaves that screen. */
+        val seedHistory: Boolean = true
     ) : BrowserEntry
 }
 
@@ -133,6 +137,7 @@ fun BrowserRoute(
     val state = uiState
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val openWithTitle = stringResource(dev.qtremors.arcile.core.ui.R.string.action_open_with)
     val listState = rememberSaveable(entryRequest?.id, saver = LazyListState.Saver) { LazyListState() }
     val gridState = rememberSaveable(entryRequest?.id, saver = LazyGridState.Saver) { LazyGridState() }
     val scrollPositionKey = state.scrollPositionKey()
@@ -258,11 +263,24 @@ fun BrowserRoute(
             onNavigateBack = navigateBack,
             onNavigateTo = { path ->
                 saveCurrentScrollPosition()
-                viewModel.navigateToFolder(path)
+                if (state.isCategoryScreen && ArchiveFormat.isSupported(path)) {
+                    // Archives open on their own screen from a category, so Back returns to the category.
+                    onDestination(BrowserDestination.OpenFile(path = path, surroundingFiles = emptyList()))
+                } else {
+                    viewModel.navigateToFolder(path)
+                }
             },
             onOpenFile = { path ->
                 saveCurrentScrollPosition()
-                if (ArchiveFormat.isSupported(path)) {
+                if (path.startsWith(ArchiveEntryThumbnailData.VIRTUAL_PREFIX)) {
+                    // A file inside an archive: copy it out to the private staging area and view that copy.
+                    val stagingDir = ExternalFileAccessHelper.archiveEntryStagingDir(context).absolutePath
+                    viewModel.openArchiveEntry(path, stagingDir) { stagedPath ->
+                        context.startActivity(
+                            ExternalFileAccessHelper.createStagedViewIntent(context, java.io.File(stagedPath), openWithTitle)
+                        )
+                    }
+                } else if (ArchiveFormat.isSupported(path) && !state.isCategoryScreen) {
                     viewModel.openArchive(path)
                 } else {
                     viewModel.requestOpenedFileReveal(path)
@@ -352,6 +370,7 @@ fun BrowserRoute(
             onExtractCurrentArchiveFolder = viewModel::extractCurrentArchiveFolder,
             onCreateZipFromSelection = viewModel::createZipFromSelection,
             onCreateArchiveFromSelection = viewModel::createArchiveFromSelection,
+            onRequestArchivePassword = viewModel::requestArchivePassword,
             onSubmitArchivePassword = { password ->
                 if (state.archiveContext?.pendingPasswordAction == ArchivePasswordAction.EXTRACT) {
                     viewModel.submitArchiveExtractionPassword(password)
