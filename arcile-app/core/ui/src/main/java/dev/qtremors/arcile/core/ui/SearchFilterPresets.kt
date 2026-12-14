@@ -32,6 +32,15 @@ fun rememberDateTimeFormatter(): DateFormat {
     }
 }
 
+/** Date and time with seconds, for telling apart copies made within the same minute. */
+@Composable
+fun rememberPreciseDateTimeFormatter(): DateFormat {
+    val configuration = LocalConfiguration.current
+    return remember(configuration) {
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, configuration.primaryLocale())
+    }
+}
+
 @Composable
 fun rememberDateOnlyFormatter(): DateFormat {
     val configuration = LocalConfiguration.current

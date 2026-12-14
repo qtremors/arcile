@@ -189,11 +189,10 @@ fun ConflictCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-                // Show resolution status label
+                // Show resolution status label; without one the divider would separate nothing.
                 if (resolution != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = when (resolution) {
@@ -239,8 +238,9 @@ private fun ConflictFileInfoPanel(
         if (file.isDirectory) null else formatFileSize(context, file.size)
     }
 
+    // Items without a path, such as vault entries, have no folder worth showing.
     val parentDisplay = remember(file.reference) {
-        file.reference.substringBeforeLast('/', "").ifBlank { "/" }
+        file.reference.takeIf { '/' in it }?.substringBeforeLast('/')?.ifBlank { "/" }
     }
 
     Column(
@@ -362,7 +362,7 @@ private fun ConflictFileInfoPanel(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Text(
+            if (parentDisplay != null) Text(
                 text = parentDisplay,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_picker_title">Choose Folder</string>
+    <string name="folder_picker_files_title">Choose Files</string>
+    <string name="folder_picker_no_storage">No storage available</string>
+    <string name="folder_picker_no_folders">No folders here</string>
+    <string name="folder_picker_empty">This folder is empty</string>
+    <string name="folder_picker_open_failed">Couldn\'t open this folder</string>
+</resources>

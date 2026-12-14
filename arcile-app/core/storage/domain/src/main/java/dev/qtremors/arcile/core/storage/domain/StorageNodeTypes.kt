@@ -115,6 +115,8 @@ data class StorageNodeRef(
         const val LOCAL_BACKEND_ID = "local"
         const val MEDIA_STORE_BACKEND_ID = "mediastore"
         const val ONLYFILES_BACKEND_ID = "onlyfiles"
+        /** Root of the opaque display paths vault nodes get; never a real location on disk. */
+        const val ONLYFILES_PATH_ROOT = "/.onlyfiles"
 
         fun local(
             path: String,
@@ -180,7 +182,7 @@ data class StorageNodeRef(
             require(vaultId.none { it == '/' || it == '\\' || it == '\u0000' })
             require(nodeId.none { it == '/' || it == '\\' || it == '\u0000' })
             val identity = "$vaultId:$nodeId"
-            val opaquePath = StorageNodePath.of("/.onlyfiles/$vaultId/$nodeId")
+            val opaquePath = StorageNodePath.of("$ONLYFILES_PATH_ROOT/$vaultId/$nodeId")
             return StorageNodeRef(
                 backendId = ONLYFILES_BACKEND_ID,
                 displayPath = opaquePath,

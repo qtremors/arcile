@@ -58,9 +58,7 @@ fun descriptiveMetadataRows(metadata: VisualMediaMetadata?): List<MediaMetadataD
 @Composable
 fun cameraMetadataRows(metadata: VisualMediaMetadata?): List<MediaMetadataDetailRow> {
     if (metadata == null) return emptyList()
-    val device = listOfNotNull(metadata.cameraMaker, metadata.cameraModel)
-        .joinToString(" ")
-        .takeIf(String::isNotEmpty)
+    val device = cameraDeviceLabel(metadata.cameraMaker, metadata.cameraModel)
     return listOfNotNull(
         device?.let { MediaMetadataDetailRow(stringResource(R.string.metadata_device), it) },
         metadata.lensModel?.let { MediaMetadataDetailRow(stringResource(R.string.metadata_lens), it) },

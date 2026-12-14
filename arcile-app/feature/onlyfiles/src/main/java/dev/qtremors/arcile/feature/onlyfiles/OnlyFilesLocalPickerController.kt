@@ -101,11 +101,11 @@ internal class OnlyFilesLocalPickerController(
     private suspend fun showRoots(mode: OnlyFilesLocalPickerMode, selectedPaths: Set<String> = emptySet()) {
         val roots = volumes.mapNotNull { volume ->
             destinations.resolve(volume.path, volumes).getOrNull()?.let { directory ->
-                FileModel(directory.name, directory.path, isDirectory = true)
+                FileModel(volume.name, directory.path, isDirectory = true)
             }
         }
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
-        state.update { it.copy(localPicker = OnlyFilesLocalPickerState(mode, entries = roots, selectedPaths = selectedPaths)) }
+        state.update { it.copy(localPicker = OnlyFilesLocalPickerState(mode, entries = roots, selectedPaths = selectedPaths, volumes = volumes)) }
     }
 
     private fun load(path: String) = loadPicker { loadDirectory(path) }
@@ -115,7 +115,7 @@ internal class OnlyFilesLocalPickerController(
         state.update { it.copy(localPicker = previous.copy(isLoading = true)) }
         val result = destinations.resolve(path, volumes)
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
-        val current = result.getOrElse {
+        val resolved = result.getOrElse {
             state.update { it.copy(localPicker = previous.copy(isLoading = false)) }
             showError(it)
             return
@@ -123,6 +123,8 @@ internal class OnlyFilesLocalPickerController(
             state.update { it.copy(localPicker = previous.copy(isLoading = false)) }
             return
         }
+        // A volume root's folder name is a mount detail such as "0"; show the volume's name.
+        val current = volumes.firstOrNull { it.path == resolved.path }?.let { resolved.copy(name = it.name) } ?: resolved
         val entriesResult = if (previous.mode.selectsFiles) {
             browser.listFiles(current.path)
         } else {
@@ -135,7 +137,7 @@ internal class OnlyFilesLocalPickerController(
             onSuccess = { entries -> state.update {
                     it.copy(localPicker = OnlyFilesLocalPickerState(previous.mode, current, entries.sortedWith(
                     compareByDescending<FileModel> { file -> file.isDirectory }.thenBy { file -> file.name.lowercase() }
-                ), previous.selectedPaths))
+                ), previous.selectedPaths, volumes = volumes))
             } },
             onFailure = { showError(it); state.update { currentState ->
                 currentState.copy(localPicker = currentState.localPicker?.copy(isLoading = false))

@@ -1,12 +1,12 @@
 package dev.qtremors.arcile.feature.gallery
 
+import dev.qtremors.arcile.core.ui.metadata.formatViewerDateTime
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.storagePathName
-import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
@@ -43,23 +43,6 @@ internal fun FileModel.openableReference(): String =
 internal fun viewerPositionLabel(currentPage: Int, total: Int): String {
     if (total <= 0) return "0/0"
     return "${currentPage.coerceIn(0, total - 1) + 1}/$total"
-}
-
-internal fun formatViewerDateTime(
-    timestampMillis: Long,
-    locale: Locale = Locale.getDefault(),
-    timeZone: TimeZone = TimeZone.getDefault()
-): String? {
-    if (timestampMillis <= 0L) return null
-    // The locale's own date and time, as in the file lists, joined the viewer's way.
-    val date = Date(timestampMillis)
-    val dateText = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale)
-        .apply { this.timeZone = timeZone }
-        .format(date)
-    val timeText = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale)
-        .apply { this.timeZone = timeZone }
-        .format(date)
-    return "$dateText • $timeText"
 }
 
 /**

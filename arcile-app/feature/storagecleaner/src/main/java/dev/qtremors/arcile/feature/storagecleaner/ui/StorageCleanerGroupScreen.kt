@@ -135,7 +135,7 @@ internal fun StorageCleanerGroupScreen(
                 showDeleteConfirm = false
                 confirmPaths = emptySet()
             },
-            title = { Text(stringResource(R.string.clean_confirm_title)) },
+            title = { Text(stringResource(R.string.delete_destination_trash)) },
             text = {
                 CleanerConfirmContent(
                     selectedCandidates = selectedCandidates,
@@ -160,7 +160,7 @@ internal fun StorageCleanerGroupScreen(
                         contentColor = MaterialTheme.colorScheme.onErrorContainer
                     )
                 ) {
-                    Text(stringResource(R.string.delete))
+                    Text(stringResource(R.string.move_to_trash))
                 }
             },
             dismissButton = {

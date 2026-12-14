@@ -65,6 +65,7 @@ import dev.qtremors.arcile.core.storage.domain.AudioLibraryRepository
 import dev.qtremors.arcile.core.storage.domain.StorageAnalyticsRepository
 import dev.qtremors.arcile.core.storage.domain.StorageClassificationStore
 import dev.qtremors.arcile.core.storage.domain.StorageCleanerScanner
+import dev.qtremors.arcile.core.storage.domain.StorageMutationFinalizer
 import dev.qtremors.arcile.core.storage.domain.StorageMutationNotifier
 import dev.qtremors.arcile.core.storage.domain.StorageUsageScanner
 import dev.qtremors.arcile.core.storage.domain.StorageWorkCoordinator
@@ -260,6 +261,10 @@ object StorageDataModule {
     ): MutationFinalizer {
         return MutationFinalizer(context, storageQueryClient, volumeProvider, folderStatsStore, thumbnailCacheStore, storageNodeDao, storageMutationNotifier)
     }
+
+    @Provides
+    @Singleton
+    fun provideStorageMutationFinalizer(finalizer: MutationFinalizer): StorageMutationFinalizer = finalizer
 
     @Provides
     @Singleton

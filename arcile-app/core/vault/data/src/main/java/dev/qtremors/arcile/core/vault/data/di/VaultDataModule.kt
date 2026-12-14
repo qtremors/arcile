@@ -22,7 +22,7 @@ import dev.qtremors.arcile.core.vault.data.DefaultVaultSecurityPreferences
 import dev.qtremors.arcile.core.vault.domain.VaultSecurityPreferences
 import dev.qtremors.arcile.core.vault.data.DefaultVaultThumbnailCache
 import dev.qtremors.arcile.core.vault.domain.VaultThumbnailCache
-import dev.qtremors.arcile.core.vault.data.DefaultVaultBoundaryTransferCoordinator
+import dev.qtremors.arcile.core.vault.data.FinalizingVaultBoundaryTransferCoordinator
 import dev.qtremors.arcile.core.vault.domain.VaultBoundaryTransferCoordinator
 import javax.inject.Singleton
 
@@ -83,6 +83,6 @@ internal abstract class VaultDataModule {
     @Binds
     @Singleton
     abstract fun bindVaultBoundaryTransferCoordinator(
-        implementation: DefaultVaultBoundaryTransferCoordinator
+        implementation: FinalizingVaultBoundaryTransferCoordinator
     ): VaultBoundaryTransferCoordinator
 }

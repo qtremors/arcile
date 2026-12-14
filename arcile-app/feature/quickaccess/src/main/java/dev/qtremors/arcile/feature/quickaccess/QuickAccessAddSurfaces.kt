@@ -89,7 +89,8 @@ internal fun QuickAccessAddFab(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onRequestCustomPath: () -> Unit,
-    actions: QuickAccessActions
+    actions: QuickAccessActions,
+    existing: List<QuickAccessItem>
 ) {
     val filesItem = remember { quickAccessShortcut("handoff_files_app", "Files", "", QuickAccessType.FILES_APP) }
     val dataItem = remember {
@@ -104,29 +105,30 @@ internal fun QuickAccessAddFab(
             ExpandableFabMenu(
                 isExpanded = expanded,
                 onToggleExpand = { onExpandedChange(!expanded) },
-                items = listOf(
+                // Each shortcut is offered only while the list lacks it, so tapping one never adds a duplicate.
+                items = listOfNotNull(
                     FabMenuItem(
                         label = stringResource(R.string.select_folder),
                         icon = Icons.Default.FolderOpen,
-                        onClick = { onExpandedChange(false); actions.requestSafFolder() }
+                        onClick = { onExpandedChange(false); actions.chooseFolder() }
                     ),
                     FabMenuItem(
                         label = stringResource(R.string.add_custom_path),
                         icon = Icons.Default.Add,
                         onClick = { onExpandedChange(false); onRequestCustomPath() }
                     ),
-                    shortcutFabItem(R.string.item_type_files, filesItem) {
+                    shortcutFabItem(R.string.add_files_app, filesItem) {
                         onExpandedChange(false)
                         actions.addFilesShortcut()
-                    },
+                    }.takeUnless { existing.any { it.type == QuickAccessType.FILES_APP } },
                     shortcutFabItem(R.string.add_android_data, dataItem) {
                         onExpandedChange(false)
                         actions.addAndroidDataShortcut()
-                    },
+                    }.takeUnless { existing.hasRestrictedFolder("Android/data") },
                     shortcutFabItem(R.string.add_android_obb, obbItem) {
                         onExpandedChange(false)
                         actions.addAndroidObbShortcut()
-                    }
+                    }.takeUnless { existing.hasRestrictedFolder("Android/obb") }
                 )
             )
         }
@@ -150,6 +152,11 @@ private fun shortcutFabItem(
         )
     }
 )
+
+private fun List<QuickAccessItem>.hasRestrictedFolder(relativePath: String): Boolean {
+    val target = restrictedExternalStorageUri(relativePath).toString()
+    return any { it.targetReference == target }
+}
 
 private fun quickAccessShortcut(
     id: String,

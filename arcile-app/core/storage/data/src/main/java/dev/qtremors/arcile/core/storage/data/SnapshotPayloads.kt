@@ -115,14 +115,16 @@ internal data class CachedFilenameVersionMetadata(
     val familyKey: String,
     val displayStem: String,
     val evidenceType: String,
-    val isLikelyNewest: Boolean = false
+    val isLikelyNewest: Boolean = false,
+    val newestFirstIndex: Int = 0
 ) {
     fun toDomain(): dev.qtremors.arcile.core.storage.domain.FilenameVersionMetadata =
         dev.qtremors.arcile.core.storage.domain.FilenameVersionMetadata(
             familyKey = familyKey,
             displayStem = displayStem,
             evidenceType = dev.qtremors.arcile.core.storage.domain.FilenameVersionEvidence.valueOf(evidenceType),
-            isLikelyNewest = isLikelyNewest
+            isLikelyNewest = isLikelyNewest,
+            newestFirstIndex = newestFirstIndex
         )
 
     companion object {
@@ -131,7 +133,8 @@ internal data class CachedFilenameVersionMetadata(
                 familyKey = domain.familyKey,
                 displayStem = domain.displayStem,
                 evidenceType = domain.evidenceType.name,
-                isLikelyNewest = domain.isLikelyNewest
+                isLikelyNewest = domain.isLikelyNewest,
+                newestFirstIndex = domain.newestFirstIndex
             )
     }
 }

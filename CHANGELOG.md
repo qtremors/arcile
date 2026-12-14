@@ -1,10 +1,41 @@
 # Arcile Changelog
 
 > **Project:** Arcile
-> **Version:** 2.5.5
-> **Last Updated:** 2026-12-12
+> **Version:** 2.5.6
+> **Last Updated:** 2026-12-14
 
 ---
+
+## [2.5.6] - 2026-12-14
+
+### Added
+- One folder picker for Save to Arcile, OnlyFiles, Trash restore, and Quick Access, with breadcrumbs, New folder, and free space.
+- Trash restores can go into any folder, not just a storage's top folder.
+- The vault health check can clean up leftover data.
+- A wrong vault password can be retyped in the unlock dialog.
+
+### Changed
+- Save to Arcile follows the app theme and opens at the default folder.
+- Quick Access adds folders with Arcile's picker and offers each Files shortcut only once.
+- Quick Access, Activity, and Recent Files name Internal Storage instead of showing storage paths.
+- Vault items in the Trash Bin read "From OnlyFiles".
+- Clean Junk titles use Title Case, filename versions list newest first, and dates follow the locale.
+- Clean Junk and the vault confirm a move to the Trash Bin as "Move to Trash".
+- Activity's Clear confirm is red.
+- Renaming a vault file keeps its modified date, and exports keep the file's date.
+- A finished archive or extraction shows a success check.
+- Vault messages sit above the selection and progress toolbars.
+- Camera names don't repeat the make, and coordinates use five decimals.
+- The text editor no longer announces a save the title already shows.
+
+### Fixed
+- Files exported from the vault appear in categories and Recent Files right away.
+- Vault thumbnails are no longer recorded in the shared thumbnail database.
+- Editing vault folders no longer leaves unused data behind.
+- Re-sorting a vault list or adding an item at the top scrolls to the top.
+- Arcile's own `.arcile` folder no longer appears in folder pickers.
+- Export conflict cards no longer show a divider or a made-up path.
+- The PDF viewer's first page no longer sits under the status bar.
 
 ## [2.5.5] - 2026-12-12
 

@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dev.qtremors.arcile.core.vault.domain.VaultHealthMode
 import dev.qtremors.arcile.core.vault.domain.VaultHealthSeverity
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import dev.qtremors.arcile.core.storage.domain.FileOpenAsType
@@ -216,9 +217,11 @@ internal fun HealthDialog(
     report: VaultHealthReport,
     busy: Boolean,
     onDismiss: () -> Unit,
-    onRecover: () -> Unit
+    onRecover: () -> Unit,
+    onCleanUp: () -> Unit
 ) {
     val needsRecovery = report.issues.any { it.code == "pending_transaction" }
+    val canCleanUp = !needsRecovery && report.orphanObjectIds.isNotEmpty()
     val healthy = report.isHealthy
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -246,7 +249,15 @@ internal fun HealthDialog(
                     }
                 }
                 Text(
-                    stringResource(R.string.onlyfiles_health_counts, report.checkedObjects, report.checkedChunks, report.issues.size),
+                    // Listed issues already say what is wrong; quick checks read no data blocks.
+                    if (report.mode == VaultHealthMode.FULL) {
+                        stringResource(R.string.onlyfiles_health_counts_full, report.checkedObjects, report.checkedChunks)
+                    } else {
+                        pluralStringResource(
+                            R.plurals.onlyfiles_health_counts_quick,
+                            report.checkedObjects.toInt(), report.checkedObjects
+                        )
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -255,12 +266,14 @@ internal fun HealthDialog(
         confirmButton = {
             if (needsRecovery) Button(onClick = withTapHaptic(onRecover), enabled = !busy, shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
                 Text(stringResource(R.string.onlyfiles_recover_transaction))
+            } else if (canCleanUp) Button(onClick = withTapHaptic(onCleanUp), enabled = !busy, shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
+                Text(stringResource(R.string.onlyfiles_health_clean_up))
             } else TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
                 Text(stringResource(R.string.onlyfiles_close))
             }
         },
         dismissButton = {
-            if (needsRecovery) TextButton(onClick = withTapHaptic(onDismiss), enabled = !busy, shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
+            if (needsRecovery || canCleanUp) TextButton(onClick = withTapHaptic(onDismiss), enabled = !busy, shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
                 Text(stringResource(R.string.onlyfiles_close))
             }
         }
@@ -297,12 +310,12 @@ private const val MAX_SHOWN_ISSUES = 8
 internal fun VaultMoveToTrashDialog(onDismiss: () -> Unit, onMove: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.onlyfiles_move_to_main_trash)) },
+        title = { Text(stringResource(UiR.string.delete_destination_trash)) },
         text = { Text(stringResource(R.string.onlyfiles_move_to_main_trash_message)) },
         confirmButton = {
             Button(
                 onClick = withTapHaptic(onMove),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_move_to_main_trash)) }
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_move_to_main_trash_confirm)) }
         },
         dismissButton = {
             TextButton(
@@ -320,7 +333,7 @@ internal fun BoundaryTransferDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (move) R.string.onlyfiles_move_out else R.string.onlyfiles_export)) },
+        title = { Text(stringResource(if (move) R.string.onlyfiles_move_out_title else R.string.onlyfiles_export_title)) },
         text = {
             Text(stringResource(if (move) R.string.onlyfiles_move_out_warning else R.string.onlyfiles_export_warning))
         },

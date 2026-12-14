@@ -8,7 +8,7 @@
     <string name="image_gallery_show_file_details_description">Turn off for a clean image-only gallery.</string>
     <string name="category_show_file_details">Show file names and info</string>
     <string name="category_show_file_details_description">Turn off for a clean thumbnail-only grid.</string>
-    <string name="settings_thumbnail_cache">Thumbnail cache</string>
+    <string name="settings_thumbnail_cache">Thumbnail Cache</string>
     <plurals name="settings_thumbnail_cache_stats">
         <item quantity="one">%1$s total • %2$s in memory • %3$s on disk</item>
         <item quantity="other">%1$s total • %2$s in memory • %3$s on disk</item>

@@ -125,8 +125,38 @@ fun formatMediaDate(
 }
 
 /** Six decimals is about 10 cm, finer than any phone's GPS; drops float noise like 72.86999999999999. */
+/** A viewer header's "date • time" in the locale's own formats; null for a missing timestamp. */
+fun formatViewerDateTime(
+    timestampMillis: Long,
+    locale: java.util.Locale = java.util.Locale.getDefault(),
+    timeZone: java.util.TimeZone = java.util.TimeZone.getDefault()
+): String? {
+    if (timestampMillis <= 0L) return null
+    // The locale's own date and time, as in the file lists, joined the viewer's way.
+    val date = java.util.Date(timestampMillis)
+    val dateText = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale)
+        .apply { this.timeZone = timeZone }
+        .format(date)
+    val timeText = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale)
+        .apply { this.timeZone = timeZone }
+        .format(date)
+    return "$dateText • $timeText"
+}
+
+/** Five decimals is about a metre, and hides the noise EXIF degree-minute-second rationals leave behind. */
 fun formatCoordinate(value: Double): String =
-    String.format(java.util.Locale.ROOT, "%.6f", value).trimEnd('0').trimEnd('.')
+    String.format(java.util.Locale.ROOT, "%.5f", value).trimEnd('0').trimEnd('.')
+
+/** Joins camera make and model, without repeating a make the model already starts with ("Pixel Pixel 7"). */
+fun cameraDeviceLabel(maker: String?, model: String?): String? {
+    val make = maker?.trim().orEmpty()
+    val name = model?.trim().orEmpty()
+    return when {
+        name.isEmpty() -> make.ifEmpty { null }
+        make.isEmpty() || name.startsWith(make, ignoreCase = true) -> name
+        else -> "$make $name"
+    }
+}
 
 fun formatMediaResolution(width: Int, height: Int): String? {
     if (width <= 0 || height <= 0) return null

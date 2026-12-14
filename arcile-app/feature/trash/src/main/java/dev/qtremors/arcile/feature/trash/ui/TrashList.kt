@@ -45,6 +45,7 @@ import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.StorageKind
 import dev.qtremors.arcile.core.storage.domain.TrashMetadata
+import dev.qtremors.arcile.core.storage.domain.TrashRestoreStatus
 import dev.qtremors.arcile.core.storage.domain.storageParentPath
 import dev.qtremors.arcile.core.storage.domain.storagePathWithinVolume
 import dev.qtremors.arcile.core.ui.R
@@ -209,7 +210,11 @@ private fun TrashRow(
 /** "Internal Storage • ArcileTest/Ops": the volume is named, so the folder is shown below it, not as a full path. */
 @Composable
 internal fun TrashMetadata.originalLocationLabel(): String {
-    if (originalPath.isBlank()) return stringResource(R.string.trash_original_unavailable)
+    // Only OnlyFiles adds items without a path; unreadable records are recovered items instead.
+    if (originalPath.isBlank()) return stringResource(
+        if (restoreStatus == TrashRestoreStatus.RECOVERED_ITEM) R.string.trash_filter_recovered
+        else R.string.trash_original_vault
+    )
     val volume = when (sourceStorageKind) {
         StorageKind.INTERNAL -> stringResource(R.string.internal_storage)
         StorageKind.SD_CARD -> stringResource(R.string.sd_card)

@@ -28,6 +28,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -124,13 +126,35 @@ internal fun VaultUnlockDialog(
     val context = LocalContext.current
     var password by remember { mutableStateOf("") }
     var reveal by remember { mutableStateOf(false) }
+    // The dialog stays open while the vault opens, so a wrong password can be retyped in place.
+    var checking by remember { mutableStateOf(false) }
+    var wrongPassword by remember { mutableStateOf(false) }
+    val busy = viewModel.state.collectAsStateWithLifecycle().value.busy
+    LaunchedEffect(busy) {
+        if (checking && !busy) {
+            checking = false
+            if (!wrongPassword) onDismiss()
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss, title = { Text(vault.name) },
-        text = { PasswordField(password, { password = it }, reveal, { reveal = !reveal }) },
+        text = {
+            PasswordField(
+                password,
+                { password = it; wrongPassword = false },
+                reveal,
+                { reveal = !reveal },
+                isError = wrongPassword,
+                supportingText = if (wrongPassword) stringResource(R.string.onlyfiles_error_password) else null
+            )
+        },
         confirmButton = {
             Button(
-                onClick = withTapHaptic { onDismiss(); viewModel.unlock(vault.id, password) },
-                enabled = password.isNotEmpty(),
+                onClick = withTapHaptic {
+                    checking = true
+                    viewModel.unlock(vault.id, password) { wrongPassword = true }
+                },
+                enabled = password.isNotEmpty() && !checking && !wrongPassword,
                 shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Text(stringResource(R.string.onlyfiles_unlock))

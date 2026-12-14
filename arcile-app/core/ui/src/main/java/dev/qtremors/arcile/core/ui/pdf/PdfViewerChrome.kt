@@ -303,30 +303,6 @@ private fun PdfOverflowMenu(
                         }
                     )
                 })
-                if (ViewerFileAction.OpenWith in viewerActions) add(
-                {
-                    ArcileDropdownMenuItem(
-                        text = stringResource(R.string.viewer_open_with),
-                        leadingIcon = {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                        },
-                        onClick = {
-                            expanded = false
-                            onOpenWith()
-                        }
-                    )
-                })
-                if (ViewerFileAction.Share in viewerActions) add(
-                {
-                    ArcileDropdownMenuItem(
-                        text = stringResource(R.string.share),
-                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
-                        onClick = {
-                            expanded = false
-                            onShare()
-                        }
-                    )
-                })
                 fun addViewerAction(action: ViewerFileAction, label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector) {
                     if (action !in viewerActions) return
                     add {
@@ -343,6 +319,30 @@ private fun PdfOverflowMenu(
                 addViewerAction(ViewerFileAction.Rename, R.string.action_rename, Icons.Default.DriveFileRenameOutline)
                 addViewerAction(ViewerFileAction.Copy, R.string.action_copy, Icons.Default.ContentCopy)
                 addViewerAction(ViewerFileAction.Cut, R.string.action_cut, Icons.Default.ContentCut)
+                if (ViewerFileAction.Share in viewerActions) add(
+                {
+                    ArcileDropdownMenuItem(
+                        text = stringResource(R.string.share),
+                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                        onClick = {
+                            expanded = false
+                            onShare()
+                        }
+                    )
+                })
+                if (ViewerFileAction.OpenWith in viewerActions) add(
+                {
+                    ArcileDropdownMenuItem(
+                        text = stringResource(R.string.viewer_open_with),
+                        leadingIcon = {
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                        },
+                        onClick = {
+                            expanded = false
+                            onOpenWith()
+                        }
+                    )
+                })
                 addViewerAction(ViewerFileAction.CreateArchive, R.string.action_create_archive, Icons.Default.FolderZip)
                 addViewerAction(ViewerFileAction.Delete, R.string.action_delete, Icons.Default.Delete)
             }

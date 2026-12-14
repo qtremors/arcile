@@ -67,25 +67,4 @@ class QuickAccessRouteTest {
             restrictedExternalStorageUri("./Android/data")
         }
     }
-
-    @Test
-    fun `folder label uses final document path segment`() {
-        val tree = DocumentsContract.buildTreeDocumentUri(
-            "com.android.externalstorage.documents",
-            "primary:Projects/Arcile"
-        )
-
-        assertEquals("Arcile", folderLabel(tree))
-    }
-
-    @Test
-    fun `folder label falls back for root and malformed uri`() {
-        val root = DocumentsContract.buildTreeDocumentUri(
-            "com.android.externalstorage.documents",
-            "primary:"
-        )
-
-        assertEquals("New Folder", folderLabel(root))
-        assertEquals("New Folder", folderLabel(Uri.parse("content://example/not-a-tree")))
-    }
 }

@@ -275,7 +275,7 @@ internal fun CleanerDetailsScreen(
                 val versionFamilies = remember(group.candidates) {
                     group.candidates.groupBy { it.filenameVersionMetadata?.familyKey ?: it.absolutePath }.values
                         .filter { it.size > 1 }
-                        .toList()
+                        .map { family -> family.sortedBy { it.filenameVersionMetadata?.newestFirstIndex ?: 0 } }
                 }
                 LazyColumn(
                     modifier = Modifier.weight(1f),

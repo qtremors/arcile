@@ -6,10 +6,8 @@
     <string name="empty_trash_description">All items in the trash will be permanently deleted. This action cannot be undone.</string>
     <string name="trash_is_empty">Trash Is Empty</string>
     <string name="trash_empty_description">Files you delete from permanent storage stay here until you restore them or empty the Trash.</string>
-    <string name="no_restore_destination_title">No Restore Destination</string>
-    <string name="no_restore_destination_description">No indexed storage is available to restore to. Check Storage Management.</string>
-    <string name="select_restore_destination_title">Select Restore Destination</string>
-    <string name="select_restore_destination_description">The original storage volume is unavailable. Where would you like to restore the file(s)?</string>
+    <string name="select_restore_destination_title">Restore To</string>
+    <string name="trash_restore_here">Restore here</string>
     <string name="deleted_at">Deleted: %1$s</string>
     <string name="trash_filter_all">All</string>
     <string name="trash_filter_can_restore">Can restore</string>
@@ -21,13 +19,14 @@
     <string name="trash_sort_type">Type</string>
     <string name="trash_sort_original_folder">Original folder</string>
     <string name="trash_original_location">%1$s • %2$s</string>
-    <string name="trash_original_unavailable">Original location unavailable</string>
+    <string name="trash_original_vault">From OnlyFiles</string>
     <string name="trash_open_preview">Open %1$s</string>
     <string name="trash_restore_item_action">Restore %1$s</string>
     <string name="trash_restore_item_title">Restore “%1$s”?</string>
     <string name="trash_restore_original_description">Back to %1$s.</string>
     <string name="trash_restore_rename_description">An item with the same name exists in the original folder. The restored item will be renamed.</string>
-    <string name="trash_restore_destination_description">You’ll choose a folder for this item because its original location is unavailable.</string>
+    <string name="trash_restore_choose_folder_description">You’ll choose where to restore this item.</string>
+    <string name="trash_restore_destination_description">Its original location is unavailable, so you’ll choose where to restore it.</string>
 
     <!-- Recent Files -->
     <string name="recent_files_title">Recent Files</string>
@@ -46,28 +45,28 @@
     <string name="cleaner_pick_group">Choose a Cleaner</string>
     <string name="cleaner_pick_group_description">Its results show here.</string>
     <string name="cleaner_partial_results">The scan reached its safety limit. Results may be incomplete.</string>
-    <string name="cleaner_large_files">Large files</string>
+    <string name="cleaner_large_files">Large Files</string>
     <string name="cleaner_large_files_desc">Files over 100 MB sorted by size.</string>
-    <string name="cleaner_old_downloads">Old downloads</string>
+    <string name="cleaner_old_downloads">Old Downloads</string>
     <string name="cleaner_old_downloads_desc">Downloads older than 30 days.</string>
-    <string name="cleaner_duplicates">Duplicate files</string>
+    <string name="cleaner_duplicates">Duplicate Files</string>
     <string name="cleaner_duplicates_desc">Files with identical content, verified by checksum.</string>
-    <string name="cleaner_filename_versions">Filename versions</string>
+    <string name="cleaner_filename_versions">Filename Versions</string>
     <string name="cleaner_filename_versions_desc">Old or duplicate versions of files with version numbers or copy suffixes.</string>
     <string name="cleaner_likely_newest">Likely newest</string>
     <string name="cleaner_evidence_semantic_version">Version number</string>
     <string name="cleaner_evidence_duplicate_suffix">Copy suffix</string>
     <string name="cleaner_evidence_apk_package">Matched APK package</string>
     <plurals name="cleaner_version_count"><item quantity="one">%1$d version</item><item quantity="other">%1$d versions</item></plurals>
-    <string name="cleaner_apks">APK files</string>
+    <string name="cleaner_apks">APK Files</string>
     <string name="cleaner_apks_desc">Installer packages that may no longer be needed.</string>
     <string name="cleaner_videos">Videos</string>
-    <string name="cleaner_videos_desc">Large video files from indexed storage.</string>
-    <string name="cleaner_marker_files">Marker files</string>
+    <string name="cleaner_videos_desc">Every video in indexed storage.</string>
+    <string name="cleaner_marker_files">Marker Files</string>
     <string name="cleaner_marker_files_desc">Small folder metadata such as .nomedia, desktop.ini, Thumbs.db, and .DS_Store.</string>
-    <string name="cleaner_empty_folders">Empty folders</string>
+    <string name="cleaner_empty_folders">Empty Folders</string>
     <string name="cleaner_empty_folders_desc">Folders with no files or subfolders.</string>
-    <string name="cleaner_junk">Junk files</string>
+    <string name="cleaner_junk">Junk Files</string>
     <string name="cleaner_junk_desc">Temporary, log, backup, and cache-like files.</string>
     <string name="cleaner_empty">Nothing found</string>
     <plurals name="cleaner_group_stat"><item quantity="one">%1$d file • %2$s</item><item quantity="other">%1$d files • %2$s</item></plurals>
@@ -75,8 +74,7 @@
     <plurals name="cleaner_duplicate_count"><item quantity="one">%1$d file</item><item quantity="other">%1$d files</item></plurals>
     <string name="cleaner_select_all">Select all</string>
     <string name="clean_selected_summary">Move %1$d to Trash • %2$s</string>
-    <string name="clean_confirm_title">Move Selected Files to Trash?</string>
-    <plurals name="clean_confirm_message"><item quantity="one">%1$d selected file will be moved to Arcile Trash. You can restore it later.</item><item quantity="other">%1$d selected files will be moved to Arcile Trash. You can restore them later.</item></plurals>
+    <plurals name="clean_confirm_message"><item quantity="one">%1$d file goes to the Trash Bin. You can restore it from there.</item><item quantity="other">%1$d files go to the Trash Bin. You can restore them from there.</item></plurals>
     <string name="cleaner_confirm_file_detail">%1$s • %2$s risk</string>
     <string name="cleaner_high_risk_acknowledge">I reviewed these high-risk files and still want to move them to Trash.</string>
     <string name="cleaner_risk_low">Low risk</string>
@@ -94,7 +92,7 @@
     <string name="cleaner_risk_info_title">About Cleanup Risk</string>
     <string name="cleaner_risk_info_description">Low risk files are usually temporary cleanup targets. Needs review files are in personal or media folders. High risk files are in app, Android, or Arcile-managed locations and require explicit confirmation before cleanup.</string>
     <string name="cleaner_compare">Compare</string>
-    <string name="cleaner_compare_title">Compare duplicates</string>
+    <string name="cleaner_compare_title">Compare Duplicates</string>
     <string name="cleaner_compare_empty">Select or open a duplicate group with at least two files to compare.</string>
     <string name="cleaner_keep_file">Keep file</string>
     <string name="cleaner_move_file_to_trash">Move file to Trash</string>
@@ -107,7 +105,7 @@
     <string name="cleaner_no_ignored_items">No ignored files or folders</string>
     <string name="cleaner_no_ignored_items_description">Items you ignore from a cleaner list will appear here.</string>
     <string name="cleaner_restore_item">Stop ignoring</string>
-    <string name="cleaner_section_settings_title">%1$s rules</string>
+    <string name="cleaner_section_settings_title">%1$s Rules</string>
     <string name="cleaner_section_settings_description">Changes here apply only to %1$s.</string>
     <string name="cleaner_section_enabled">Show this cleaner</string>
     <string name="cleaner_pattern_matching_description">Matching is case-insensitive. Use * for any text and ? for one character.</string>
@@ -172,8 +170,9 @@
     <string name="quick_access_label_hint">Label (e.g. Projects)</string>
     <string name="quick_access_path_hint">Absolute path</string>
     <string name="add">Add</string>
-    <string name="select_folder">Select folder</string>
-    <string name="add_custom_path">Add custom path</string>
+    <string name="select_folder">Add folder</string>
+    <string name="add_custom_path">Add path</string>
+    <string name="add_files_app">Add Files app</string>
     <string name="add_android_data">Add Android/data</string>
     <string name="add_android_obb">Add Android/obb</string>
     <string name="quick_access_section_system">System Folders</string>
@@ -182,7 +181,10 @@
     <string name="quick_access_section_apps">App Folders</string>
     <string name="quick_access_section_files">Files App</string>
     <string name="quick_access_section_custom">Custom Folders</string>
+    <string name="quick_access_all_storage_description">All storage</string>
     <string name="quick_access_scoped_description">Scoped storage shortcut</string>
+    <string name="quick_access_handoff_description">Opens in the Files app</string>
+    <string name="quick_access_files_app_description">Opens the Files app</string>
     <string name="quick_access_error_title">Quick Access Unavailable</string>
     <string name="quick_access_remove_title">Remove Folder</string>
     <string name="quick_access_remove_message">Remove %1$s from Quick Access?</string>
@@ -247,7 +249,7 @@
     <string name="unit_kb">KB</string>
     <string name="unit_mb">MB</string>
     <string name="unit_gb">GB</string>
-    <string name="transfer_details_title">Transfer details</string>
+    <string name="transfer_details_title">Transfer Details</string>
     <string name="transfer_speed">Speed</string>
     <string name="transfer_estimated_time">Estimated time</string>
     <string name="transfer_calculating">Calculating…</string>

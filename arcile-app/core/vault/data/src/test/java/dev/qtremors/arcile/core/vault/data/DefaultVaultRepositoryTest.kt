@@ -292,6 +292,8 @@ class DefaultVaultRepositoryTest {
             assertEquals(-1, reader.readAt(4097L, tail, 0, tail.size))
         }
 
+        // Every edit above rewrote folder pages; replaced generations must not linger as orphans.
+        assertTrue(repository.verify(vaultId, VaultHealthMode.QUICK).getOrThrow().orphanObjectIds.isEmpty())
         val orphan = VaultObjectId.of("f".repeat(64))
         val orphanFile = File(context.noBackupFilesDir, "$ROOT_DIRECTORY/${vaultId.value}/${orphan.shardedPath()}")
         orphanFile.parentFile?.mkdirs()
@@ -341,6 +343,7 @@ class DefaultVaultRepositoryTest {
             assertEquals(changes.map(VaultRenameItem::ref), renamed.map { it.ref })
             assertEquals(changes.map(VaultRenameItem::newName), renamed.map { it.name })
             assertEquals(listOf(first.revision, second.revision, other.revision), renamed.map { it.revision })
+            assertEquals(listOf(first, second, other).map { it.modifiedAtMillis }, renamed.map { it.modifiedAtMillis })
             assertTrue(repository.batchRename(changes).isFailure)
             assertTrue(repository.batchRenameSiblingNames(changes).isFailure)
 
@@ -363,6 +366,8 @@ class DefaultVaultRepositoryTest {
             val invalidPath = VaultRenameItem(renamedFolder.ref, renamedFolder.name, "../elsewhere")
             assertTrue(repository.batchRename(listOf(invalidPath)).exceptionOrNull() is VaultFailure.InvalidName)
             assertEquals("Café", repository.metadata(folder.ref).getOrThrow().name)
+            val single = repository.rename(occupied.ref, "Kept date.txt").getOrThrow()
+            assertEquals(occupied.modifiedAtMillis, single.modifiedAtMillis)
         } finally {
             scope.cancel()
         }

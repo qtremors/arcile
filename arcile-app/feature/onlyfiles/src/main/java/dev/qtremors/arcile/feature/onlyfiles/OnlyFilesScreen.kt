@@ -1,5 +1,8 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Restore
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -26,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SelectAll
@@ -56,6 +58,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import dev.qtremors.arcile.core.ui.theme.spacing
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -230,7 +234,8 @@ private fun OnlyFilesScreen(
             ))
         } else state.message?.let { message ->
             val output = state.completedArchive
-            feedbackSeverity = ArcileFeedbackSeverity.Info
+            // A finished archive or extraction is a success; other plain messages are notices.
+            feedbackSeverity = if (output != null) ArcileFeedbackSeverity.Success else ArcileFeedbackSeverity.Info
             snackbarHost.showArcileFeedback(feedbackContext, ArcileFeedbackEvent(
                 message = UiText.Dynamic(message),
                 actionLabel = output?.let { UiText.Dynamic(revealLabel) },
@@ -291,7 +296,17 @@ private fun OnlyFilesScreen(
 
     ArcileScreenScaffold(
         modifier = predictiveBackModifier.arcileTopAppBarNestedScroll(scrollBehavior),
-        snackbarHost = { ArcileSnackbarHost(snackbarHost, severityFor = { feedbackSeverity }) },
+        snackbarHost = {
+            // The selection, paste and progress toolbars float over the content; keep feedback above them.
+            val toolbarShown = state.selectedNodeIds.isNotEmpty() || (state.selectedVaultId != null && state.clipboard != null) ||
+                state.transferProgress != null || state.archiveProgress != null
+            ArcileSnackbarHost(
+                snackbarHost,
+                if (toolbarShown) Modifier.navigationBarsPadding().padding(bottom = MaterialTheme.spacing.toolbarBottomGap + 16.dp)
+                else Modifier,
+                severityFor = { feedbackSeverity }
+            )
+        },
         topBar = { Column {
             if (showSearch && state.selectedVault != null && state.selectedNodeIds.isEmpty() && !state.workspace.switching) {
                 Column {
@@ -404,7 +419,7 @@ private fun OnlyFilesScreen(
                         FabMenuItem(stringResource(R.string.onlyfiles_import_files), Icons.Default.UploadFile, onClick = {
                             fabExpanded = false; onImportFiles()
                         }),
-                        FabMenuItem(stringResource(R.string.onlyfiles_move_into_vault), Icons.Default.UploadFile, onClick = {
+                        FabMenuItem(stringResource(R.string.onlyfiles_move_into_vault), Icons.AutoMirrored.Filled.DriveFileMove, onClick = {
                             fabExpanded = false; viewModel.beginLocalMoveIntoVault()
                         }),
                         FabMenuItem(stringResource(R.string.onlyfiles_import_folder), Icons.Outlined.FolderOpen, onClick = {
@@ -413,10 +428,10 @@ private fun OnlyFilesScreen(
                         FabMenuItem(stringResource(R.string.onlyfiles_new_folder), Icons.Default.CreateNewFolder, onClick = {
                             fabExpanded = false; createItem = CreateItemKind.FOLDER
                         }),
-                        FabMenuItem(stringResource(R.string.onlyfiles_new_item), Icons.Default.Description, onClick = {
+                        FabMenuItem(stringResource(dev.qtremors.arcile.core.ui.R.string.new_file), Icons.AutoMirrored.Filled.InsertDriveFile, onClick = {
                             fabExpanded = false; createItem = CreateItemKind.FILE
                         }),
-                        FabMenuItem(stringResource(dev.qtremors.arcile.core.ui.R.string.title_create_synthetic_file), Icons.Default.Description, onClick = {
+                        FabMenuItem(stringResource(dev.qtremors.arcile.core.ui.R.string.new_synthetic_file), Icons.Default.Extension, onClick = {
                             fabExpanded = false; createItem = CreateItemKind.SYNTHETIC
                         })
                     )
@@ -480,7 +495,7 @@ private fun OnlyFilesScreen(
                     onOpenWith = { externalRequest = ExternalRequest(ExternalAction.OPEN_WITH, selected) },
                     onOpenAs = { openAsNode = selected.singleOrNull() },
                     onPreviewImages = selected.firstOrNull()?.takeIf {
-                        selected.all(VaultNodeMetadata::isViewableImage)
+                        selected.size > 1 && selected.all(VaultNodeMetadata::isViewableImage)
                     }?.let { image -> { viewModel.open(image, keepSelection = true) } },
                     onExport = { boundaryRequest = selected to false },
                     onMoveOut = { boundaryRequest = selected to true },
@@ -518,7 +533,7 @@ private fun OnlyFilesScreen(
     }
     if (createItem != null || renameNode != null) {
         val existingNames = remember(state.nodes) { state.nodes.mapTo(mutableSetOf(), VaultNodeMetadata::name) }
-        val destination = state.directoryStack.joinToString(" / ") { it.name }
+        val destination = state.folderDisplayPath(" / ")
         when (createItem) {
             CreateItemKind.FOLDER -> CreateFolderDialog(
                 onDismiss = { createItem = null },
@@ -638,7 +653,7 @@ private fun OnlyFilesScreen(
         VaultCreateZipDialog(
             createZipNodes, state.nodes.mapTo(mutableSetOf(), VaultNodeMetadata::name),
             onDismiss = { createZipNodes = emptyList() },
-            destinationPath = state.directoryStack.joinToString("/") { it.name }
+            destinationPath = state.folderDisplayPath()
         ) { name, compression, success, password ->
             val nodes = createZipNodes
             createZipNodes = emptyList()
@@ -658,7 +673,10 @@ private fun OnlyFilesScreen(
         }
     }
     state.healthReport?.let {
-        HealthDialog(it, state.busy, viewModel::dismissHealthReport, viewModel::recoverVaultTransactions)
+        HealthDialog(
+            it, state.busy, viewModel::dismissHealthReport, viewModel::recoverVaultTransactions,
+            viewModel::cleanUpHealthLeftovers
+        )
     }
     state.recovery?.let { recovery ->
         OnlyFilesRecoveryDialog(recovery, viewModel::resumeRecovery, viewModel::discardRecovery, viewModel::closeRecovery)

@@ -50,7 +50,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.FileCategories
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.storageParentPath
-import dev.qtremors.arcile.core.storage.domain.storagePathName
+import dev.qtremors.arcile.core.ui.category.storageLocationLabel
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import dev.qtremors.arcile.core.ui.image.ThumbnailKey
 import dev.qtremors.arcile.core.ui.image.ThumbnailPolicy
@@ -265,8 +265,7 @@ internal fun RecentFileCarouselItem(
                     modifier = Modifier.fileNameSemantics(file.name)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                val parentFolderName = storageParentPath(file.reference)
-                    ?.let(::storagePathName)
+                val parentFolderName = storageParentPath(file.reference)?.let { storageLocationLabel(it) }
                     ?: stringResource(R.string.unknown_folder)
                 Text(
                     text = parentFolderName,

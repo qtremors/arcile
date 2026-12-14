@@ -46,6 +46,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.QuickAccessItem
 import dev.qtremors.arcile.core.storage.domain.QuickAccessType
 import dev.qtremors.arcile.core.ui.QuickAccessAppIcon
+import dev.qtremors.arcile.core.ui.category.storagePathLabel
 import dev.qtremors.arcile.core.ui.reorder.ReorderControls
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.material3.IconButtonDefaults
@@ -134,10 +135,14 @@ internal fun QuickAccessListItem(
         },
         supportingContent = {
             Text(
-                text = item.handoffDescription ?: if (item.type == QuickAccessType.SAF_TREE) {
-                    stringResource(R.string.quick_access_scoped_description)
-                } else {
-                    item.targetReference
+                // From the type, not the stored handoffDescription: saved English can't be translated or reworded.
+                text = when (item.type) {
+                    QuickAccessType.SAF_TREE -> stringResource(R.string.quick_access_scoped_description)
+                    QuickAccessType.EXTERNAL_HANDOFF -> stringResource(R.string.quick_access_handoff_description)
+                    QuickAccessType.FILES_APP -> stringResource(R.string.quick_access_files_app_description)
+                    // The Arcile shortcut has no path: it opens the storage list.
+                    else -> if (item.id == ARCILE_STORAGE_ID) stringResource(R.string.quick_access_all_storage_description)
+                    else storagePathLabel(item.targetReference)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

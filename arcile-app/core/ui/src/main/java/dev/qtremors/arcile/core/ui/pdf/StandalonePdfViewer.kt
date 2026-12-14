@@ -31,6 +31,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -474,7 +477,8 @@ fun StandalonePdfViewer(
                                 .width(pageWidth)
                                 .fillMaxSize(),
                             contentPadding = PaddingValues(
-                                top = 88.dp,
+                                // The floating title bar sits below the status bar, so clear both.
+                                top = 88.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
                                 bottom = 120.dp,
                                 start = 12.dp,
                                 end = 12.dp

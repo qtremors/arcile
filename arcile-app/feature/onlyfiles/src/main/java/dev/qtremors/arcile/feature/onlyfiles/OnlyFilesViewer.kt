@@ -260,7 +260,7 @@ internal fun ViewerScreen(
         val archiveState by viewModel.state.collectAsStateWithLifecycle()
         VaultCreateZipDialog(listOf(node), archiveState.nodes.mapTo(mutableSetOf(), VaultNodeMetadata::name),
             onDismiss = { showCreateArchive = false },
-            destinationPath = archiveState.directoryStack.joinToString("/") { it.name }) { name, level, message, password ->
+            destinationPath = archiveState.folderDisplayPath()) { name, level, message, password ->
             showCreateArchive = false
             viewModel.createZip(listOf(node), name, level, message, password)
         }
@@ -366,13 +366,12 @@ private fun VaultImagePager(
                 )
             }
         }
-        val dateTimeFormatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
         ImageViewerTopChrome(
             visible = chromeVisible,
             currentFile = file,
             positionText = "${pager.settledPage + 1}/${files.size}",
-            dateText = remember(node.modifiedAtMillis, dateTimeFormatter) {
-                dateTimeFormatter.format(node.modifiedAtMillis)
+            dateText = remember(node.modifiedAtMillis) {
+                dev.qtremors.arcile.core.ui.metadata.formatViewerDateTime(node.modifiedAtMillis).orEmpty()
             },
             resolutionText = resolution,
             sizeText = formatBytes(context, node.sizeBytes),

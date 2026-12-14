@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.gallery
 
+import dev.qtremors.arcile.core.ui.metadata.formatViewerDateTime
 import dev.qtremors.arcile.core.ui.viewer.ViewerThumbnailScrollAction
 import dev.qtremors.arcile.core.ui.viewer.viewerThumbnailScrollAction
 import dev.qtremors.arcile.core.ui.viewer.viewerFittedContentSize

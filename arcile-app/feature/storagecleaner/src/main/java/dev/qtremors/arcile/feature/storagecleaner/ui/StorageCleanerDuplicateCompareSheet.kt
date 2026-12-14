@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.CleanerCandidate
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.rememberDateFormatter
+import dev.qtremors.arcile.core.ui.rememberPreciseDateTimeFormatter
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import dev.qtremors.arcile.core.ui.theme.sheet
@@ -156,8 +156,8 @@ private fun DuplicateComparePane(
     onIgnoreFile: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val formatter = rememberDateFormatter("MMM dd, yyyy  h:mm:ss a")
-    val dateString = remember(file.lastModified) {
+    val formatter = rememberPreciseDateTimeFormatter()
+    val dateString = remember(file.lastModified, formatter) {
         runCatching { formatter.format(Date(file.lastModified)) }.getOrDefault("")
     }
     val appContext = rememberCleanerAppContext(file)

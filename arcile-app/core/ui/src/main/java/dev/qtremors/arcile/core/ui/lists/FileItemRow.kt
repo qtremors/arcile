@@ -340,13 +340,17 @@ private fun FileListThumbnail(
             ),
         contentAlignment = Alignment.Center
     ) {
+        val suppliedData = presentation.thumbnailData?.invoke(file, row.thumbnailSizePx)
+        val policy = if (suppliedData is dev.qtremors.arcile.core.storage.domain.SensitiveThumbnailRequest) {
+            ThumbnailPolicy.Sensitive
+        } else thumbnailPolicy
         val shouldLoadThumbnail = rememberShouldLoadThumbnail(
             row = row,
             viewMode = FileViewMode.LIST,
             presentation = presentation,
             itemIndex = itemIndex,
             visibleRange = visibleRange,
-            thumbnailPolicy = thumbnailPolicy
+            thumbnailPolicy = policy
         )
         if (shouldLoadThumbnail) {
             val archiveData = ArchiveEntryThumbnailData.fromVirtualPath(
@@ -354,7 +358,6 @@ private fun FileListThumbnail(
                 sizeBytes = file.size,
                 lastModifiedMillis = file.lastModified
             )
-            val suppliedData = presentation.thumbnailData?.invoke(file, row.thumbnailSizePx)
             val cacheKey = (suppliedData as? dev.qtremors.arcile.core.storage.domain.SensitiveThumbnailRequest)?.memoryCacheKey
                 ?: archiveData?.cacheKey ?: row.thumbnailKey.variantKey(row.thumbnailSizePx).cacheKey
             val data = suppliedData ?: row.thumbnailRequestData(archiveData)
@@ -363,12 +366,12 @@ private fun FileListThumbnail(
             }
             val painter = rememberAsyncImagePainter(
                 model = request,
-                onLoading = { thumbnailPolicy.recordInFlight(row.thumbnailKey, row.thumbnailSizePx) },
+                onLoading = { policy.recordInFlight(row.thumbnailKey, row.thumbnailSizePx) },
                 onSuccess = {
-                    thumbnailPolicy.clearFailure(row.thumbnailKey)
-                    thumbnailPolicy.recordLoaded(row.thumbnailKey, row.thumbnailSizePx)
+                    policy.clearFailure(row.thumbnailKey)
+                    policy.recordLoaded(row.thumbnailKey, row.thumbnailSizePx)
                 },
-                onError = { thumbnailPolicy.recordFailure(row.thumbnailKey, row.thumbnailSizePx) }
+                onError = { policy.recordFailure(row.thumbnailKey, row.thumbnailSizePx) }
             )
             val painterState by painter.state.collectAsState()
             if (painterState is AsyncImagePainter.State.Empty ||

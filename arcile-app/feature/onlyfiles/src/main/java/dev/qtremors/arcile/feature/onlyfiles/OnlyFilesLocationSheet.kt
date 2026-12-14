@@ -43,8 +43,8 @@ internal fun OnlyFilesLocationSheet(
         ) {
             Text(
                 stringResource(when (picker.mode) {
-                    OnlyFilesLocationMode.SEARCH_SCOPE -> R.string.onlyfiles_search_scope
-                    OnlyFilesLocationMode.ARCHIVE_DESTINATION -> R.string.onlyfiles_choose_destination
+                    OnlyFilesLocationMode.SEARCH_SCOPE -> R.string.onlyfiles_search_scope_title
+                    OnlyFilesLocationMode.ARCHIVE_DESTINATION -> R.string.onlyfiles_choose_destination_title
                     OnlyFilesLocationMode.IMPORT_DESTINATION -> R.string.onlyfiles_choose_import_destination
                 }),
                 style = MaterialTheme.typography.titleLarge

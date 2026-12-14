@@ -78,6 +78,10 @@ internal class VaultTransactionManager(
                 manifestCodec.verifyPrepared(directory, vaultId, prepared.manifest, prepared.directoryKey)
             }
             val objectRecords = allNewPaths.sorted().map { path -> fingerprint(directory, path) }
+            // Read before publication overwrites the slot that still names them.
+            val replacedPages = preparedDirectories.flatMapTo(mutableSetOf()) { prepared ->
+                manifestCodec.pagesReplacedBy(directory, vaultId, prepared.manifest, prepared.directoryKey)
+            }
             stageObserver(VaultTransactionStage.STAGED_RESULT_AUTHENTICATED)
             val marker = VaultCommitDocument(
                 transactionId = UUID.randomUUID().toString(),
@@ -101,6 +105,8 @@ internal class VaultTransactionManager(
             stageObserver(VaultTransactionStage.COMMIT_MARKER_SYNCED)
             val committed = readMarker(directory, vaultId, masterSecret)
             publishCommitted(directory, committed)
+            // Best effort: a page left behind by a crash here is reported by the health check.
+            replacedPages.forEach { path -> runCatching { directory.delete(path) } }
         } catch (error: Throwable) {
             if (!commitMarkerWritten) {
                 preparedDirectories.flatMap { it.manifest.pages }.forEach { directory.delete(it.relativePath) }

@@ -104,8 +104,18 @@ class ImageMetadataTest {
     @Test
     fun `coordinates drop float noise`() {
         assertEquals("72.87", formatCoordinate(72.86999999999999))
-        assertEquals("-33.865143", formatCoordinate(-33.8651431))
+        assertEquals("-33.86514", formatCoordinate(-33.8651431))
+        assertEquals("73.82", formatCoordinate(73.819997))
         assertEquals("19", formatCoordinate(19.0))
+    }
+
+    @Test
+    fun `camera device does not repeat a make the model already names`() {
+        assertEquals("Pixel 7", cameraDeviceLabel("Pixel", "Pixel 7"))
+        assertEquals("Canon EOS R5", cameraDeviceLabel("Canon", "EOS R5"))
+        assertEquals("NIKON D750", cameraDeviceLabel("nikon", "NIKON D750"))
+        assertEquals("Sony", cameraDeviceLabel(" Sony ", null))
+        assertNull(cameraDeviceLabel(null, " "))
     }
 }
 

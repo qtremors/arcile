@@ -120,6 +120,19 @@ class OnlyFilesLocalPickerControllerTest {
         assertEquals(listOf("/storage/one" to true), fixture.exports)
     }
 
+    @Test
+    fun `storage roots and a volume's own root are titled with the volume name`() = runTest {
+        val fixture = Fixture(this)
+        coEvery { fixture.browser.listFiles("/storage/one") } returns Result.success(emptyList())
+        fixture.controller.openImportFiles()
+        advanceUntilIdle()
+        assertEquals(VOLUME_NAMES, fixture.picker.entries.map(FileModel::name))
+
+        fixture.controller.openDirectory("/storage/one")
+        advanceUntilIdle()
+        assertEquals(VOLUME_NAMES[0], fixture.picker.current?.name)
+    }
+
     private class Fixture(scope: CoroutineScope) {
         val state = MutableStateFlow(OnlyFilesUiState(selectedVaultId = VaultId.of("vault")))
         val picker get() = requireNotNull(state.value.localPicker)
@@ -138,12 +151,16 @@ class OnlyFilesLocalPickerControllerTest {
         }
         private val volumes = mockk<VolumeRepository> {
             coEvery { getStorageVolumes() } returns Result.success(roots.mapIndexed { index, root ->
-                StorageVolume(index.toString(), index.toString(), root.name, root.path, 0L, 0L, index == 0, index != 0)
+                StorageVolume(index.toString(), index.toString(), VOLUME_NAMES[index], root.path, 0L, 0L, index == 0, index != 0)
             })
         }
         val controller = OnlyFilesLocalPickerController(
             browser, destinations, volumes, state, scope,
             { throw it }, { imports += it }, { _, path, move -> exports += path to move }, { moves += it }
         )
+    }
+
+    private companion object {
+        val VOLUME_NAMES = listOf("Internal Storage", "SD card")
     }
 }

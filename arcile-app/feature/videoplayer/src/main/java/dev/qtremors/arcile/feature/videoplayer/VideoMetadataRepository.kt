@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.videoplayer
 
+import dev.qtremors.arcile.core.ui.metadata.formatViewerDateTime
 import android.content.Context
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext

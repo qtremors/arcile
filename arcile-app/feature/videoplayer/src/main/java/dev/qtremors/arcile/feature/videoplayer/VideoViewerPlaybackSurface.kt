@@ -525,7 +525,7 @@ internal fun VideoViewerPlaybackSurface(
             }
 
             val dateText = remember(currentFile) {
-                currentFile?.let { formatViewerDateTime(it.lastModified) }.orEmpty()
+                currentFile?.let { dev.qtremors.arcile.core.ui.metadata.formatViewerDateTime(it.lastModified) }.orEmpty()
             }
             val currentResolution = currentPath
                 ?.let(metadataCache::get)

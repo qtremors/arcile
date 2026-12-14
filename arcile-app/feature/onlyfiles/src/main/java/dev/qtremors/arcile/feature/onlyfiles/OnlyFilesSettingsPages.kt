@@ -111,7 +111,10 @@ internal fun OnlyFilesSettingsHost(
         VaultSettingsDialogs(vault, state, viewModel, vaultDialog) { vaultDialog = it }
     }
     state.healthReport?.let {
-        HealthDialog(it, state.busy, viewModel::dismissHealthReport, viewModel::recoverVaultTransactions)
+        HealthDialog(
+            it, state.busy, viewModel::dismissHealthReport, viewModel::recoverVaultTransactions,
+            viewModel::cleanUpHealthLeftovers
+        )
     }
     OnlyFilesBackupDialogs(state, viewModel)
     if (state.showSecurityDisclosure) OnlyFilesSecurityDisclosureDialog(onDismiss = viewModel::closeSecurityDisclosure)
@@ -161,7 +164,7 @@ private fun LazyStaggeredGridScope.appSettingsItems(state: OnlyFilesUiState, vie
             BackgroundLockDelaySelector(state.backgroundLockDelay, viewModel::setBackgroundLockDelay)
             SettingsToggleRow(
                 0, 1, stringResource(R.string.onlyfiles_lock_screen_off),
-                stringResource(R.string.onlyfiles_lock_screen_off_description), Icons.Default.ScreenLockPortrait,
+                null, Icons.Default.ScreenLockPortrait,
                 state.lockOnScreenOff, viewModel::setLockOnScreenOff
             )
         }
@@ -238,14 +241,12 @@ private fun LazyStaggeredGridScope.vaultSettingsItems(
         val enrolled = vault.id in state.biometricVaultIds
         SettingsSection(stringResource(R.string.onlyfiles_settings_security)) {
             SettingsActionRow(
-                0, 2, stringResource(R.string.onlyfiles_change_password),
-                stringResource(R.string.onlyfiles_change_password_description), Icons.Default.Key
+                0, 2, stringResource(R.string.onlyfiles_change_password), null, Icons.Default.Key
             ) { showDialog(VaultSettingDialog.CHANGE_PASSWORD) }
             SettingsToggleRow(
                 1, 2, stringResource(R.string.onlyfiles_fingerprint_unlock),
-                stringResource(
-                    if (enrolled) R.string.onlyfiles_fingerprint_unlock_on else R.string.onlyfiles_fingerprint_unlock_off
-                ),
+                // The switch shows the state; only the fact that the password still works needs saying.
+                if (enrolled) stringResource(R.string.onlyfiles_fingerprint_unlock_on) else null,
                 Icons.Default.Fingerprint, enrolled
             ) { enable ->
                 showDialog(
@@ -397,7 +398,11 @@ private fun SettingsActionRow(
         },
         supportingContent = description?.let { { Text(it) } },
         trailingContent = trailing?.let { { Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) { it() } } },
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        // A disabled row keeps its surface so the connected group stays whole.
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
         modifier = Modifier.height(IntrinsicSize.Min)
     )
 }

@@ -155,5 +155,5 @@ private fun QuickAccessItem.isAppFolderShortcut(): Boolean =
         targetReference.contains("whatsapp", ignoreCase = true)
 
 private const val WHATSAPP_MEDIA_ID = "standard_whatsapp_media"
-private const val ARCILE_STORAGE_ID = "internal_all_files"
+internal const val ARCILE_STORAGE_ID = "internal_all_files"
 internal const val ROOT_STORAGE_ID = "standard_root_storage"

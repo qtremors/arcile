@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -133,6 +134,32 @@ internal fun VaultBrowser(
         }
         scroll.pendingViewport.value = null
         scroll.requestedToken = null
+    }
+    // Lazy lists keep the old first row anchored when rows change, so a re-sort or a new item that
+    // sorts first would land above the fold. A new order starts at its first item, and a list that
+    // was at the very top stays there. requestScrollToItem overrides the anchor on the measure that
+    // applies the new rows; a saved position or a reveal scrolls afterwards and still wins.
+    val order = Triple(state.sortField, state.sortDirection, state.viewOptions.foldersFirst)
+    val topAnchor = remember(scroll) { TopAnchor(order, displayedNodes) }
+    SideEffect {
+        val rowsChanged = displayedNodes !== topAnchor.lastNodes
+        if (order != topAnchor.order) {
+            topAnchor.order = order
+            topAnchor.reordered = true
+        }
+        if (rowsChanged && !state.isListing) {
+            val atTop = if (state.viewOptions.grid) {
+                scroll.grid.firstVisibleItemIndex == 0 && scroll.grid.firstVisibleItemScrollOffset == 0
+            } else {
+                scroll.list.firstVisibleItemIndex == 0 && scroll.list.firstVisibleItemScrollOffset == 0
+            }
+            if (topAnchor.reordered || atTop) {
+                scroll.list.requestScrollToItem(0)
+                scroll.grid.requestScrollToItem(0)
+            }
+            topAnchor.reordered = false
+        }
+        topAnchor.lastNodes = displayedNodes
     }
     val revealIndex = displayedNodes.indexOfFirst { it.ref.nodeId.value == state.revealNodeId }
     val revealPath = models.getOrNull(revealIndex)?.reference
@@ -232,7 +259,7 @@ internal fun VaultBrowser(
                     ?: folderLabel.takeIf { file.isDirectory && file.reference !in folderStats }
             },
             thumbnailData = { file, size ->
-                byOpaquePath[file.reference]?.takeIf { it.isViewableImage() || it.isViewableVideo() }?.let { node ->
+                byOpaquePath[file.reference]?.takeIf { it.hasThumbnail() }?.let { node ->
                     node.thumbnailRequest(size)
                 }
             }
@@ -549,4 +576,9 @@ private fun VaultCard(
             }
         })
     }
+}
+
+/** The order and rows of the last frame; [reordered] until the re-sorted rows arrive. */
+private class TopAnchor(var order: Any, var lastNodes: List<VaultNodeMetadata>) {
+    var reordered = false
 }

@@ -132,7 +132,6 @@
     <string name="audio_now_playing">Now Playing</string>
     <string name="audio_collapse_player">Collapse player</string>
     <string name="audio_close_player">Close player</string>
-    <string name="audio_open_with">Open with</string>
     <string name="audio_share">Share</string>
     <string name="audio_more">More options</string>
     <string name="audio_visualizer_on">Turn visualizer on</string>

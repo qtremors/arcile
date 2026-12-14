@@ -214,7 +214,7 @@ internal fun AudioPlayerMoreMenu(
                 }
                 if (onOpenWith != null) add {
                     ArcileDropdownMenuItem(
-                        text = stringResource(R.string.audio_open_with),
+                        text = stringResource(R.string.viewer_open_with),
                         leadingIcon = {
                             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
                         },

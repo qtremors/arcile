@@ -159,8 +159,8 @@ class StorageCleanerScreenTest {
             }
         }
 
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Junk files"))
-        val card = composeRule.onNodeWithText("Junk files")
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Junk Files"))
+        val card = composeRule.onNodeWithText("Junk Files")
         assertFalse(card.fetchSemanticsNode().config.contains(SemanticsActions.OnLongClick))
         card.performClick()
         composeRule.onAllNodesWithContentDescription("Refresh").assertCountEquals(0)
@@ -260,7 +260,7 @@ class StorageCleanerScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Thumbnail cache").assertExists()
+        composeRule.onNodeWithText("Thumbnail Cache").assertExists()
         composeRule.onAllNodesWithContentDescription("Ignored everywhere")[0].performClick()
         composeRule.onNodeWithText("MyInsta_v2.apk").assertExists()
         composeRule.onNodeWithText("Stop ignoring").performClick()
@@ -292,7 +292,7 @@ class StorageCleanerScreenTest {
         }
 
         composeRule.onNodeWithText("120 items scanned • 50% • about 10s left").assertExists()
-        composeRule.onAllNodesWithContentDescription("Refresh Junk files").assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("Refresh Junk Files").assertCountEquals(0)
     }
 
     @Test
@@ -319,7 +319,7 @@ class StorageCleanerScreenTest {
         composeRule.onNode(hasTestTag("cleaner_row_${highRisk.absolutePath}")).performTouchInput { longClick() }
         composeRule.onNodeWithContentDescription("Move selected to Trash").performClick()
         composeRule.onNodeWithText("I reviewed these high-risk files and still want to move them to Trash.").assertExists()
-        composeRule.onNodeWithText("Delete").assertIsNotEnabled()
+        composeRule.onNodeWithText("Move to Trash").assertIsNotEnabled()
     }
 
     @Test
@@ -348,11 +348,11 @@ class StorageCleanerScreenTest {
         composeRule.onNode(hasTestTag("cleaner_row_${highRisk.absolutePath}")).performTouchInput { longClick() }
         composeRule.onNodeWithContentDescription("Move selected to Trash").performClick()
         composeRule.runOnIdle { state.value = StorageCleanerState() }
-        composeRule.onNodeWithText("Delete").assertIsNotEnabled()
+        composeRule.onNodeWithText("Move to Trash").assertIsNotEnabled()
         composeRule.runOnIdle {
             state.value = stateWith(CleanerGroupType.Junk, highRisk)
         }
-        composeRule.onNodeWithText("Delete").assertIsNotEnabled()
+        composeRule.onNodeWithText("Move to Trash").assertIsNotEnabled()
         composeRule.runOnIdle { assertEquals(0, cleanCalls) }
     }
 
@@ -371,8 +371,8 @@ class StorageCleanerScreenTest {
             }
         }
 
-        composeRule.onAllNodesWithContentDescription("Junk files rules")[0].performClick()
-        composeRule.onNodeWithText("Changes here apply only to Junk files.").assertExists()
+        composeRule.onAllNodesWithContentDescription("Junk Files Rules")[0].performClick()
+        composeRule.onNodeWithText("Changes here apply only to Junk Files.").assertExists()
         composeRule.onNodeWithText("Show this cleaner").assertExists()
         composeRule.onNodeWithText("Excluded names").assertExists()
     }
@@ -407,7 +407,7 @@ class StorageCleanerScreenTest {
         composeRule.onAllNodesWithText("Keep file")[0].performClick()
         restorationTester.emulateSavedInstanceStateRestore()
 
-        composeRule.onNodeWithText("Compare duplicates").assertExists()
+        composeRule.onNodeWithText("Compare Duplicates").assertExists()
         composeRule.onAllNodesWithText("Keep file").assertCountEquals(1)
         composeRule.onAllNodesWithText("Move 1 to Trash • 64 B").assertCountEquals(1)
     }

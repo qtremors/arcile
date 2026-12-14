@@ -262,7 +262,7 @@ internal fun TextEditorBottomChrome(
                             },
                             {
                                 ArcileDropdownMenuItem(
-                                    text = stringResource(R.string.action_open_with),
+                                    text = stringResource(R.string.viewer_open_with),
                                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
                                     enabled = !isSaving,
                                     onClick = { showMenu = false; onOpenWith() }

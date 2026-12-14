@@ -108,7 +108,7 @@ internal class OnlyFilesFolderPickerController(
     private suspend fun showRoot(mode: VaultFolderPickerMode) {
         val roots = volumes.mapNotNull { destinationBrowser.resolve(it.path, volumes).getOrNull() }
         currentCoroutineContext().ensureActive()
-        state.update { it.copy(folderPicker = VaultFolderPickerState(mode = mode, entries = roots)) }
+        state.update { it.copy(folderPicker = VaultFolderPickerState(mode = mode, entries = roots, volumes = volumes)) }
     }
 
     private suspend fun loadPath(path: String) {
@@ -127,7 +127,7 @@ internal class OnlyFilesFolderPickerController(
         context.ensureActive()
         children.fold(
             onSuccess = { entries ->
-                state.update { it.copy(folderPicker = VaultFolderPickerState(previous.mode, current, entries)) }
+                state.update { it.copy(folderPicker = VaultFolderPickerState(previous.mode, current, entries, volumes = volumes)) }
             },
             onFailure = {
                 state.update { currentState -> currentState.copy(folderPicker = previous.copy(isLoading = false)) }

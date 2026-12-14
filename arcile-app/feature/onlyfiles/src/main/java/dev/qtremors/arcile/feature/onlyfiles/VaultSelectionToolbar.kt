@@ -6,6 +6,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.filled.FileOpen
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Image
@@ -72,8 +75,8 @@ internal fun VaultSelectionToolbar(
                         add(content)
                     }
                     if (single?.isDirectory == false && single.ref.capabilities.canOpenWith) {
-                        item(UiR.string.open_as, Icons.AutoMirrored.Filled.OpenInNew, onOpenAs)
                         item(UiR.string.viewer_open_with, Icons.AutoMirrored.Filled.OpenInNew, onOpenWith)
+                        item(UiR.string.open_as, Icons.Default.FileOpen, onOpenAs)
                     }
                     if (nodes.any { !it.isDirectory && it.ref.capabilities.canShare }) {
                         item(UiR.string.share, Icons.Default.Share, onShare)
@@ -83,15 +86,15 @@ internal fun VaultSelectionToolbar(
                     }
                     item(UiR.string.properties_title, Icons.Default.Info) { viewModel.showProperties(nodes) }
                     if (onReveal != null) {
-                        item(R.string.onlyfiles_reveal_in_folder, Icons.AutoMirrored.Filled.OpenInNew, onReveal)
+                        item(R.string.onlyfiles_reveal_in_folder, Icons.Outlined.FolderOpen, onReveal)
                     }
                     if (onCreateZip != null) item(R.string.onlyfiles_create_zip, Icons.Default.FolderZip, onCreateZip)
                     if (onEditAudio != null) item(UiR.string.audio_edit, Icons.Default.GraphicEq, onEditAudio)
                     if (nodes.all { it.ref.capabilities.canExport }) {
                         item(R.string.onlyfiles_export, Icons.Default.UploadFile, onExport)
                         if (nodes.all { it.ref.capabilities.canDeletePermanently }) {
-                            item(R.string.onlyfiles_move_out, Icons.AutoMirrored.Filled.OpenInNew, onMoveOut)
-                            item(R.string.onlyfiles_move_to_main_trash, Icons.Default.DeleteOutline, onMoveToTrash)
+                            item(R.string.onlyfiles_move_out, Icons.AutoMirrored.Filled.DriveFileMove, onMoveOut)
+                            item(UiR.string.move_to_trash, Icons.Default.DeleteOutline, onMoveToTrash)
                         }
                     }
                 }

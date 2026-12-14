@@ -79,7 +79,8 @@ internal fun PasswordField(
     label: Int = R.string.onlyfiles_password,
     isError: Boolean = false,
     allowKeyboardSwitch: Boolean = true,
-    showKeyboardSwitch: Boolean = true
+    showKeyboardSwitch: Boolean = true,
+    supportingText: String? = null
 ) {
     val keyboard = LocalVaultPasswordKeyboard.current
     Column {
@@ -97,6 +98,7 @@ internal fun PasswordField(
                 )
             } },
             isError = isError,
+            supportingText = supportingText?.let { text -> { Text(text) } },
             singleLine = true,
             shape = FieldShape,
             modifier = Modifier.fillMaxWidth()

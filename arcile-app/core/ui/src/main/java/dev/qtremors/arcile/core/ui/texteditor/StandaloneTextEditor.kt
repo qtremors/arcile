@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -137,6 +139,7 @@ fun StandaloneTextEditor(
     val editorScrollState = rememberScrollState()
     val previewScrollState = rememberScrollState()
     val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
+    var bottomChromeHeightPx by remember { mutableIntStateOf(0) }
 
     val isDirty = writable && textState.text != originalText
 
@@ -278,10 +281,9 @@ fun StandaloneTextEditor(
                         if (!privateSession && textState.text == snapshot) clearDraft(context, reference)
                     }
                     val noNewEdits = textState.text == snapshot
-                    coroutineScope.launch {
-                        val message = if (persistContent == null && reference.toUri().scheme == "content")
-                            R.string.text_editor_provider_save_success else R.string.text_editor_save_success
-                        snackbarHostState.showSnackbar(resources.getString(message))
+                    // The title already reads "Saved"; only a provider's limitation is worth a message.
+                    if (persistContent == null && reference.toUri().scheme == "content") coroutineScope.launch {
+                        snackbarHostState.showSnackbar(resources.getString(R.string.text_editor_provider_save_success))
                     }
                     if (noNewEdits) onSuccess()
                 },
@@ -413,6 +415,7 @@ fun StandaloneTextEditor(
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)
+                    .onSizeChanged { bottomChromeHeightPx = it.height }
             ) {
                 TextEditorBottomChrome(
                     text = textState.text,
@@ -442,11 +445,16 @@ fun StandaloneTextEditor(
                     onDismiss = { infoVisible = false }
                 )
             }
+            val density = LocalDensity.current
             dev.qtremors.arcile.core.ui.ArcileSnackbarHost(
                 hostState = snackbarHostState,
+                // Above the bottom toolbar when it shows; its height already includes the navigation bar.
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
+                    .then(
+                        if (bottomChromeHeightPx > 0) Modifier.padding(bottom = with(density) { bottomChromeHeightPx.toDp() })
+                        else Modifier.navigationBarsPadding()
+                    )
             )
         }
     }
@@ -515,7 +523,7 @@ private fun LoadFailure(
             TextButton(onClick = onOpenWith, shapes = ButtonDefaults.shapes()) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.action_open_with))
+                Text(stringResource(R.string.viewer_open_with))
             }
         }
     }

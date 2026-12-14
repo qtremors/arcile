@@ -3,7 +3,9 @@ package dev.qtremors.arcile.core.ui.category
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.storage.domain.isPrimaryStorageRoot
+import dev.qtremors.arcile.core.storage.domain.normalizeStoragePath
 import dev.qtremors.arcile.core.storage.domain.storagePathName
+import dev.qtremors.arcile.core.storage.domain.storagePathWithinVolume
 import dev.qtremors.arcile.core.ui.R
 import java.util.Locale
 
@@ -24,6 +26,20 @@ fun storageLocationLabel(parentPath: String): String =
     } else {
         storagePathName(parentPath).ifBlank { parentPath }
     }
+
+private val PrimaryStoragePrefix = Regex("""^/storage/emulated/\d+(/|$)""")
+
+/**
+ * A full path with internal storage named, "Internal Storage/ArcileTest/Ops". Other volumes keep their
+ * path, since only callers that know the volume can name it.
+ */
+@Composable
+fun storagePathLabel(path: String): String {
+    if (!PrimaryStoragePrefix.containsMatchIn(normalizeStoragePath(path))) return path
+    val within = storagePathWithinVolume(path)
+    val volume = stringResource(R.string.internal_storage)
+    return if (within.isEmpty()) volume else "$volume/$within"
+}
 
 /** "Ops • 3 documents" for a folder whose name another folder shares, otherwise the count alone. */
 @Composable

@@ -15,7 +15,8 @@ data class ThumbnailPolicyInput(
 class ThumbnailPolicy(
     private val failureCache: ThumbnailFailureCache = GlobalThumbnailFailureCache,
     private val loadStateStore: ThumbnailLoadStateStore = GlobalThumbnailLoadStateStore,
-    private val bufferItems: Int = DEFAULT_BUFFER_ITEMS
+    private val bufferItems: Int = DEFAULT_BUFFER_ITEMS,
+    private val persist: Boolean = true
 ) {
     fun shouldLoad(input: ThumbnailPolicyInput): Boolean {
         if (!input.userEnabled || input.isOperationActive) return false
@@ -41,18 +42,18 @@ class ThumbnailPolicy(
         // Scrolling back over known thumbnails is the common case; only first loads need persisting.
         val alreadyKnown = loadStateStore.isLoaded(variant)
         loadStateStore.recordLoaded(variant)
-        if (!alreadyKnown) GlobalThumbnailStatePersistence.delegate?.recordLoaded(key, thumbnailSizePx)
+        if (persist && !alreadyKnown) GlobalThumbnailStatePersistence.delegate?.recordLoaded(key, thumbnailSizePx)
     }
 
     fun recordFailure(key: ThumbnailKey, thumbnailSizePx: Int) {
         failureCache.recordFailure(key)
         loadStateStore.recordFailure(key.variantKey(thumbnailSizePx))
-        GlobalThumbnailStatePersistence.delegate?.recordFailure(key, thumbnailSizePx)
+        if (persist) GlobalThumbnailStatePersistence.delegate?.recordFailure(key, thumbnailSizePx)
     }
 
     fun clearFailure(key: ThumbnailKey) {
         failureCache.clearFailure(key)
-        GlobalThumbnailStatePersistence.delegate?.clearFailure(key)
+        if (persist) GlobalThumbnailStatePersistence.delegate?.clearFailure(key)
     }
 
     private fun isInVisibleBudget(index: Int, visibleRange: IntRange?, viewMode: FileViewMode): Boolean {
@@ -81,6 +82,12 @@ class ThumbnailPolicy(
         }
 
     companion object {
+        /**
+         * For [dev.qtremors.arcile.core.storage.domain.SensitiveThumbnailRequest] rows (vault files): state lives in memory
+         * only, so their sizes, types and dates never reach the plaintext thumbnail database.
+         */
+        val Sensitive = ThumbnailPolicy(ThumbnailFailureCache(), ThumbnailLoadStateStore(), persist = false)
+
         const val DEFAULT_BUFFER_ITEMS = 24
         const val MAX_EXPENSIVE_THUMBNAIL_PX = 512
         const val MAX_IMAGE_BYTES = 75L * 1024L * 1024L

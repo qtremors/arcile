@@ -53,12 +53,31 @@ class VaultPlaintextUndoTest {
             val proof = requireNotNull(f.export(original, destination, move = false).items.single().plaintextUndo)
             assertNull(proof.origin)
             assertTrue(File(destination, "Report.txt").isFile)
+            assertEquals(original.modifiedAtMillis, File(destination, "Report.txt").lastModified())
 
             val undone = f.coordinator.undoPlaintext(listOf(proof), neverCancelled)
 
             assertEquals(VaultItemOutcome.COMPLETED, undone.items.single().outcome)
             assertFalse(File(destination, "Report.txt").exists())
             assertEquals("private report", f.text(f.rows().single()))
+        }
+    }
+
+    @Test fun `exported plaintext and its undo are reported to storage`() = runTest {
+        fixture { f ->
+            val finalized = mutableListOf<List<String>>()
+            val coordinator = FinalizingVaultBoundaryTransferCoordinator(f.coordinator) { finalized += it.toList() }
+            val destination = temporary.newFolder("export")
+            val exported = File(destination, "Report.txt").absolutePath
+            val result = coordinator.exportToDestination(
+                coordinator.prepareExport(listOf(f.file("Report.txt", "private").ref)).getOrThrow(), destination.absolutePath,
+                false, VaultConflictResolver { VaultConflictDecision.SKIP }, neverCancelled
+            )
+            assertEquals(listOf(listOf(exported)), finalized)
+
+            coordinator.undoPlaintext(listOf(requireNotNull(result.items.single().plaintextUndo)), neverCancelled)
+
+            assertEquals(listOf(listOf(exported), listOf(exported)), finalized)
         }
     }
 

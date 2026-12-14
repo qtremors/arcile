@@ -83,7 +83,8 @@ internal fun QuickAccessScreen(
                     tempLabel = ""
                     showCustomDialog = true
                 },
-                actions = actions
+                actions = actions,
+                existing = state.items
             )
         }
     ) { padding ->

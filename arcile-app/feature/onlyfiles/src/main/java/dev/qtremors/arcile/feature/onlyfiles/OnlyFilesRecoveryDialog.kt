@@ -46,7 +46,7 @@ internal fun OnlyFilesRecoveryDialog(
     var discard by remember { mutableStateOf<VaultRecoveryQueue?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.onlyfiles_interrupted_transfers)) },
+        title = { Text(stringResource(R.string.onlyfiles_interrupted_transfers_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (panel.loading) LoadingIndicator()
@@ -54,7 +54,7 @@ internal fun OnlyFilesRecoveryDialog(
                 if (!panel.loading && panel.error == null && panel.queues.isEmpty()) {
                     Text(stringResource(R.string.onlyfiles_recovery_empty))
                 }
-                LazyColumn(
+                if (panel.queues.isNotEmpty()) LazyColumn(
                     modifier = Modifier.heightIn(max = 360.dp),
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                 ) {

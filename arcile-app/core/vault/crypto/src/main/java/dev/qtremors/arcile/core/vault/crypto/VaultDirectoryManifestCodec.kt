@@ -248,6 +248,28 @@ class VaultDirectoryManifestCodec(
         return VaultDirectorySnapshot(directoryId, root.generation, entries, root.pageObjectIds)
     }
 
+    /**
+     * Pages of the older root that [prepared] will overwrite in its slot. Once the new root is
+     * published nothing references them: the other slot keeps the fallback generation's own pages.
+     */
+    fun pagesReplacedBy(
+        directory: VaultDirectoryAccess,
+        vaultId: VaultId,
+        prepared: PreparedVaultManifest,
+        directoryKey: ByteArray
+    ): Set<String> {
+        val path = prepared.rootRelativePath
+        if (!directory.exists(path)) return emptySet()
+        val replaced = runCatching { decodeRoot(directory.readBytes(path), vaultId, prepared.directoryId, directoryKey) }
+            .getOrNull()
+            ?.takeIf { it.generation < prepared.generation }
+            ?: return emptySet()
+        val kept = prepared.pages.mapTo(mutableSetOf()) { it.objectId } +
+            referencedPageObjectIds(directory, vaultId, prepared.directoryId, directoryKey)
+                .filterNot(replaced.pageObjectIds::contains)
+        return replaced.pageObjectIds.filterNot(kept::contains).mapTo(mutableSetOf()) { it.shardedPath() }
+    }
+
     /** Page objects referenced by either authenticated root slot, including the fallback generation. */
     fun referencedPageObjectIds(
         directory: VaultDirectoryAccess,

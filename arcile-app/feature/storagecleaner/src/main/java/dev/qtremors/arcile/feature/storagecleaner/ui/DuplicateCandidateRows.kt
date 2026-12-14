@@ -24,7 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.CleanerCandidate
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.rememberDateFormatter
+import dev.qtremors.arcile.core.ui.rememberDateTimeFormatter
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.bodyLargeMedium
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
@@ -118,8 +118,8 @@ internal fun DuplicateFileRow(
     onOpenContainingFolder: (String) -> Unit = {},
     onIgnoreFile: (String) -> Unit = {}
 ) {
-    val formatter = rememberDateFormatter("MMM dd, yyyy  h:mm:ss a")
-    val dateString = remember(file.lastModified) {
+    val formatter = rememberDateTimeFormatter()
+    val dateString = remember(file.lastModified, formatter) {
         runCatching { formatter.format(Date(file.lastModified)) }.getOrDefault("")
     }
     val appContext = rememberCleanerAppContext(file)

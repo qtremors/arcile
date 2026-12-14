@@ -221,7 +221,7 @@ class DefaultStorageCleanerScanner(
         val completedWithoutDuplicates = (activeGroups - CleanerGroupType.Duplicates).intersect(requestedGroups)
         if (needsFilenameVersions) {
             CleanerVersionFamilyDetector.findFilenameVersionFamilies(versionFiles.orEmpty(), apkPackageResolver).forEach { family ->
-                family.members.forEach { member ->
+                family.members.forEachIndexed { index, member ->
                     val risk = classifyRisk(member.snapshot).copy(level = CleanerRiskLevel.Review)
                     accumulators.getValue(CleanerGroupType.FilenameVersions).add(
                         member.snapshot.toCandidate(
@@ -231,7 +231,8 @@ class DefaultStorageCleanerScanner(
                                 familyKey = family.key,
                                 displayStem = family.displayStem,
                                 evidenceType = family.evidenceType,
-                                isLikelyNewest = member.isLikelyNewest
+                                isLikelyNewest = member.isLikelyNewest,
+                                newestFirstIndex = index
                             )
                         )
                     )

@@ -128,6 +128,7 @@ internal class OnlyFilesViewModel @Inject constructor(
         OnlyFilesExternalAccessController(externalAccessManager, viewModelScope, ::showError)
     }
     private val backups = OnlyFilesBackupController(backupService, _state, viewModelScope, ::showError)
+    private val health = OnlyFilesHealthController(healthService, _state, ::runBusy, ::reload, ::showError)
     private val imports = OnlyFilesImportController(
         importCoordinator, _state, viewModelScope, ::showError, ::reload
     )
@@ -151,7 +152,8 @@ internal class OnlyFilesViewModel @Inject constructor(
                 val biometricVaultIds = vaults.filter { sessionManager.hasBiometricEnrollment(it.id) }
                     .mapTo(linkedSetOf(), VaultSummary::id)
                 val activeVault = _state.value.selectedVaultId
-                if (activeVault != null && vaults.none { it.id == activeVault && it.isUnlocked }) {
+                // combine can pair a fresh vault list with the previous unlocked set; trust the live set.
+                if (activeVault != null && activeVault !in repository.unlockedVaultIds.value) {
                     GlobalVideoPlaybackSessions.removeSecurityScope(vaultSecurityScope(activeVault))
                     dismissVaultSession()
                 }
@@ -223,10 +225,11 @@ internal class OnlyFilesViewModel @Inject constructor(
     fun navigateLocalPickerUp() = localPicker.up()
     fun cancelLocalPicker() = localPicker.cancel()
 
-    fun unlock(vaultId: VaultId, password: String) = runBusy {
-        repository.unlock(vaultId, password.toCharArray()).fold(
-            onSuccess = { selectVault(vaultId) }, onFailure = ::showError
-        )
+    /** With [onWrongPassword], a wrong password goes back to the dialog, which keeps it on its field. */
+    fun unlock(vaultId: VaultId, password: String, onWrongPassword: (() -> Unit)? = null) = runBusy {
+        repository.unlock(vaultId, password.toCharArray()).fold(onSuccess = { selectVault(vaultId) }, onFailure = {
+            if (it is VaultFailure.AuthenticationFailed && onWrongPassword != null) onWrongPassword() else showError(it)
+        })
     }
 
     fun openVault(vault: VaultSummary): Boolean {
@@ -620,22 +623,9 @@ internal class OnlyFilesViewModel @Inject constructor(
         _state.update { it.copy(message = message) }
     }
 
-    fun verifyHealth(mode: VaultHealthMode) {
-        val mount = _state.value
-        val id = mount.selectedVaultId ?: return
-        runBusy {
-            healthService.verify(id, mode).fold(
-                onSuccess = { report ->
-                    _state.update {
-                        if (it.mountGeneration == mount.mountGeneration) it.copy(healthReport = report) else it
-                    }
-                },
-                onFailure = ::showError
-            )
-        }
-    }
-
-    fun dismissHealthReport() = _state.update { it.copy(healthReport = null) }
+    fun verifyHealth(mode: VaultHealthMode) = health.verify(mode)
+    fun cleanUpHealthLeftovers() = health.cleanUpLeftovers()
+    fun dismissHealthReport() = health.dismiss()
 
     fun beginVaultBackup() = localPicker.openBackupDestination()
     fun beginRestoreBackup() = localPicker.openBackupSource()
@@ -643,29 +633,7 @@ internal class OnlyFilesViewModel @Inject constructor(
     fun submitBackup(label: String, password: String, weakConfirmed: Boolean) = backups.submit(label, password, weakConfirmed)
     fun cancelBackup() = backups.cancel()
 
-    fun recoverVaultTransactions() {
-        val mount = _state.value
-        val id = mount.selectedVaultId ?: return
-        if (mount.healthReport?.issues?.none { it.code == "pending_transaction" } != false) return
-        runBusy {
-            healthService.recoverTransactions(id).fold(
-                onSuccess = {
-                    if (_state.value.mountGeneration == mount.mountGeneration) {
-                        reload()
-                        healthService.verify(id, VaultHealthMode.QUICK).fold(
-                            onSuccess = { report ->
-                                _state.update {
-                                    if (it.mountGeneration == mount.mountGeneration) it.copy(healthReport = report) else it
-                                }
-                            },
-                            onFailure = ::showError
-                        )
-                    }
-                },
-                onFailure = ::showError
-            )
-        }
-    }
+    fun recoverVaultTransactions() = health.recoverTransactions()
 
     fun changePassword(current: String, replacement: String, weakConfirmed: Boolean) =
         administration.changePassword(current, replacement, weakConfirmed)

@@ -598,7 +598,7 @@ internal fun AudioSelectionActionsBar(
                     if (canUseSingleTrackActions) {
                         add {
                             ArcileDropdownMenuItem(
-                                text = stringResource(R.string.audio_open_with),
+                                text = stringResource(dev.qtremors.arcile.core.ui.R.string.viewer_open_with),
                                 leadingIcon = {
                                     Icon(Icons.Default.Headphones, contentDescription = null)
                                 },

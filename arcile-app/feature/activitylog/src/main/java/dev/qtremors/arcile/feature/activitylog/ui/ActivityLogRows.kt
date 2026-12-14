@@ -27,6 +27,7 @@ import dev.qtremors.arcile.core.storage.domain.isPrimaryStorageRoot
 import dev.qtremors.arcile.core.storage.domain.ActivityLogPage
 import dev.qtremors.arcile.core.storage.domain.ActivityLogOperationStatus
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.category.storagePathLabel
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 
 @Composable
@@ -80,7 +81,7 @@ private fun FileOpenedRow(entry: ActivityLogEntry.FileOpened, shapes: ListItemSh
         modifier = modifier,
         icon = Icons.AutoMirrored.Filled.InsertDriveFile,
         title = entry.path.displayName(),
-        supporting = "${stringResource(R.string.activity_log_file_opened)} • ${entry.path}",
+        supporting = "${stringResource(R.string.activity_log_file_opened)} • ${storagePathLabel(entry.path)}",
         supportingMaxLines = 2,
         timestampMillis = entry.timestampMillis
     )
@@ -97,7 +98,7 @@ private fun FolderOpenedRow(entry: ActivityLogEntry.FolderOpened, shapes: ListIt
         } else {
             entry.path.displayName()
         },
-        supporting = "${stringResource(R.string.activity_log_folder_opened)} • ${entry.path}",
+        supporting = "${stringResource(R.string.activity_log_folder_opened)} • ${storagePathLabel(entry.path)}",
         supportingMaxLines = 2,
         timestampMillis = entry.timestampMillis
     )
@@ -147,9 +148,10 @@ private fun operationDescription(entry: ActivityLogEntry.FileOperation): String 
         entry.sourceCount,
         entry.sourceCount
     )
+    val destination = entry.destinationPath
     return when {
         !entry.errorMessage.isNullOrBlank() -> "$sourceText\n${entry.errorMessage}"
-        !entry.destinationPath.isNullOrBlank() -> "$sourceText\n${entry.destinationPath}"
+        !destination.isNullOrBlank() -> "$sourceText\n${storagePathLabel(destination)}"
         else -> sourceText
     }
 }

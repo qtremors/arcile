@@ -66,7 +66,8 @@ internal fun CleanerRiskSummary(
                 text = reasons,
                 style = MaterialTheme.typography.labelSmall,
                 color = cleanerRiskColor(file.riskLevel),
-                maxLines = 1,
+                // Beside the chip and Ignore item, one line cut even "Media folder" short.
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )

@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.gallery
 
+import dev.qtremors.arcile.core.ui.metadata.formatViewerDateTime
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
