@@ -87,8 +87,15 @@ internal fun CreateVaultDialog(
                 )
                 
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(stringResource(R.string.onlyfiles_folder_storage_note), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.onlyfiles_uninstall_warning), style = MaterialTheme.typography.bodySmall)
+                // Only the chosen option's consequence, so the two never read as both applying.
+                Text(
+                    stringResource(
+                        if (locationKind == VaultLocationKind.APP_PRIVATE) R.string.onlyfiles_uninstall_warning
+                        else R.string.onlyfiles_folder_storage_note
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         },
         confirmButton = {

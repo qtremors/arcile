@@ -31,7 +31,6 @@
     <string name="desc_volume_icon">Volume Icon</string>
     <string name="desc_thumbnail">Thumbnail</string>
     <string name="action_clear">Clear</string>
-    <string name="desc_storage">Storage</string>
     <string name="desc_temporary">Temporary</string>
     <string name="action_close_search">Close search</string>
     <string name="action_filters">Filters</string>

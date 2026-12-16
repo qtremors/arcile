@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.QuickAccessItem
@@ -88,7 +89,10 @@ internal fun QuickAccessGrid(
                                 item = folder,
                                 fallbackIcon = iconForHomeQuickAccessItem(folder)
                             )
-                            val displayLabel = folder.label.trimEnd('/').let { cleaned ->
+                            // Chips are a third of the row: Root gets a short name of its own, and anything
+                            // still too long ends in an ellipsis instead of being cut mid-word.
+                            val rootLabel = stringResource(R.string.quick_access_root_chip)
+                            val displayLabel = if (folder.id == "standard_root_storage") rootLabel else folder.label.trimEnd('/').let { cleaned ->
                                 val lastSlash = cleaned.lastIndexOf('/')
                                 val lastColon = cleaned.lastIndexOf(':')
                                 val index = maxOf(lastSlash, lastColon)
@@ -98,7 +102,13 @@ internal fun QuickAccessGrid(
                                     cleaned
                                 }
                             }
-                            Text(text = displayLabel, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                            Text(
+                                text = displayLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

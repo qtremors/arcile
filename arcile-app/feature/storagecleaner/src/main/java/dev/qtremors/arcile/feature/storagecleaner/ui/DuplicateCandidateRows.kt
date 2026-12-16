@@ -56,8 +56,9 @@ internal fun DuplicateGroupCard(
             modifier = Modifier.fillMaxWidth(),
             supportingContent = {
                 Text(
+                    // Copies are identical, so one size describes each; a bare size read as the total.
                     text = pluralStringResource(R.plurals.cleaner_duplicate_count, filesInGroup.size, filesInGroup.size) +
-                        " • " + formatFileSize(LocalContext.current, firstFile.size),
+                        " • " + stringResource(R.string.cleaner_duplicate_size_each, formatFileSize(LocalContext.current, firstFile.size)),
                     color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.SemiBold
                 )

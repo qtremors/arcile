@@ -13,20 +13,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -108,7 +103,6 @@ internal fun DuplicateCompareSheet(
                                     selectedFiles + file.absolutePath
                                 })
                             },
-                            onDelete = { onRequestClean(setOf(file.absolutePath)) },
                             onOpenFile = onOpenFile,
                             onOpenContainingFolder = onOpenContainingFolder,
                             onIgnoreFile = onIgnoreFile,
@@ -150,7 +144,6 @@ private fun DuplicateComparePane(
     file: CleanerCandidate,
     selected: Boolean,
     onToggle: () -> Unit,
-    onDelete: () -> Unit,
     onOpenFile: (String) -> Unit,
     onOpenContainingFolder: (String) -> Unit,
     onIgnoreFile: (String) -> Unit,
@@ -207,7 +200,8 @@ private fun DuplicateComparePane(
                         modifier = Modifier.testTag("cleaner_duplicate_timestamp_${file.absolutePath}")
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    CleanerRiskSummary(file = file, appContext = appContext)
+                    // Risk and Ignore share a line, as in the cleaner lists.
+                    CleanerRiskActions(file = file, appContext = appContext, onIgnoreFile = onIgnoreFile)
                 }
             }
 
@@ -229,8 +223,9 @@ private fun DuplicateComparePane(
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(2.dp))
+                    // The folder: the name heads the card, and the folder is what tells copies apart.
                     Text(
-                        text = cleanFilePath(file.absolutePath),
+                        text = cleanerFolderLabel(file.absolutePath),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 3,
@@ -239,55 +234,19 @@ private fun DuplicateComparePane(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilledTonalButton(
-                    onClick = withTapHaptic(onToggle),
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
-                    colors = if (selected) {
-                        ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    } else {
-                        ButtonDefaults.filledTonalButtonColors()
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = if (selected) Icons.Default.Delete else Icons.Default.CheckCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.IconSize)
-                    )
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(
-                        text = stringResource(
-                            if (selected) R.string.cleaner_move_file_to_trash else R.string.cleaner_keep_file
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                TextButton(
-                    onClick = withTapHaptic { onIgnoreFile(file.absolutePath) },
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) {
-                    Text(stringResource(R.string.cleaner_ignore_file))
-                }
-                IconButton(
-                    onClick = withTapHaptic(onDelete),
-                    shapes = IconButtonDefaults.shapes()
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.cleaner_delete_this_file),
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
+            // Keep or Trash as a connected pair: the selected half is the file's state.
+            // A single "Keep file" button that showed state read as an action and did the opposite.
+            // Its own full-width line, so the other actions can't squeeze it at large font sizes.
+            dev.qtremors.arcile.core.ui.ConnectedChoiceRow(
+                    options = listOf(
+                        stringResource(R.string.cleaner_choice_keep),
+                        stringResource(R.string.cleaner_choice_trash)
+                    ),
+                    selectedIndex = if (selected) 1 else 0,
+                    onSelect = { index -> if ((index == 1) != selected) onToggle() },
+                    scrollable = false,
+                    equalWidth = true
+                )
         }
     }
 }

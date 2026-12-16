@@ -36,6 +36,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -76,14 +78,19 @@ internal fun CategoryGrid(
         CategoryDisplay("Archives", stringResource(R.string.category_archives), Icons.Outlined.FolderZip, catColors.archives, categoryStorages.find { it.name == "Archives" }?.sizeBytes ?: 0),
         CategoryDisplay("APKs", stringResource(R.string.category_apks), Icons.Outlined.Android, catColors.apks, categoryStorages.find { it.name == "APKs" }?.sizeBytes ?: 0),
     )
+    // Padding, icon and gaps are fixed; the name and size lines follow the font size, so large
+    // text grows the rows instead of cutting the size line off.
+    val typography = MaterialTheme.typography
+    val rowHeight = with(LocalDensity.current) {
+        88.dp + typography.labelMedium.lineHeight.toDp() + typography.labelSmall.lineHeight.toDp()
+    }
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
-            .height(230.dp)
+            .height(rowHeight * 2)
     ) {
         val columnWidth = maxWidth / 3
-        val rowHeight = 115.dp
 
         // Tiles keep one order so a tap always lands where it did yesterday; sizes change, places don't.
         categories.forEachIndexed { index, cat ->
@@ -163,15 +170,19 @@ internal fun CategoryItem(
         Text(
             text = name,
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(2.dp))
         
         val hasSize = sizeKnown
         
+        // One size line in sp, so the reserved space grows with the font instead of cutting the text off.
+        val sizeLineHeight = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
         Box(
             modifier = Modifier
-                .height(14.dp)
+                .height(sizeLineHeight)
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {

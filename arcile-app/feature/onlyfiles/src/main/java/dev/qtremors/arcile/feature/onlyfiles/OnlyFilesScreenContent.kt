@@ -81,8 +81,9 @@ internal fun OnlyFilesClipboardToolbar(
         count, count
     )
     val totalBytes = progress?.totalBytes?.takeIf { it > 0L }
+    val clipboardBytes = rememberVaultSelectionBytes(clipboard?.displayNodes.orEmpty(), viewModel)
     val subtitle = when {
-        progress == null -> formatBytes(context, clipboard?.displayNodes?.sumOf(VaultNodeMetadata::sizeBytes) ?: 0L)
+        progress == null -> clipboardBytes?.let { formatBytes(context, it) }
         totalBytes != null -> formatBytes(context, (totalBytes - progress.bytesTransferred).coerceAtLeast(0L))
         else -> pluralStringResource(
             UiR.plurals.transfer_progress_items, count, progress.completedTopLevelItems, count

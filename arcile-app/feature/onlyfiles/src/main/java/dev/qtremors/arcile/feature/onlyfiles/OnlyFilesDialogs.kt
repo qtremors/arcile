@@ -235,7 +235,12 @@ internal fun HealthDialog(
         title = { Text(stringResource(if (healthy) R.string.onlyfiles_health_title_ok else R.string.onlyfiles_health_title_problems)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(if (healthy) R.string.onlyfiles_health_ok else R.string.onlyfiles_health_problems))
+                // A quick check only finds files; only a full check can promise they open.
+                Text(stringResource(when {
+                    !healthy -> R.string.onlyfiles_health_problems
+                    report.mode == VaultHealthMode.FULL -> R.string.onlyfiles_health_ok
+                    else -> R.string.onlyfiles_health_ok_quick
+                }))
                 if (report.issues.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                         val shown = report.issues.take(MAX_SHOWN_ISSUES)

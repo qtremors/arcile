@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.qtremors.arcile.core.ui.containHorizontalScroll
 import dev.qtremors.arcile.core.storage.domain.CategoryStorage
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.LocalCategoryColors
@@ -33,6 +34,7 @@ internal fun CategoryLegend(
     val scrollState = rememberScrollState()
     Row(
         modifier = Modifier
+            .containHorizontalScroll()
             .horizontalScroll(scrollState)
             .fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space12)

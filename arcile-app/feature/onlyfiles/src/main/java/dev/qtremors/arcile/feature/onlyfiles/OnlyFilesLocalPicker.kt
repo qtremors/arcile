@@ -22,11 +22,14 @@ internal data class OnlyFilesLocalPickerState(
     val entries: List<FileModel> = emptyList(),
     val selectedPaths: Set<String> = emptySet(),
     val isLoading: Boolean = false,
-    val volumes: List<StorageVolume> = emptyList()
+    val volumes: List<StorageVolume> = emptyList(),
+    /** The open folder is a vault backup, so a restore can take it. */
+    val holdsBackup: Boolean = false
 ) {
     val canChoose: Boolean get() = !isLoading && when (mode) {
         OnlyFilesLocalPickerMode.IMPORT_FILES, OnlyFilesLocalPickerMode.MOVE_FILES_IN -> selectedPaths.isNotEmpty()
-        OnlyFilesLocalPickerMode.IMPORT_FOLDER, OnlyFilesLocalPickerMode.BACKUP_SOURCE -> current != null
+        OnlyFilesLocalPickerMode.IMPORT_FOLDER -> current != null
+        OnlyFilesLocalPickerMode.BACKUP_SOURCE -> current != null && holdsBackup
         OnlyFilesLocalPickerMode.EXPORT, OnlyFilesLocalPickerMode.MOVE_OUT,
         OnlyFilesLocalPickerMode.BACKUP_DESTINATION -> current?.canSave == true
     }

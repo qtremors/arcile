@@ -32,6 +32,19 @@ import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import androidx.compose.material3.ButtonDefaults
 
+/** Replaces the dialog's own title, line and button text; null keeps that part. */
+data class DeleteDialogWording(
+    val title: String? = null,
+    val description: String? = null,
+    val confirmLabel: String? = null
+)
+
+/** Caller content under the summary, such as the files going and a consent row that gates confirm. */
+class DeleteDialogDetails(
+    val confirmEnabled: Boolean = true,
+    val content: @Composable () -> Unit
+)
+
 @Composable
 fun DeleteConfirmationDialog(
     selectedCount: Int,
@@ -43,8 +56,14 @@ fun DeleteConfirmationDialog(
     decision: DeleteDecision? = null,
     isShredChecked: Boolean = false,
     onToggleShred: (() -> Unit)? = null,
-    showPermanentDeleteToggle: Boolean = true
+    showPermanentDeleteToggle: Boolean = true,
+    /** Wording for callers such as Trash, where "skips the Trash Bin" isn't true. */
+    wording: DeleteDialogWording? = null,
+    details: DeleteDialogDetails? = null
 ) {
+    val descriptionOverride = wording?.description
+    val titleOverride = wording?.title
+    val confirmLabelOverride = wording?.confirmLabel
     val haptics = dev.qtremors.arcile.core.ui.rememberArcileHaptics()
     val permanentlyDeleteLabel = stringResource(R.string.permanently_delete_checkbox)
     val resolvedDecision = decision ?: DeleteDecision(
@@ -61,13 +80,13 @@ fun DeleteConfirmationDialog(
         isPermanentDeleteChecked -> DeleteDestination.Permanent
         else -> resolvedDecision.destination
     }
-    val destinationLabel = when (effectiveDestination) {
+    val destinationLabel = titleOverride ?: when (effectiveDestination) {
         DeleteDestination.Trash -> stringResource(R.string.delete_destination_trash)
         DeleteDestination.Permanent -> stringResource(R.string.delete_destination_permanent)
         DeleteDestination.AndroidSystemConfirmation -> stringResource(R.string.delete_destination_android)
         DeleteDestination.MixedBlocked -> stringResource(R.string.delete_destination_mixed)
     }
-    val description = when (effectiveDestination) {
+    val description = descriptionOverride ?: when (effectiveDestination) {
         DeleteDestination.Trash -> stringResource(R.string.delete_decision_trash_description)
         DeleteDestination.Permanent -> stringResource(R.string.delete_decision_permanent_description)
         DeleteDestination.AndroidSystemConfirmation -> stringResource(R.string.delete_decision_android_description)
@@ -84,6 +103,7 @@ fun DeleteConfirmationDialog(
         filesLabel.takeIf { resolvedDecision.fileCount > 0 },
         foldersLabel.takeIf { resolvedDecision.folderCount > 0 },
         formatFileSize(androidx.compose.ui.platform.LocalContext.current, resolvedDecision.totalBytes)
+            .takeIf { resolvedDecision.totalBytes > 0 }
     ).joinToString(" • ")
 
     AlertDialog(
@@ -160,6 +180,8 @@ fun DeleteConfirmationDialog(
                     }
                 }
 
+                details?.content?.invoke()
+
                 if (showPermanentDeleteToggle && resolvedDecision.destination != DeleteDestination.MixedBlocked) {
                     val showShred = isPermanentDeleteChecked && onToggleShred != null
                     val rowCount = if (showShred) 2 else 1
@@ -200,6 +222,7 @@ fun DeleteConfirmationDialog(
                 }
                 Button(
                     onClick = confirmClick,
+                    enabled = details?.confirmEnabled ?: true,
                     shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
                     colors = if (irreversible) {
                         ButtonDefaults.buttonColors(
@@ -217,7 +240,7 @@ fun DeleteConfirmationDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        if (resolvedDecision.destination == DeleteDestination.Trash && !isPermanentDeleteChecked)
+                        confirmLabelOverride ?: if (resolvedDecision.destination == DeleteDestination.Trash && !isPermanentDeleteChecked)
                             stringResource(R.string.move_to_trash)
                         else
                             stringResource(R.string.delete)

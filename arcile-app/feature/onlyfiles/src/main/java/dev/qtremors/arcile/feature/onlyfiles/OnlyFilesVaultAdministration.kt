@@ -245,13 +245,20 @@ internal fun DeleteVaultDialog(name: String, onDismiss: () -> Unit, onDelete: (S
 }
 
 @Composable
-internal fun ConfirmationDialog(title: String, message: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmationDialog(
+    title: String,
+    message: String,
+    onDismiss: () -> Unit,
+    // The button names what happens rather than a generic Continue.
+    confirmLabel: String = stringResource(R.string.onlyfiles_remove),
+    onConfirm: () -> Unit
+) {
     AlertDialog(
         onDismissRequest = onDismiss, title = { Text(title) }, text = { Text(message) },
         confirmButton = {
             Button(
                 onClick = withTapHaptic(onConfirm),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(stringResource(R.string.onlyfiles_continue)) }
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) { Text(confirmLabel) }
         },
         dismissButton = {
             TextButton(

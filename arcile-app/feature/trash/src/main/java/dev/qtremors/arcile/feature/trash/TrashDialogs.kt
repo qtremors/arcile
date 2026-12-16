@@ -90,34 +90,40 @@ internal fun TrashPropertiesDialog(
         text = {
             val model = properties ?: return@AlertDialog
             val context = androidx.compose.ui.platform.LocalContext.current
+            val formatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
+            val single = model.single
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(model.title, style = MaterialTheme.typography.titleMedium)
-                Column {
-                    Text(
-                        text = stringResource(R.string.properties_size),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                Text(
+                    text = single?.fileModel?.name
+                        ?: androidx.compose.ui.res.pluralStringResource(R.plurals.selected_count, model.items.size, model.items.size),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                TrashPropertyRow(
+                    stringResource(R.string.properties_size),
+                    dev.qtremors.arcile.core.presentation.formatFileSize(context, model.totalSizeBytes)
+                )
+                if (single != null) {
+                    TrashPropertyRow(stringResource(R.string.trash_properties_deleted_from), single.originalLocationLabel())
+                    TrashPropertyRow(
+                        stringResource(R.string.trash_properties_deleted),
+                        formatter.format(java.util.Date(single.deletionTime))
                     )
-                    Text(
-                        text = dev.qtremors.arcile.core.presentation.formatFileSize(context, model.totalSizeBytes),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
+                    TrashPropertyRow(
+                        stringResource(R.string.trash_properties_restores),
+                        stringResource(
+                            when (single.restoreStatus) {
+                                TrashRestoreStatus.ORIGINAL_AVAILABLE -> R.string.trash_properties_restores_original
+                                TrashRestoreStatus.ORIGINAL_CONFLICT_RENAME -> R.string.trash_properties_restores_renamed
+                                TrashRestoreStatus.DESTINATION_REQUIRED,
+                                TrashRestoreStatus.RECOVERED_ITEM -> R.string.trash_properties_restores_choose
+                            }
+                        )
                     )
-                }
-                model.rows.forEach { (label, value) ->
-                    Column {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = value,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                } else {
+                    TrashPropertyRow(stringResource(R.string.properties_files), model.fileCount.toString())
+                    TrashPropertyRow(stringResource(R.string.properties_folders), model.folderCount.toString())
+                    if (model.needFolderCount > 0) {
+                        TrashPropertyRow(stringResource(R.string.trash_properties_need_folder), model.needFolderCount.toString())
                     }
                 }
             }
@@ -129,6 +135,23 @@ internal fun TrashPropertiesDialog(
             )
         }
     )
+}
+
+@Composable
+private fun TrashPropertyRow(label: String, value: String) {
+    Column {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 @Composable

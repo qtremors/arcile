@@ -3,9 +3,9 @@
     <string name="restore">Restore</string>
     <string name="empty_trash">Empty trash</string>
     <string name="empty_trash_title">Empty Trash?</string>
-    <string name="empty_trash_description">All items in the trash will be permanently deleted. This action cannot be undone.</string>
+    <string name="empty_trash_description">Removes everything in the Trash Bin.</string>
     <string name="trash_is_empty">Trash Is Empty</string>
-    <string name="trash_empty_description">Files you delete from permanent storage stay here until you restore them or empty the Trash.</string>
+    <string name="trash_empty_description">Deleted files stay here until you restore them or empty the Trash.</string>
     <string name="select_restore_destination_title">Restore To</string>
     <string name="trash_restore_here">Restore here</string>
     <string name="deleted_at">Deleted: %1$s</string>
@@ -24,6 +24,16 @@
     <string name="trash_restore_item_action">Restore %1$s</string>
     <string name="trash_restore_item_title">Restore “%1$s”?</string>
     <string name="trash_restore_original_description">Back to %1$s.</string>
+    <string name="trash_properties_deleted_from">Deleted from</string>
+    <string name="trash_properties_deleted">Deleted</string>
+    <string name="trash_properties_restores">Restores</string>
+    <string name="trash_properties_restores_original">To where it was</string>
+    <string name="trash_properties_restores_renamed">To where it was, renamed</string>
+    <string name="trash_properties_restores_choose">To a folder you choose</string>
+    <string name="trash_properties_need_folder">Need a folder</string>
+    <string name="trash_delete_permanently_description">Removes from the Trash Bin.</string>
+    <string name="trash_filter_empty">Nothing in this filter</string>
+    <string name="trash_restored_as">Restored as %1$s</string>
     <string name="trash_restore_rename_description">An item with the same name exists in the original folder. The restored item will be renamed.</string>
     <string name="trash_restore_choose_folder_description">You’ll choose where to restore this item.</string>
     <string name="trash_restore_destination_description">Its original location is unavailable, so you’ll choose where to restore it.</string>
@@ -35,8 +45,10 @@
     <string name="tools_title">Utilities</string>
     <string name="storage_cleaner_title">Storage Cleaner</string>
     <string name="cleaner_scanning">Scanning indexed storage…</string>
+    <string name="cleaner_scanning_short">Scanning…</string>
     <string name="cleaner_checking_duplicates">Checking file contents for duplicates…</string>
     <string name="cleaner_tap_to_scan">Tap to scan</string>
+    <string name="cleaner_out_of_date">Out of date</string>
     <plurals name="cleaner_scan_count"><item quantity="one">%1$d item scanned</item><item quantity="other">%1$d items scanned</item></plurals>
     <plurals name="cleaner_scan_progress"><item quantity="one">%1$d item scanned • %2$d%%</item><item quantity="other">%1$d items scanned • %2$d%%</item></plurals>
     <plurals name="cleaner_scan_progress_eta"><item quantity="one">%1$d item scanned • %2$d%% • about %3$s left</item><item quantity="other">%1$d items scanned • %2$d%% • about %3$s left</item></plurals>
@@ -71,11 +83,11 @@
     <string name="cleaner_empty">Nothing found</string>
     <plurals name="cleaner_group_stat"><item quantity="one">%1$d file • %2$s</item><item quantity="other">%1$d files • %2$s</item></plurals>
     <plurals name="cleaner_group_folder_stat"><item quantity="one">%1$d folder</item><item quantity="other">%1$d folders</item></plurals>
+    <string name="cleaner_duplicate_size_each">%1$s each</string>
     <plurals name="cleaner_duplicate_count"><item quantity="one">%1$d file</item><item quantity="other">%1$d files</item></plurals>
     <string name="cleaner_select_all">Select all</string>
     <string name="clean_selected_summary">Move %1$d to Trash • %2$s</string>
-    <plurals name="clean_confirm_message"><item quantity="one">%1$d file goes to the Trash Bin. You can restore it from there.</item><item quantity="other">%1$d files go to the Trash Bin. You can restore them from there.</item></plurals>
-    <string name="cleaner_confirm_file_detail">%1$s • %2$s risk</string>
+    <plurals name="cleaner_confirm_more"><item quantity="one">%1$d more file</item><item quantity="other">%1$d more files</item></plurals>
     <string name="cleaner_high_risk_acknowledge">I reviewed these high-risk files and still want to move them to Trash.</string>
     <string name="cleaner_risk_low">Low risk</string>
     <string name="cleaner_risk_review">Needs review</string>
@@ -89,21 +101,23 @@
     <string name="cleaner_reason_app_like">Related to app</string>
     <string name="cleaner_reason_arcile_internal">Arcile internal</string>
     <string name="cleaner_reason_system_owned">System-owned path</string>
-    <string name="cleaner_risk_info_title">About Cleanup Risk</string>
-    <string name="cleaner_risk_info_description">Low risk files are usually temporary cleanup targets. Needs review files are in personal or media folders. High risk files are in app, Android, or Arcile-managed locations and require explicit confirmation before cleanup.</string>
+    <string name="cleaner_reason_hides_media">Hides media from galleries</string>
+    <string name="cleaner_risk_info_title">Cleanup Risk</string>
+    <string name="cleaner_risk_low_info">Temporary files and caches.</string>
+    <string name="cleaner_risk_review_info">In your personal or media folders.</string>
+    <string name="cleaner_risk_high_info">In app, Android or Arcile folders. You confirm before these are cleaned.</string>
     <string name="cleaner_compare">Compare</string>
     <string name="cleaner_compare_title">Compare Duplicates</string>
     <string name="cleaner_compare_empty">Select or open a duplicate group with at least two files to compare.</string>
-    <string name="cleaner_keep_file">Keep file</string>
-    <string name="cleaner_move_file_to_trash">Move file to Trash</string>
-    <string name="cleaner_delete_this_file">Move this file to Trash</string>
+    <string name="cleaner_choice_keep">Keep</string>
+    <string name="cleaner_choice_trash">Trash</string>
     <string name="cleaner_delete_selected">Move selected to Trash</string>
-    <string name="cleaner_ignore_file">Ignore item</string>
-    <string name="cleaner_ignored_items">Ignored everywhere</string>
-    <string name="cleaner_ignored_items_description">These exact files and folders are excluded from every cleaner.</string>
-    <string name="cleaner_ignored_patterns_note">Pattern rules are separate and apply only to the cleaner where you create them.</string>
-    <string name="cleaner_no_ignored_items">No ignored files or folders</string>
-    <string name="cleaner_no_ignored_items_description">Items you ignore from a cleaner list will appear here.</string>
+    <string name="cleaner_ignore_file">Ignore</string>
+    <string name="cleaner_ignored_items">Ignored Items</string>
+    <string name="cleaner_ignored_item">Ignored %1$s</string>
+    <string name="cleaner_ignored_items_description">Left out of every cleaner.</string>
+    <string name="cleaner_ignored_patterns_note">Name and location rules are in each cleaner\'s settings.</string>
+    <string name="cleaner_no_ignored_items">Nothing ignored</string>
     <string name="cleaner_restore_item">Stop ignoring</string>
     <string name="cleaner_section_settings_title">%1$s Rules</string>
     <string name="cleaner_section_settings_description">Changes here apply only to %1$s.</string>
@@ -119,6 +133,8 @@
     <string name="cleaner_large_threshold_mb">Large file threshold (MB)</string>
     <string name="cleaner_old_download_age_days">Old download age (days)</string>
     <plurals name="clean_success"><item quantity="one">Moved %1$d file to Trash</item><item quantity="other">Moved %1$d files to Trash</item></plurals>
+    <plurals name="clean_success_folders"><item quantity="one">Moved %1$d folder to Trash</item><item quantity="other">Moved %1$d folders to Trash</item></plurals>
+    <plurals name="clean_success_items"><item quantity="one">Moved %1$d item to Trash</item><item quantity="other">Moved %1$d items to Trash</item></plurals>
     <string name="clean_failed">Could not clean selected files</string>
 
     <!-- Additional Deletion & Trash Bin -->
@@ -135,7 +151,7 @@
     <string name="delete_irreversible_warning">This can\'t be undone.</string>
     <string name="move_to_trash">Move to Trash</string>
     <string name="undo">Undo</string>
-    <string name="delete_permanently">Delete Permanently</string>
+    <string name="delete_permanently">Delete permanently</string>
     <string name="select_all">Select all</string>
     <string name="list_view">List view</string>
     <string name="grid_view">Grid view</string>
@@ -178,6 +194,7 @@
     <string name="quick_access_section_system">System Folders</string>
     <string name="quick_access_section_storage">Storage</string>
     <string name="root_storage">Root Storage</string>
+    <string name="quick_access_root_chip">Root</string>
     <string name="quick_access_section_apps">App Folders</string>
     <string name="quick_access_section_files">Files App</string>
     <string name="quick_access_section_custom">Custom Folders</string>

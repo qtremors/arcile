@@ -44,13 +44,21 @@ internal fun TrashBody(
                     modifier = Modifier.fillMaxSize()
                 )
             }
+            // The filter chips stay above this, so another filter is one tap away.
+            !showSearchBar && state.visibleTrashFiles.isEmpty() && !state.isLoading -> EmptyState(
+                variant = EmptyStateVariant.Trash,
+                title = stringResource(R.string.trash_filter_empty),
+                modifier = Modifier.fillMaxSize()
+            )
             else -> TrashList(
                 files = if (showSearchBar) state.searchResults else state.visibleTrashFiles,
                 selectedFiles = state.selectedFiles,
                 onToggleSelection = onToggleSelection,
                 onOpenFile = onOpenFile,
                 onRequestRestore = onRequestRestore,
-                contentPadding = PaddingValues(bottom = bottomContentPadding)
+                contentPadding = PaddingValues(bottom = bottomContentPadding),
+                groupByDate = state.sortOption == TrashSortOption.DELETED_NEWEST ||
+                    state.sortOption == TrashSortOption.DELETED_OLDEST
             )
         }
     }

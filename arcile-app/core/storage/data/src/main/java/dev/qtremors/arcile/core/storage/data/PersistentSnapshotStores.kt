@@ -132,9 +132,13 @@ class StorageCleanerSnapshotStore @Inject constructor(
         groupTypes: Set<CleanerGroupType> = CleanerGroupType.entries.toSet()
     ): CachedStorageCleanerResult? = withContext(dispatchers.io) {
         val entity = dao.get(key(rootPaths, limits, rules, groupTypes)) ?: return@withContext null
+        // Both sides are already absolute storage paths; File() would rewrite them off-device.
+        val ignoredPaths = rules.normalized().ignoredPaths.map { it.removeSuffix("/") }
         runCatchingPreservingCancellation {
             CachedStorageCleanerResult(
-                result = json.decodeFromString<CachedCleanerResult>(entity.payloadJson).toDomain(),
+                // Ignored files aren't part of the key, so one ignore doesn't discard every saved scan.
+                result = json.decodeFromString<CachedCleanerResult>(entity.payloadJson).toDomain()
+                    .withoutCandidates { path -> ignoredPaths.any { path == it || path.startsWith("$it/") } },
                 cachedAt = entity.cachedAt
             )
         }.getOrNull()
@@ -171,26 +175,7 @@ class StorageCleanerSnapshotStore @Inject constructor(
             val cached = runCatchingPreservingCancellation {
                 json.decodeFromString<CachedCleanerResult>(entity.payloadJson).toDomain()
             }.getOrNull() ?: return@forEach
-            val updated = cached.copy(
-                groups = cached.groups.map { group ->
-                    val remaining = group.candidates.filterNot { it.absolutePath in normalizedPaths }
-                    group.copy(
-                        candidates = if (
-                            group.type == CleanerGroupType.Duplicates ||
-                            group.type == CleanerGroupType.FilenameVersions
-                        ) {
-                            remaining.groupBy {
-                                it.duplicateGroupKey ?: it.filenameVersionMetadata?.familyKey ?: it.absolutePath
-                            }
-                                .values
-                                .filter { it.size > 1 }
-                                .flatten()
-                        } else {
-                            remaining
-                        }
-                    )
-                }
-            )
+            val updated = cached.withoutCandidates { it in normalizedPaths }
             dao.upsert(
                 entity.copy(
                     payloadJson = json.encodeToString(CachedCleanerResult.from(updated)),
@@ -200,22 +185,48 @@ class StorageCleanerSnapshotStore @Inject constructor(
         }
     }
 
+    /**
+     * Only the rules of the sections a result holds go into its key: changing Filename Versions
+     * rules used to discard every other section's saved scan. Ignored files are applied on read.
+     */
     private fun key(
         rootPaths: List<String>,
         limits: StorageCleanerScanLimits,
         rules: StorageCleanerRules,
         groupTypes: Set<CleanerGroupType>
     ): String =
-        "cleaner:v2:${rootPathsKey(rootPaths)}:${groupTypes.map { it.name }.sorted().joinToString(",")}:" +
+        "cleaner:v3:${rootPathsKey(rootPaths)}:${groupTypes.map { it.name }.sorted().joinToString(",")}:" +
             "${limits.maxFiles}:${limits.maxDepth}:${limits.maxCandidatesPerGroup}:" +
-            "${limits.largeFileThresholdBytes}:${limits.oldDownloadAgeMs}:${rules.normalized().stableHash()}"
+            "${limits.largeFileThresholdBytes}:${limits.oldDownloadAgeMs}:${rules.normalized().sectionsHash(groupTypes)}"
 
     private fun rootPathsKey(rootPaths: List<String>): String =
         rootPaths.map { File(it).absolutePath }.distinct().sorted().joinToString("|")
 
-    private fun StorageCleanerRules.stableHash(): String =
-        Json.encodeToString(this).sha256()
+    private fun StorageCleanerRules.sectionsHash(groupTypes: Set<CleanerGroupType>): String =
+        Json.encodeToString(groupTypes.sortedBy { it.name }.map(::section)).sha256()
 }
+
+/** Drops matching candidates; duplicate sets and version families left with one member go too. */
+private fun StorageCleanerResult.withoutCandidates(drop: (String) -> Boolean): StorageCleanerResult = copy(
+    groups = groups.map { group ->
+        val remaining = group.candidates.filterNot { drop(it.absolutePath) }
+        group.copy(
+            candidates = if (
+                group.type == CleanerGroupType.Duplicates ||
+                group.type == CleanerGroupType.FilenameVersions
+            ) {
+                remaining.groupBy {
+                    it.duplicateGroupKey ?: it.filenameVersionMetadata?.familyKey ?: it.absolutePath
+                }
+                    .values
+                    .filter { it.size > 1 }
+                    .flatten()
+            } else {
+                remaining
+            }
+        )
+    }
+)
 
 internal fun StorageScope.cacheKey(): String =
     when (this) {

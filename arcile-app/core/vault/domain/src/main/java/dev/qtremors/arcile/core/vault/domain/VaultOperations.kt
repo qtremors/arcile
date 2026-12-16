@@ -228,7 +228,9 @@ data class VaultHealthIssue(
     val severity: VaultHealthSeverity,
     val code: String,
     val objectIdentity: String? = null,
-    val message: String
+    val message: String,
+    /** The affected file's name, shown only inside the unlocked vault so the person knows which one. */
+    val itemName: String? = null
 )
 
 data class VaultHealthReport(

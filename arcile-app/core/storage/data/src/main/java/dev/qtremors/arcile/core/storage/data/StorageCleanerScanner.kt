@@ -177,7 +177,10 @@ class DefaultStorageCleanerScanner(
             if (!isPathIgnored(snapshot.absolutePath, normalizedRules.ignoredPaths)) {
                 if (!snapshot.isDirectory) {
                     duplicateFiles?.add(snapshot)
-                    versionFiles?.add(snapshot)
+                    // Section exclusions apply before families form, as every other section's do.
+                    if (normalizedRules.includes(CleanerGroupType.FilenameVersions, snapshot)) {
+                        versionFiles?.add(snapshot)
+                    }
                 }
                 val matchingGroups = matchingGroups(
                     file = snapshot,
@@ -593,7 +596,9 @@ class DefaultStorageCleanerScanner(
                 // Directory contains vault headers - prune this entire vault root
                 continue
             }
-            if (children.isEmpty() && depth > 0) {
+            // Android creates and recreates its standard folders; empty, they aren't clutter.
+            val isStandardFolder = depth == 1 && current.name.lowercase(Locale.ROOT) in standardFolderNames
+            if (children.isEmpty() && depth > 0 && !isStandardFolder) {
                 scannedFiles++
                 onSnapshot(
                     current.toSnapshot(
@@ -676,6 +681,8 @@ class DefaultStorageCleanerScanner(
         if (file.name.lowercase(Locale.ROOT).endsWith(".tmp") || lowerPath.endsWith(".temp")) {
             reasons += CleanerRiskReason.TemporaryOrCache
         }
+        // Removing it puts the folder's hidden media into every gallery.
+        if (file.name.lowercase(Locale.ROOT) == ".nomedia") reasons += CleanerRiskReason.HidesMedia
 
         val level = when {
             reasons.any {
@@ -685,7 +692,7 @@ class DefaultStorageCleanerScanner(
             reasons.any {
                 it == CleanerRiskReason.UserFolder || it == CleanerRiskReason.MediaFolder ||
                     it == CleanerRiskReason.LogFile || it == CleanerRiskReason.BackupFile ||
-                    it == CleanerRiskReason.DumpFile
+                    it == CleanerRiskReason.DumpFile || it == CleanerRiskReason.HidesMedia
             } -> CleanerRiskLevel.Review
             else -> CleanerRiskLevel.Low
         }
@@ -794,6 +801,11 @@ class DefaultStorageCleanerScanner(
         val markerFileNames = setOf(".nomedia", "desktop.ini", "thumbs.db", ".ds_store")
         val tempOrCacheFolderNames = setOf("temp", "tmp", "cache", "caches")
         val userFolderNames = setOf("download", "downloads", "documents", "document")
+        // Environment.DIRECTORY_* at the top of a volume.
+        val standardFolderNames = setOf(
+            "alarms", "audiobooks", "dcim", "documents", "download", "movies", "music",
+            "notifications", "pictures", "podcasts", "recordings", "ringtones"
+        )
         val mediaFolderNames = setOf("dcim", "pictures", "picture", "movies", "movie", "videos", "video")
         val packageSegmentRegex = Regex("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){1,}")
         const val SAMPLE_WINDOW_BYTES = 4096

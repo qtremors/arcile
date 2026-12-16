@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -31,11 +29,9 @@ import dev.qtremors.arcile.core.storage.domain.CleanerCandidate
 import dev.qtremors.arcile.core.storage.domain.FilenameVersionEvidence
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.rememberDateOnlyFormatter
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.bodyLargeMedium
 import dev.qtremors.arcile.core.ui.theme.bodyMediumBold
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
-import dev.qtremors.arcile.core.ui.withTapHaptic
 import java.util.Date
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -152,59 +148,58 @@ private fun FilenameVersionFileRow(
         onToggle = onToggle,
         onOpenFile = onOpenFile,
         onOpenContainingFolder = onOpenContainingFolder,
+        // Size shares the name's line so Ignore can reach the row's edge (see CleanerCandidateRow).
         content = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = file.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isLikelyNewest) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (isLikelyNewest) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ) {
-                        Text(
-                            text = stringResource(R.string.cleaner_likely_newest),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = file.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (isLikelyNewest) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (isLikelyNewest) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ) {
+                            Text(
+                                text = stringResource(R.string.cleaner_likely_newest),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = formatFileSize(LocalContext.current, file.size),
+                    style = MaterialTheme.typography.bodyMediumBold
+                )
             }
         },
         supportingContent = {
-            Column {
+            // One line: where and when, then Ignore, as in the other cleaner lists.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // The name is on the line above; the folder alone leaves room for the date.
+                val folder = cleanerFolderLabel(file.absolutePath)
+                val date = dateFormatter.format(Date(file.lastModified))
                 Text(
-                    text = cleanFilePath(file.absolutePath) + " • " +
-                        dateFormatter.format(Date(file.lastModified)),
+                    text = "$folder • $date",
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(
-                        onClick = withTapHaptic { onIgnoreFile(file.absolutePath) },
-                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                    ) {
-                        Text(stringResource(R.string.cleaner_ignore_file))
-                    }
-                }
+                CleanerIgnoreButton(onClick = { onIgnoreFile(file.absolutePath) })
             }
-        },
-        trailingContent = {
-            Text(
-                text = formatFileSize(LocalContext.current, file.size),
-                style = MaterialTheme.typography.bodyMediumBold
-            )
         }
     )
 }

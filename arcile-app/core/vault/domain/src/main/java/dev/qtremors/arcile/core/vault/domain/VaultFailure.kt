@@ -22,7 +22,7 @@ sealed class VaultFailure(message: String, cause: Throwable? = null) : Exception
     class InvalidPath(message: String, cause: Throwable? = null) : VaultFailure(message, cause)
     class StaleRegistration : VaultFailure("The registered folder belongs to a different vault")
     class DuplicateVault(val vaultId: VaultId) : VaultFailure("Vault ${vaultId.value} is already registered")
-    class FolderNotEmpty : VaultFailure("A portable vault can only be created in an empty folder")
+    class FolderNotEmpty : VaultFailure("The vault's folder already has files in it")
     class SymlinkRejected(val displayName: String) : VaultFailure("Symbolic link $displayName was skipped")
     class InsufficientSpace(val requiredBytes: Long, val availableBytes: Long) :
         VaultFailure("Not enough space: $requiredBytes bytes required, $availableBytes available")

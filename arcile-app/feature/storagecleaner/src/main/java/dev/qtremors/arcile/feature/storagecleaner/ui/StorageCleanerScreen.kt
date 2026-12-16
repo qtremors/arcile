@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,7 +64,8 @@ internal fun StorageCleanerScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val haptics = rememberArcileHaptics()
     var showIgnoredItems by rememberSaveable { mutableStateOf(false) }
-    val isOverviewPullRefreshing = state.isPullToRefreshing &&
+    // The scan card shows progress once scanning starts; the spinner sat on its text.
+    val isOverviewPullRefreshing = state.isPullToRefreshing && !state.isScanning &&
         state.scanningGroups == CleanerGroupType.entries.toSet()
 
     LaunchedEffect(state.successMessage) {
@@ -72,7 +73,7 @@ internal fun StorageCleanerScreen(
             haptics.success()
             onFeedback(
                 ArcileFeedbackEvent(
-                    message = UiText.PluralResource(R.plurals.clean_success, message.cleanedCount, listOf(message.cleanedCount)),
+                    message = message.feedbackText(),
                     severity = ArcileFeedbackSeverity.Success,
                     actionLabel = message.undoTrashIds.takeIf { it.isNotEmpty() }?.let {
                         UiText.StringResource(R.string.undo)
@@ -119,7 +120,8 @@ internal fun StorageCleanerScreen(
                     TopBarActionGroup(
                         actions = listOf(
                             ToolbarAction(
-                                icon = Icons.Default.Settings,
+                                // It opens the ignored list, not settings.
+                                icon = Icons.Default.VisibilityOff,
                                 contentDescription = stringResource(R.string.cleaner_ignored_items),
                                 onClick = { showIgnoredItems = true }
                             )
@@ -186,8 +188,11 @@ internal fun StorageCleanerScreen(
                         count = CleanerGroupType.entries.size,
                         modifier = Modifier.padding(horizontal = 16.dp),
                         isScanning = type in state.scanningGroups,
-                        scanProgress = state.scanProgress.takeIf { type in state.scanningGroups },
+                        // The scan card above carries the numbers; cards only say they're scanning.
+                        scanProgress = null,
                         isLoaded = type in state.loadedGroups,
+                        isRestoring = state.isRestoringCache,
+                        isStale = type in state.staleGroups,
                         selected = type == selectedGroup,
                         onClick = { onOpenGroup(type) }
                     )

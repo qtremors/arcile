@@ -29,7 +29,9 @@ enum class CleanerRiskReason {
     MediaFolder,
     AppLikeFolder,
     ArcileInternal,
-    SystemOwnedPath
+    SystemOwnedPath,
+    // Appended: saved scans store reasons by name.
+    HidesMedia
 }
 
 @Serializable

@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.home.ui
 
+import dev.qtremors.arcile.core.ui.containHorizontalScroll
 import dev.qtremors.arcile.core.ui.TextButtonLabelInset
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.theme.spacing
@@ -334,7 +335,7 @@ internal fun HomeScreen(
                                     )
                                     HomeSectionIds.UTILITIES -> if (displayedHomeUtilities.isNotEmpty()) {
                                         androidx.compose.foundation.lazy.LazyRow(
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier.containHorizontalScroll().fillMaxWidth(),
                                             contentPadding = PaddingValues(
                                                 horizontal = MaterialTheme.spacing.medium
                                             ),

@@ -1,5 +1,8 @@
 package dev.qtremors.arcile.feature.trash.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -56,6 +59,26 @@ class TrashListInteractionTest {
             .onNodeWithContentDescription("Restore holiday.jpg")
             .performClick()
         assertEquals(item.id, restoreItemId)
+    }
+
+    @Test
+    fun `day headers show only for deletion order`() {
+        var groupByDate by mutableStateOf(true)
+        composeRule.setContent {
+            ArcileTestTheme {
+                TrashList(
+                    files = listOf(testTrashItem()),
+                    selectedFiles = emptySet(),
+                    onToggleSelection = {},
+                    onOpenFile = {},
+                    onRequestRestore = {},
+                    groupByDate = groupByDate
+                )
+            }
+        }
+        composeRule.onNodeWithText("Today").assertExists()
+        groupByDate = false
+        composeRule.onNodeWithText("Today").assertDoesNotExist()
     }
 }
 

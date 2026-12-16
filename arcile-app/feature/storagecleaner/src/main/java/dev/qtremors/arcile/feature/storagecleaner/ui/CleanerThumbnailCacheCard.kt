@@ -73,7 +73,8 @@ internal fun CleanerThumbnailCacheCard(
                 // The trailing slot already leaves 16 dp; this keeps the label there, not 32 dp in.
                 modifier = Modifier.offset(x = TextButtonLabelInset),
                 onClick = withTapHaptic(onClear),
-                enabled = !state.isLoading && !state.isClearing,
+                // Nothing cached, nothing to clear.
+                enabled = !state.isLoading && !state.isClearing && state.stats.totalBytes > 0L,
                 shapes = ButtonDefaults.shapes()
             ) {
                 Text(stringResource(R.string.settings_clear_thumbnail_cache))

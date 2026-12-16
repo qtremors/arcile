@@ -66,7 +66,9 @@ internal fun TrashList(
     onToggleSelection: (String) -> Unit,
     onOpenFile: (FileModel) -> Unit,
     onRequestRestore: (String) -> Unit,
-    contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp)
+    contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
+    /** Day headers only make sense when the list is in deletion order. */
+    groupByDate: Boolean = true
 ) {
     val formatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
     val todayLabel = stringResource(R.string.today)
@@ -81,14 +83,16 @@ internal fun TrashList(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
             start = contentPadding.calculateStartPadding(layoutDirection) + inset,
-            top = contentPadding.calculateTopPadding(),
+            // Without day headers, the header's top gap keeps the first row off the filter chips.
+            top = contentPadding.calculateTopPadding() + if (groupByDate) 0.dp else 12.dp,
             end = contentPadding.calculateEndPadding(layoutDirection) + inset,
             bottom = contentPadding.calculateBottomPadding()
         ),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
     ) {
-        groupedTrash(files, todayLabel, yesterdayLabel, olderLabel).forEach { (label, groupItems) ->
-            item(key = "trash_header_$label") {
+        val groups = if (groupByDate) groupedTrash(files, todayLabel, yesterdayLabel, olderLabel) else listOf(null to files)
+        groups.forEach { (label, groupItems) ->
+            if (label != null) item(key = "trash_header_$label") {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
@@ -149,6 +153,8 @@ private fun TrashRow(
             onToggleSelection(trashItem.id)
         },
         shapes = expressiveSegmentedShapes(index, count),
+        // Three lines cross the list item's top-align breakpoint; centered, nothing sits high with a gap below.
+        verticalAlignment = Alignment.CenterVertically,
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -319,11 +325,14 @@ private fun groupedTrash(
         timeInMillis = todayStart
         add(Calendar.DAY_OF_YEAR, -1)
     }.timeInMillis
-    return listOf(
-        todayLabel to files.filter { it.deletionTime >= todayStart },
-        yesterdayLabel to files.filter { it.deletionTime in yesterdayStart until todayStart },
-        olderLabel to files.filter { it.deletionTime < yesterdayStart }
-    ).filter { it.second.isNotEmpty() }
+    // Groups follow the list's own order, so oldest first puts Older on top.
+    return files.groupBy {
+        when {
+            it.deletionTime >= todayStart -> todayLabel
+            it.deletionTime >= yesterdayStart -> yesterdayLabel
+            else -> olderLabel
+        }
+    }.toList()
 }
 
 private val TrashPreviewSize = 56.dp

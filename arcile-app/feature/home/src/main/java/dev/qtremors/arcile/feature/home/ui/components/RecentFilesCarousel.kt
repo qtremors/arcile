@@ -46,6 +46,7 @@ import coil3.request.CachePolicy
 import coil3.request.crossfade
 import coil3.request.ImageRequest
 import coil3.size.Precision
+import dev.qtremors.arcile.core.ui.containHorizontalScroll
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.FileCategories
 import dev.qtremors.arcile.core.storage.domain.FileModel
@@ -82,7 +83,7 @@ internal fun RecentFilesCarousel(
     onShareFile: (String) -> Unit = {}
 ) {
     val density = LocalDensity.current.density
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = modifier.containHorizontalScroll().fillMaxWidth()) {
         val availableWidthDp = maxWidth.value.roundToInt()
         val primaryWidth = homeCarouselItemWidthDp(availableWidthDp.toFloat()).dp
         val itemHeight = primaryWidth * HomeRecentFilesCarouselHeightRatio
@@ -241,11 +242,15 @@ internal fun RecentFileCarouselItem(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp)
+                    // Tall enough for a two-line name, and dark from the name's first line down: white text
+                    // keeps 4.5:1 even over the light theme's pale placeholder or a bright photo.
+                    .height(120.dp)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))
+                            0f to Color.Transparent,
+                            0.3f to Color.Black.copy(alpha = 0.55f),
+                            1f to Color.Black.copy(alpha = 0.8f)
                         )
                     )
             )

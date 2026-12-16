@@ -50,6 +50,8 @@ internal fun CleanerCategoryCard(
     isScanning: Boolean = false,
     scanProgress: StorageCleanerScanProgress? = null,
     isLoaded: Boolean = true,
+    isRestoring: Boolean = false,
+    isStale: Boolean = false,
     selected: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -68,28 +70,38 @@ internal fun CleanerCategoryCard(
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(cleanerDescription(type))
+                val outOfDate = stringResource(R.string.cleaner_out_of_date)
+                val scanning = stringResource(R.string.cleaner_scanning_short)
+                val result = when {
+                    group.candidates.isEmpty() -> null
+                    type == CleanerGroupType.EmptyFolders -> pluralStringResource(
+                        R.plurals.cleaner_group_folder_stat,
+                        group.candidates.size,
+                        group.candidates.size
+                    )
+                    // Marker files are usually empty: "4 files • 0 B" adds nothing.
+                    group.totalBytes == 0L -> pluralStringResource(
+                        R.plurals.folder_stats_files,
+                        group.candidates.size,
+                        group.candidates.size
+                    )
+                    else -> pluralStringResource(
+                        R.plurals.cleaner_group_stat,
+                        group.candidates.size,
+                        group.candidates.size,
+                        formatFileSize(LocalContext.current, group.totalBytes)
+                    )
+                }
                 Text(
-                    text = if (isScanning) {
-                        scanProgressText(scanProgress)
-                    } else if (group.candidates.isNotEmpty()) {
-                        if (type == CleanerGroupType.EmptyFolders) {
-                            pluralStringResource(
-                                R.plurals.cleaner_group_folder_stat,
-                                group.candidates.size,
-                                group.candidates.size
-                            )
-                        } else {
-                            pluralStringResource(
-                                R.plurals.cleaner_group_stat,
-                                group.candidates.size,
-                                group.candidates.size,
-                                formatFileSize(LocalContext.current, group.totalBytes)
-                            )
-                        }
-                    } else if (!isLoaded) {
-                        stringResource(R.string.cleaner_tap_to_scan)
-                    } else {
-                        stringResource(R.string.cleaner_empty)
+                    text = when {
+                        isScanning && scanProgress != null -> scanProgressText(scanProgress)
+                        // A rescan keeps the last result until the section finishes; say both.
+                        isScanning -> result?.let { "$it • $scanning" } ?: scanning
+                        // Blank, at full height, until saved results arrive.
+                        isRestoring && !isLoaded -> ""
+                        result != null -> if (isStale && isLoaded) "$result • $outOfDate" else result
+                        !isLoaded -> stringResource(R.string.cleaner_tap_to_scan)
+                        else -> stringResource(R.string.cleaner_empty)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = color,

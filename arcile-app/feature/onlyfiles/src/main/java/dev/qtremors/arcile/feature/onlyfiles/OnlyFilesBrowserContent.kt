@@ -81,6 +81,7 @@ import dev.qtremors.arcile.core.vault.domain.VaultImportState
 import dev.qtremors.arcile.core.vault.domain.VaultLocationKind
 import dev.qtremors.arcile.core.vault.domain.VaultNodeMetadata
 import dev.qtremors.arcile.core.vault.domain.VaultSummary
+import dev.qtremors.arcile.core.ui.category.storagePathLabel
 import java.text.DateFormat
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -506,10 +507,11 @@ private fun VaultCard(
                         Text(vault.name, style = MaterialTheme.typography.titleMedium)
                         Text(
                             if (vault.isAvailable) {
-                                stringResource(
+                                // A folder vault shows where it is, so two vaults never read the same.
+                                (vault.folderPath?.let { storagePathLabel(it) } ?: stringResource(
                                     if (vault.locationKind == VaultLocationKind.APP_PRIVATE) R.string.onlyfiles_app_storage
                                     else R.string.onlyfiles_user_folder
-                                ) + " \u2022 " + DateFormat.getDateInstance().format(vault.createdAtMillis)
+                                )) + " \u2022 " + DateFormat.getDateInstance().format(vault.createdAtMillis)
                             } else stringResource(R.string.onlyfiles_folder_unavailable),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

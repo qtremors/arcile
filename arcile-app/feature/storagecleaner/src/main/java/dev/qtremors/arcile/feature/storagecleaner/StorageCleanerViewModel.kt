@@ -43,6 +43,10 @@ internal data class StorageCleanerState(
     val isPullToRefreshing: Boolean = false,
     val scanningGroups: Set<CleanerGroupType> = emptySet(),
     val loadedGroups: Set<CleanerGroupType> = emptySet(),
+    /** True until saved results are read, so cards don't flash "Tap to scan" first. */
+    val isRestoringCache: Boolean = true,
+    /** Saved results a file change has since invalidated; opening the group rescans it. */
+    val staleGroups: Set<CleanerGroupType> = emptySet(),
     val scanProgress: StorageCleanerScanProgress? = null,
     val isCleaning: Boolean = false,
     val scannedFiles: Int = 0,
@@ -69,7 +73,9 @@ internal data class CleanerThumbnailCacheState(
 
 internal data class CleanerSuccessMessage(
     val cleanedCount: Int,
-    val undoTrashIds: List<String> = emptyList()
+    val undoTrashIds: List<String> = emptyList(),
+    /** How many were folders, so Empty Folders doesn't report "Moved 1 file". */
+    val folderCount: Int = 0
 )
 
 @HiltViewModel
@@ -103,7 +109,7 @@ internal class StorageCleanerViewModel @Inject constructor(
                     firstEmission = false
                     loadCachedGroups(rules)
                 } else {
-                    scanner.invalidateStorageCleaner()
+                    // Saved results are keyed by each section's own rules, so untouched sections stay valid.
                     val groupsToRefresh = pendingRuleRescanGroups.ifEmpty {
                         lastOpenedGroup?.let(::setOf).orEmpty()
                     }
@@ -112,9 +118,7 @@ internal class StorageCleanerViewModel @Inject constructor(
                         startScan(groupsToRefresh, force = true, clearMessages = true)
                     } else {
                         scanGeneration++
-                        _state.update { current ->
-                            current.copy(groups = emptyGroups(), loadedGroups = emptySet())
-                        }
+                        loadCachedGroups(rules)
                     }
                 }
             }
@@ -135,7 +139,10 @@ internal class StorageCleanerViewModel @Inject constructor(
                                 scanProgress = null
                             )
                         } else {
-                            current.copy(groups = current.groups.withoutPaths(event.paths.toSet()))
+                            current.copy(
+                                groups = current.groups.withoutPaths(event.paths.toSet()),
+                                staleGroups = current.staleGroups + current.loadedGroups
+                            )
                         }
                     }
                     if (groupsBeingViewed.isNotEmpty()) {
@@ -223,19 +230,27 @@ internal class StorageCleanerViewModel @Inject constructor(
         rules: StorageCleanerRules,
         expectedGeneration: Long = scanGeneration
     ) {
-        val indexedPaths = indexedPaths() ?: return
-        if (indexedPaths.isEmpty()) return
+        val indexedPaths = indexedPaths()
+        if (indexedPaths.isNullOrEmpty()) {
+            _state.update { it.copy(isRestoringCache = false) }
+            return
+        }
         val cachedGroups = coroutineScope {
             CleanerGroupType.entries.map { type ->
                 async { type to scanner.cachedScanForGroups(indexedPaths, setOf(type), rules = rules) }
             }.awaitAll()
         }
-        if (expectedGeneration != scanGeneration) return
+        if (expectedGeneration != scanGeneration) {
+            _state.update { it.copy(isRestoringCache = false) }
+            return
+        }
         _state.update { current ->
-            cachedGroups.fold(current) { state, (type, cached) ->
+            cachedGroups.fold(current.copy(isRestoringCache = false)) { state, (type, cached) ->
                 if (cached == null) state else state.copy(
                     groups = state.groups.merge(cached.result.groups),
                     loadedGroups = state.loadedGroups + type,
+                    // A file change resets cachedAt to 0; age alone doesn't make a result out of date.
+                    staleGroups = if (cached.cachedAt == 0L) state.staleGroups + type else state.staleGroups - type,
                     scannedFiles = maxOf(state.scannedFiles, cached.result.scannedFiles),
                     isPartial = state.isPartial || cached.result.isPartial
                 )
@@ -332,7 +347,9 @@ internal class StorageCleanerViewModel @Inject constructor(
                         val result = update.result
                         val isComplete = update.progress.phase == StorageCleanerScanPhase.Complete
                         current.copy(
-                            groups = result?.let { current.groups.merge(it.groups) } ?: current.groups,
+                            groups = result?.let {
+                                current.groups.merge(it.groups.settledIn(current.groups, update.progress, isComplete))
+                            } ?: current.groups,
                             scannedFiles = update.progress.scannedFiles,
                             isPartial = result?.isPartial ?: current.isPartial,
                             isScanning = !isComplete,
@@ -422,6 +439,10 @@ internal class StorageCleanerViewModel @Inject constructor(
             }
         }.filterValues { it.isNotEmpty() }
         lastCleanedGroups = removedByGroup.keys
+        val folderCount = removedByGroup.values.flatten()
+            .filter { it.isDirectory }
+            .mapTo(hashSetOf()) { it.absolutePath }
+            .size
         _state.update { current ->
             current.copy(
                 groups = groupsAfterCleanup,
@@ -441,7 +462,7 @@ internal class StorageCleanerViewModel @Inject constructor(
                 _state.update { current ->
                     current.copy(
                         isCleaning = false,
-                        successMessage = CleanerSuccessMessage(uniquePaths.size, undoIds)
+                        successMessage = CleanerSuccessMessage(uniquePaths.size, undoIds, folderCount)
                     )
                 }
             }
@@ -512,7 +533,11 @@ internal class StorageCleanerViewModel @Inject constructor(
     fun unignorePath(path: String) {
         if (path.isBlank()) return
         pendingRuleRescanGroups = lastOpenedGroup?.let(::setOf).orEmpty()
-        viewModelScope.launch { preferencesStore.unignorePath(path) }
+        viewModelScope.launch {
+            // The file may belong in any section, and saved scans left it out: mark them out of date.
+            scanner.invalidateStorageCleaner()
+            preferencesStore.unignorePath(path)
+        }
     }
 
     private companion object {
@@ -522,6 +547,19 @@ internal class StorageCleanerViewModel @Inject constructor(
 
 private fun emptyGroups(): List<CleanerGroup> =
     CleanerGroupType.entries.map { CleanerGroup(it, emptyList()) }
+
+/**
+ * Mid-scan, a group's earlier results stay until its own scan completes; otherwise a rescan
+ * after cleaning blanked the list while hashing ran. A group with nothing yet shows partial results.
+ */
+private fun List<CleanerGroup>.settledIn(
+    current: List<CleanerGroup>,
+    progress: StorageCleanerScanProgress,
+    isComplete: Boolean
+): List<CleanerGroup> = filter { update ->
+    isComplete || update.type in progress.completedGroups ||
+        current.firstOrNull { it.type == update.type }?.candidates.isNullOrEmpty()
+}
 
 private fun List<CleanerGroup>.merge(updates: List<CleanerGroup>): List<CleanerGroup> {
     val updatesByType = updates.associateBy { it.type }

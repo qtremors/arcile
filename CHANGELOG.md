@@ -1,10 +1,51 @@
 # Arcile Changelog
 
 > **Project:** Arcile
-> **Version:** 2.5.6
-> **Last Updated:** 2026-12-14
+> **Version:** 2.5.7
+> **Last Updated:** 2026-12-16
 
 ---
+
+## [2.5.7] - 2026-12-16
+
+### Added
+- Ignoring a file in Clean Junk can be undone.
+- Clean Junk's Cleanup Risk shows each risk as its list chip.
+- Trash Bin search matches the folder an item came from.
+- Vault health checks name the damaged or missing file.
+
+### Changed
+- Clean Junk's Move to Trash uses the shared delete dialog, previewing the files going with high-risk ones first.
+- Clean Junk rows show size beside the name, the folder below, and Ignore at the end.
+- Duplicate sets keep the oldest copy, and compare uses a Keep or Trash choice.
+- Select all leaves one copy of each duplicate and the newest of each version.
+- Rescans keep results on screen with one progress indicator.
+- Saved Clean Junk results that changed read "Out of date".
+- `.nomedia` files need review, since removing one shows hidden media.
+- Empty Folders skips Android's standard folders and shows no sizes.
+- Cleaning folders says "folders", and empty sizes are left out.
+- Ignored Items opens from its own icon, with shorter text.
+- Filename Versions and Marker Files have their own icons.
+- Trash Bin sorts without day headers unless sorted by deletion date.
+- Trash Bin Properties use plain labels, and selections show their size.
+- Empty Trash uses the shared delete dialog.
+- A restored item renamed for a conflict is named "name (1)", and the message says so.
+- Trashed folders show their size.
+- A new folder vault goes in its own folder, and the vault list shows where.
+- Add existing vault and Restore backup only accept a vault folder.
+- Vault backups start named after their vault.
+- Vault selections and the clipboard count what is inside folders.
+- Home category tiles grow with the font size, and Quick Access names Root briefly.
+- Recent Files names stay readable over light thumbnails.
+- Trash Bin and Activity rows are centered.
+- The folder picker names storage roots.
+
+### Fixed
+- Deleting permanently from the Trash Bin toolbar asks first.
+- Filename Versions follows its excluded names and locations.
+- Changing one cleaner's rules or ignoring a file no longer clears every cleaner's saved results.
+- Swiping past the end of a Home row no longer switches to Browse.
+- A missing vault file is reported once.
 
 ## [2.5.6] - 2026-12-14
 

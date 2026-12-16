@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
+import dev.qtremors.arcile.core.presentation.UiText
+import dev.qtremors.arcile.feature.storagecleaner.CleanerSuccessMessage
 import dev.qtremors.arcile.core.ui.TextButtonLabelInset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
@@ -24,15 +26,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.CleanerCandidate
+import dev.qtremors.arcile.core.storage.domain.CleanerRiskLevel
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.ArcileToggleRow
@@ -50,6 +55,7 @@ internal fun IgnoredItemsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Default.VisibilityOff, contentDescription = null) },
         title = { Text(stringResource(R.string.cleaner_ignored_items)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -64,28 +70,12 @@ internal fun IgnoredItemsDialog(
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.VisibilityOff,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.cleaner_no_ignored_items),
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Text(
-                                    text = stringResource(R.string.cleaner_no_ignored_items_description),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
+                        // The dialog's icon already says what this is; the row only says it's empty.
+                        Text(
+                            text = stringResource(R.string.cleaner_no_ignored_items),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(16.dp)
+                        )
                     }
                 } else {
                     val sortedPaths = ignoredPaths.sorted()
@@ -97,7 +87,6 @@ internal fun IgnoredItemsDialog(
                             val normalizedPath = path.trimEnd('/')
                             val ignoredItem = File(path)
                             val itemName = normalizedPath.substringAfterLast('/').ifBlank { path }
-                            val parentPath = normalizedPath.substringBeforeLast('/', "")
                             SegmentedListItem(
                                 shapes = expressiveSegmentedShapes(index, sortedPaths.size),
                                 colors = ListItemDefaults.segmentedColors(
@@ -116,7 +105,7 @@ internal fun IgnoredItemsDialog(
                                 },
                                 supportingContent = {
                                     Text(
-                                        text = cleanFilePath(parentPath).ifBlank { parentPath },
+                                        text = cleanerFolderLabel(normalizedPath),
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -160,6 +149,10 @@ internal fun IgnoredItemsDialog(
     )
 }
 
+/**
+ * What the shared delete dialog shows under its summary when cleaning: a few of the files going,
+ * high-risk ones first and always listed, then a count of the rest. The full list is the page behind.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun CleanerConfirmContent(
@@ -168,38 +161,53 @@ internal fun CleanerConfirmContent(
     highRiskAcknowledged: Boolean,
     onHighRiskAcknowledgedChange: (Boolean) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(pluralStringResource(R.plurals.clean_confirm_message, selectedCandidates.size, selectedCandidates.size))
-        LazyColumn(
-            modifier = Modifier.heightIn(max = 240.dp),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-        ) {
-            itemsIndexed(selectedCandidates, key = { _, candidate -> candidate.absolutePath }) { index, candidate ->
+    val preview = remember(selectedCandidates) { cleanerConfirmPreview(selectedCandidates) }
+    val remaining = selectedCandidates.size - preview.size
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            preview.forEachIndexed { index, candidate ->
                 SegmentedListItem(
-                    shapes = expressiveSegmentedShapes(index, selectedCandidates.size),
+                    shapes = expressiveSegmentedShapes(index, preview.size),
                     colors = ListItemDefaults.segmentedColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                     ),
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
+                    leadingContent = { CleanerFilePreview(file = candidate, size = 36.dp) },
                     supportingContent = {
                         Text(
-                            text = stringResource(
-                                R.string.cleaner_confirm_file_detail,
-                                formatFileSize(LocalContext.current, candidate.size),
-                                cleanerRiskLabel(candidate.riskLevel)
-                            ),
-                            color = cleanerRiskColor(candidate.riskLevel)
+                            text = when {
+                                candidate.riskLevel == CleanerRiskLevel.High -> cleanerRiskLabel(candidate.riskLevel)
+                                // An empty folder has no size; where it is says more.
+                                candidate.isDirectory -> cleanerFolderLabel(candidate.absolutePath)
+                                else -> formatFileSize(LocalContext.current, candidate.size)
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = if (candidate.riskLevel == CleanerRiskLevel.High) {
+                                cleanerRiskColor(candidate.riskLevel)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                     },
                     content = {
-                        Text(
-                            text = cleanFilePath(candidate.absolutePath).ifBlank { candidate.absolutePath },
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Text(text = candidate.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 )
             }
+        }
+        if (remaining > 0) {
+            Text(
+                text = pluralStringResource(R.plurals.cleaner_confirm_more, remaining, remaining),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         if (hasHighRisk) {
             ArcileToggleRow(
@@ -210,4 +218,27 @@ internal fun CleanerConfirmContent(
             )
         }
     }
+}
+
+/** High-risk files first (every one of them), then the largest, three at least. */
+internal fun cleanerConfirmPreview(candidates: List<CleanerCandidate>): List<CleanerCandidate> {
+    val highRisk = candidates.filter { it.riskLevel == CleanerRiskLevel.High }
+    // Then files that need review (a .nomedia), then the largest: what's worth a second look.
+    val rest = (candidates - highRisk.toSet()).sortedWith(
+        compareByDescending<CleanerCandidate> { it.riskLevel == CleanerRiskLevel.Review }
+            .thenByDescending { it.size }
+    )
+    return highRisk + rest.take((CONFIRM_PREVIEW_ROWS - highRisk.size).coerceAtLeast(0))
+}
+
+private const val CONFIRM_PREVIEW_ROWS = 3
+
+/** "Moved 3 files", "Moved 2 folders", or "Moved 4 items" when both went. */
+internal fun CleanerSuccessMessage.feedbackText(): UiText {
+    val plural = when (folderCount) {
+        0 -> R.plurals.clean_success
+        cleanedCount -> R.plurals.clean_success_folders
+        else -> R.plurals.clean_success_items
+    }
+    return UiText.PluralResource(plural, cleanedCount, listOf(cleanedCount))
 }

@@ -175,6 +175,7 @@ private fun StorageCleanerGroupHost(
         onUpdateSectionRule = viewModel::updateSectionRule,
         onResetSectionRule = viewModel::resetSectionRule,
         onIgnorePath = viewModel::ignorePath,
+        onUnignorePath = viewModel::unignorePath,
         onFeedback = onFeedback
     )
 }

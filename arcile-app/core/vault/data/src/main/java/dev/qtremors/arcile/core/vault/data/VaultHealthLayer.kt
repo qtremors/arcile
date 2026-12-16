@@ -146,6 +146,7 @@ internal abstract class VaultHealthLayer(
         checkActive: () -> Unit = {}
     ): VaultHealthReport {
         val issues = mutableListOf<VaultHealthIssue>()
+        val objectNames = mutableMapOf<VaultObjectId, String>()
         val referencedObjects = mutableSetOf<VaultObjectId>()
         val visitedDirectories = mutableSetOf<DirectoryId>()
         val queue = ArrayDeque<Pair<DirectoryId, ByteArray>>()
@@ -227,6 +228,7 @@ internal abstract class VaultHealthLayer(
                                 VaultNodeKind.FILE -> {
                                     val objectId = requireNotNull(entry.objectId)
                                     referencedObjects += objectId
+                                    objectNames[objectId] = entry.name
                                     checkedObjects++
                                     try {
                                         fileCodec.openObject(
@@ -273,7 +275,8 @@ internal abstract class VaultHealthLayer(
                                             VaultHealthSeverity.ERROR,
                                             "object_damage",
                                             objectId.value,
-                                            error.message ?: "Encrypted file object is damaged"
+                                            error.message ?: "Encrypted file object is damaged",
+                                            entry.name
                                         )
                                     }
                                 }
@@ -304,12 +307,17 @@ internal abstract class VaultHealthLayer(
                 message = "${orphans.size} unreachable encrypted objects can be cleaned up"
             )
         }
-        referencedObjects.filterNot(physicalObjectIds::contains).forEach { missing ->
+        val missingObjects = referencedObjects.filterNot(physicalObjectIds::contains)
+        // A missing object also fails to open; report it once, as missing, the more exact of the two.
+        val missingIds = missingObjects.mapTo(HashSet()) { it.value }
+        issues.removeAll { it.code == "object_damage" && it.objectIdentity in missingIds }
+        missingObjects.forEach { missing ->
             issues += VaultHealthIssue(
                 VaultHealthSeverity.ERROR,
                 "missing_object",
                 missing.value,
-                "Referenced encrypted object is missing"
+                "Referenced encrypted object is missing",
+                objectNames[missing]
             )
         }
         return VaultHealthReport(

@@ -1,10 +1,5 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,18 +7,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.core.storage.domain.CleanerGroupType
 import dev.qtremors.arcile.core.storage.domain.CleanerRiskLevel
 import dev.qtremors.arcile.core.storage.domain.CleanerSectionRule
 import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.core.ui.ArcileFeedbackSeverity
+import dev.qtremors.arcile.core.ui.dialogs.DeleteConfirmationDialog
+import dev.qtremors.arcile.core.ui.dialogs.DeleteDialogDetails
+import dev.qtremors.arcile.core.storage.domain.DeleteDecision
+import dev.qtremors.arcile.core.storage.domain.DeleteDestination
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.feature.storagecleaner.StorageCleanerState
 
 private val cleanerPathSetSaver = Saver<Set<String>, ArrayList<String>>(
@@ -45,6 +40,7 @@ internal fun StorageCleanerGroupScreen(
     onUpdateSectionRule: (CleanerGroupType, CleanerSectionRule) -> Unit = { _, _ -> },
     onResetSectionRule: (CleanerGroupType) -> Unit = {},
     onIgnorePath: (String) -> Unit = {},
+    onUnignorePath: (String) -> Unit = {},
     onFeedback: (ArcileFeedbackEvent) -> Unit = {}
 ) {
     val group = state.group(type)
@@ -73,7 +69,7 @@ internal fun StorageCleanerGroupScreen(
             haptics.success()
             onFeedback(
                 ArcileFeedbackEvent(
-                    message = UiText.PluralResource(R.plurals.clean_success, message.cleanedCount, listOf(message.cleanedCount)),
+                    message = message.feedbackText(),
                     severity = ArcileFeedbackSeverity.Success,
                     actionLabel = message.undoTrashIds.takeIf { it.isNotEmpty() }?.let {
                         UiText.StringResource(R.string.undo)
@@ -120,7 +116,18 @@ internal fun StorageCleanerGroupScreen(
         rules = state.rules,
         onUpdateSectionRule = onUpdateSectionRule,
         onResetSectionRule = onResetSectionRule,
-        onIgnorePath = onIgnorePath
+        // The row disappears at once, so say where it went and offer the way back.
+        onIgnorePath = { path ->
+            onIgnorePath(path)
+            onFeedback(
+                ArcileFeedbackEvent(
+                    message = UiText.StringResource(R.string.cleaner_ignored_item, listOf(path.substringAfterLast('/'))),
+                    severity = ArcileFeedbackSeverity.Info,
+                    actionLabel = UiText.StringResource(R.string.undo),
+                    onAction = { onUnignorePath(path) }
+                )
+            )
+        }
     )
 
     if (showDeleteConfirm) {
@@ -130,49 +137,42 @@ internal fun StorageCleanerGroupScreen(
             confirmPaths.isNotEmpty() &&
             validatedPaths == confirmPaths
         val hasHighRisk = selectedCandidates.any { it.riskLevel == CleanerRiskLevel.High }
-        AlertDialog(
-            onDismissRequest = {
-                showDeleteConfirm = false
-                confirmPaths = emptySet()
+        val dismiss = {
+            showDeleteConfirm = false
+            confirmPaths = emptySet()
+        }
+        // The same dialog as every other delete, with the cleaner's files and high-risk consent below.
+        DeleteConfirmationDialog(
+            selectedCount = selectedCandidates.size,
+            isPermanentDeleteChecked = false,
+            isPermanentDeleteToggleEnabled = false,
+            onConfirm = {
+                if (isSelectionValidated) {
+                    showDeleteConfirm = false
+                    onCleanFiles(selectedCandidates.map { it.absolutePath }, highRiskAcknowledged)
+                    confirmPaths = emptySet()
+                }
             },
-            title = { Text(stringResource(R.string.delete_destination_trash)) },
-            text = {
+            onDismiss = dismiss,
+            onTogglePermanentDelete = {},
+            decision = DeleteDecision(
+                destination = DeleteDestination.Trash,
+                selectedCount = selectedCandidates.size,
+                totalBytes = selectedCandidates.sumOf { it.size },
+                fileCount = selectedCandidates.count { !it.isDirectory },
+                folderCount = selectedCandidates.count { it.isDirectory },
+                irreversible = false
+            ),
+            showPermanentDeleteToggle = false,
+            details = DeleteDialogDetails(
+                confirmEnabled = isSelectionValidated && (!hasHighRisk || highRiskAcknowledged)
+            ) {
                 CleanerConfirmContent(
                     selectedCandidates = selectedCandidates,
                     hasHighRisk = hasHighRisk,
                     highRiskAcknowledged = highRiskAcknowledged,
                     onHighRiskAcknowledgedChange = { highRiskAcknowledged = it }
                 )
-            },
-            confirmButton = {
-                FilledTonalButton(
-                    onClick = withTapHaptic {
-                        if (isSelectionValidated) {
-                            showDeleteConfirm = false
-                            onCleanFiles(selectedCandidates.map { it.absolutePath }, highRiskAcknowledged)
-                            confirmPaths = emptySet()
-                        }
-                    },
-                    enabled = isSelectionValidated && (!hasHighRisk || highRiskAcknowledged),
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                ) {
-                    Text(stringResource(R.string.move_to_trash))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = withTapHaptic {
-                        showDeleteConfirm = false
-                        confirmPaths = emptySet()
-                    },
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
             }
         )
     }

@@ -356,9 +356,9 @@ private fun OnlyFilesScreen(
                             if (state.browserImportCount > 0) R.string.onlyfiles_choose_import_vault else R.string.onlyfiles_title
                         ),
                     selectionCount = selected.size,
-                    selectedSize = selected.takeIf { it.isNotEmpty() }?.let {
-                        formatBytes(LocalContext.current, it.sumOf(VaultNodeMetadata::sizeBytes))
-                    },
+                    selectedSize = rememberVaultSelectionBytes(selected, viewModel)
+                        ?.takeIf { selected.isNotEmpty() }
+                        ?.let { formatBytes(LocalContext.current, it) },
                     scrollBehavior = scrollBehavior,
                     options = ArcileTopBarOptions(
                         showBackArrow = true,

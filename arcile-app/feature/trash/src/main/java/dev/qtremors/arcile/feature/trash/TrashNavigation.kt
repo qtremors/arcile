@@ -83,6 +83,7 @@ fun NavGraphBuilder.registerTrashRoute(
             ),
             deleteActions = TrashDeleteActions(
                 emptyTrash = viewModel::emptyTrash,
+                requestPermanentDelete = viewModel::requestDeletePermanentlySelected,
                 permanentlyDeleteSelected = viewModel::deletePermanentlySelected,
                 dismissPermanentDelete = viewModel::dismissPermanentDeleteConfirmation
             ),

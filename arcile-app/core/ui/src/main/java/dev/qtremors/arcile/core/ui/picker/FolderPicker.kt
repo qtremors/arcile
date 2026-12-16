@@ -84,6 +84,10 @@ data class FolderPickerState(
     val selectedPaths: Set<String>? = null
 )
 
+/** A storage root reads as its volume ("Internal Storage"), not its last path segment ("0"). */
+private fun FolderPickerState.displayName(path: String, name: String): String =
+    volumes.firstOrNull { it.path == path }?.name ?: name
+
 class FolderPickerActions(
     val onOpen: (String) -> Unit,
     val onUp: () -> Unit,
@@ -129,7 +133,7 @@ fun FolderPicker(
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                         }
                     },
-                    title = { Text(current?.name ?: rootTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    title = { Text(current?.let { state.displayName(it.path, it.name) } ?: rootTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     actions = {
                         val writable = current?.canSave == true && !state.isLoading
                         if (secondaryAction != null && current != null) {
@@ -218,7 +222,7 @@ private fun FolderPickerList(state: FolderPickerState, actions: FolderPickerActi
                             }
                         } else null
                         StorageLocationRow(
-                            name = file.name,
+                            name = state.displayName(file.reference, file.name),
                             isDirectory = file.isDirectory,
                             path = free,
                             isVolume = atRoots,

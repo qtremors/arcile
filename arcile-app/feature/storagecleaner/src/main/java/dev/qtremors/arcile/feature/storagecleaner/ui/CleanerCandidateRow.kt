@@ -3,6 +3,8 @@ package dev.qtremors.arcile.feature.storagecleaner.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
@@ -14,6 +16,11 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,18 +64,32 @@ internal fun CleanerCandidateRow(
         onToggle = onToggle,
         onOpenFile = onOpenFile,
         onOpenContainingFolder = onOpenContainingFolder,
+        // Size shares the name's line: a trailing slot reserves its column for the whole row,
+        // which held Ignore back from the edge.
         content = {
-            Text(
-                text = file.name,
-                style = MaterialTheme.typography.bodyLargeMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = file.name,
+                    style = MaterialTheme.typography.bodyLargeMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                // Empty folders have no size worth a column of "0 B".
+                if (!file.isDirectory) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = formatFileSize(LocalContext.current, file.size),
+                        style = MaterialTheme.typography.bodyMediumBold
+                    )
+                }
+            }
         },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // The folder: the name is on the line above (as in Filename Versions).
                 Text(
-                    text = cleanFilePath(file.absolutePath),
+                    text = cleanerFolderLabel(file.absolutePath),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -78,12 +99,6 @@ internal fun CleanerCandidateRow(
                     onIgnoreFile = onIgnoreFile
                 )
             }
-        },
-        trailingContent = {
-            Text(
-                text = formatFileSize(LocalContext.current, file.size),
-                style = MaterialTheme.typography.bodyMediumBold
-            )
         }
     )
 }
@@ -112,6 +127,8 @@ internal fun CleanerCandidateListItem(
     val haptics = rememberArcileHaptics()
     SegmentedListItem(
         selected = selected,
+        // Tall rows top-align by default; centered, the thumbnail sits on the text's middle.
+        verticalAlignment = Alignment.CenterVertically,
         onClick = {
             if (isInSelectionMode) {
                 haptics.selectionChanged()
@@ -178,13 +195,32 @@ internal fun CleanerRiskActions(
             appContext = appContext,
             modifier = Modifier.weight(1f)
         )
+        CleanerIgnoreButton(onClick = { onIgnoreFile(file.absolutePath) })
+    }
+}
+
+/**
+ * Ignore at a row's end, as tall as Material's extra-small buttons. At the default 48 dp touch
+ * height it left an empty band under the line it sits on and pulled rows off center.
+ */
+@Composable
+internal fun CleanerIgnoreButton(onClick: () -> Unit) {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         TextButton(
-            onClick = withTapHaptic { onIgnoreFile(file.absolutePath) },
-            shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
+            onClick = withTapHaptic(onClick),
+            shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
+            contentPadding = PaddingValues(horizontal = IgnoreLabelPadding),
+            // Shifted out by its own padding so the label, not the ripple, ends under the size.
+            modifier = Modifier
+                .offset(x = IgnoreLabelPadding)
+                .height(IgnoreButtonHeight)
         ) {
             Text(stringResource(R.string.cleaner_ignore_file))
         }
     }
 }
+
+private val IgnoreButtonHeight = 32.dp
+private val IgnoreLabelPadding = 12.dp
 
 internal const val DAY_MS = 24L * 60L * 60L * 1000L

@@ -127,7 +127,12 @@ internal class OnlyFilesFolderPickerController(
         context.ensureActive()
         children.fold(
             onSuccess = { entries ->
-                state.update { it.copy(folderPicker = VaultFolderPickerState(previous.mode, current, entries, volumes = volumes)) }
+                // Add existing only takes a folder that is a vault, so a wrong pick can't end in an error.
+                val holdsVault = previous.mode == VaultFolderPickerMode.ATTACH && isVaultFolder(current.path)
+                context.ensureActive()
+                state.update {
+                    it.copy(folderPicker = VaultFolderPickerState(previous.mode, current, entries, volumes = volumes, holdsVault = holdsVault))
+                }
             },
             onFailure = {
                 state.update { currentState -> currentState.copy(folderPicker = previous.copy(isLoading = false)) }

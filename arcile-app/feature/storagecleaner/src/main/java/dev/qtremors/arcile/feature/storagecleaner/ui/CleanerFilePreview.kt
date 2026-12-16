@@ -51,6 +51,13 @@ internal fun CleanerFilePreview(
                     .fillMaxSize()
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop,
+                // Video frames take a moment; the type icon keeps the circle from looking empty.
+                loading = {
+                    CleanerPreviewFallback(
+                        fileModel = fileModel,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                },
                 error = {
                     CleanerPreviewFallback(
                         fileModel = fileModel,

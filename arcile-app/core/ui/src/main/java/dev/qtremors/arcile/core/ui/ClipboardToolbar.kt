@@ -33,7 +33,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ClipboardToolbar(
     title: String,
-    subtitle: String,
+    /** Null while it is still being worked out, such as a folder's size. */
+    subtitle: String?,
     icon: ImageVector,
     onStatusClick: () -> Unit,
     onPaste: (() -> Unit)?,
@@ -86,7 +87,7 @@ fun ClipboardToolbar(
                                 title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis
                             )
-                            Text(
+                            if (subtitle != null) Text(
                                 subtitle, style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis

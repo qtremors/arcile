@@ -3,6 +3,8 @@ package dev.qtremors.arcile.feature.storagecleaner
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
@@ -189,10 +191,12 @@ class StorageCleanerScreenTest {
             }
         }
 
+        // Shown once, in the scan card; the category cards only say they're scanning.
         composeRule.onAllNodesWithText(
             "240 items scanned • 60% • about 20s left",
             useUnmergedTree = true
-        )[0].assertExists()
+        ).assertCountEquals(1)
+        composeRule.onAllNodesWithText("Scanning…", useUnmergedTree = true)[0].assertExists()
     }
 
     @Test
@@ -261,7 +265,7 @@ class StorageCleanerScreenTest {
         }
 
         composeRule.onNodeWithText("Thumbnail Cache").assertExists()
-        composeRule.onAllNodesWithContentDescription("Ignored everywhere")[0].performClick()
+        composeRule.onAllNodesWithContentDescription("Ignored Items")[0].performClick()
         composeRule.onNodeWithText("MyInsta_v2.apk").assertExists()
         composeRule.onNodeWithText("Stop ignoring").performClick()
         assertEquals(ignoredPath, restoredPath)
@@ -404,11 +408,14 @@ class StorageCleanerScreenTest {
         }
 
         composeRule.onNodeWithText("Compare").performClick()
-        composeRule.onAllNodesWithText("Keep file")[0].performClick()
+        composeRule.onAllNodesWithText("Trash")[0].performClick()
+        composeRule.onAllNodesWithText("Move 1 to Trash • 64 B").assertCountEquals(1)
+        composeRule.onAllNodes(hasText("Trash") and isOn()).assertCountEquals(1)
         restorationTester.emulateSavedInstanceStateRestore()
 
         composeRule.onNodeWithText("Compare Duplicates").assertExists()
-        composeRule.onAllNodesWithText("Keep file").assertCountEquals(1)
+        composeRule.onAllNodes(hasText("Trash") and isOn()).assertCountEquals(1)
+        composeRule.onAllNodes(hasText("Keep") and isOn()).assertCountEquals(1)
         composeRule.onAllNodesWithText("Move 1 to Trash • 64 B").assertCountEquals(1)
     }
 
@@ -436,6 +443,42 @@ class StorageCleanerScreenTest {
             state.value = stateWith(CleanerGroupType.Junk, file)
         }
         composeRule.onNodeWithContentDescription("Move selected to Trash").assertIsEnabled()
+    }
+
+    @Test
+    fun `ignoring a file says so and can be undone`() {
+        val file = candidate(CleanerGroupType.Junk)
+        val ignored = mutableListOf<String>()
+        val unignored = mutableListOf<String>()
+        var feedback: dev.qtremors.arcile.core.ui.ArcileFeedbackEvent? = null
+        composeRule.setContent {
+            ArcileTestTheme {
+                StorageCleanerGroupScreen(
+                    state = stateWith(CleanerGroupType.Junk, file),
+                    type = CleanerGroupType.Junk,
+                    onNavigateBack = {},
+                    onRefresh = {},
+                    onCleanFiles = { _, _ -> },
+                    onClearMessages = {},
+                    onIgnorePath = { ignored += it },
+                    onUnignorePath = { unignored += it },
+                    onFeedback = { feedback = it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Ignore").performClick()
+
+        assertEquals(listOf(file.absolutePath), ignored)
+        assertEquals(
+            dev.qtremors.arcile.core.presentation.UiText.StringResource(
+                dev.qtremors.arcile.core.ui.R.string.cleaner_ignored_item,
+                listOf("safe.tmp")
+            ),
+            feedback?.message
+        )
+        feedback?.onAction?.invoke()
+        assertEquals(listOf(file.absolutePath), unignored)
     }
 
     private fun stateWith(type: CleanerGroupType, vararg candidates: CleanerCandidate) =

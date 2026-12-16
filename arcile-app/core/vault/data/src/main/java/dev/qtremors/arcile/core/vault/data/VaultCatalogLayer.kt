@@ -2,6 +2,7 @@ package dev.qtremors.arcile.core.vault.data
 
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import android.content.Context
+import java.io.File
 import dev.qtremors.arcile.core.runtime.di.ArcileDispatchers
 import dev.qtremors.arcile.core.vault.crypto.FileVaultDirectory
 import dev.qtremors.arcile.core.vault.domain.*
@@ -190,7 +191,8 @@ internal abstract class VaultCatalogLayer(
                     locationKind = VaultLocationKind.PORTABLE,
                     createdAtMillis = header.createdAtMillis,
                     isUnlocked = sessions.containsKey(header.id.value),
-                    headerFingerprint = header.headerFingerprint
+                    headerFingerprint = header.headerFingerprint,
+                    folderPath = resolved.access.directory.path
                 )
             }.getOrElse { failure ->
                 unavailable += pointerId
@@ -247,8 +249,9 @@ internal abstract class VaultCatalogLayer(
     ): Result<VaultId> = withContext(dispatchers.io) {
         lifecycleMutex.withLock {
             catchingCancellation {
-                val target = portableLocationResolver.identify(path)
-                val created = portableManager.create(target, name, password)
+                val created = inNewVaultFolder(File(path), name) { folder ->
+                    portableManager.create(portableLocationResolver.identify(folder.path), name, password)
+                }
                 val secret = requireNotNull(created.masterSecret)
                 locations[created.id.value] = VaultLocationRecord(
                     created.access,

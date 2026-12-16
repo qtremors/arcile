@@ -32,6 +32,8 @@ internal data class TrashRestoreActions(
 
 internal data class TrashDeleteActions(
     val emptyTrash: () -> Unit,
+    /** Opens the confirmation; [permanentlyDeleteSelected] runs only from it. */
+    val requestPermanentDelete: () -> Unit,
     val permanentlyDeleteSelected: () -> Unit,
     val dismissPermanentDelete: () -> Unit
 )

@@ -132,12 +132,13 @@ internal class OnlyFilesLocalPickerController(
                 children.map { FileModel(it.name, it.path, isDirectory = true) }
             }
         }
+        val holdsBackup = previous.mode == OnlyFilesLocalPickerMode.BACKUP_SOURCE && isVaultFolder(current.path)
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         entriesResult.fold(
             onSuccess = { entries -> state.update {
                     it.copy(localPicker = OnlyFilesLocalPickerState(previous.mode, current, entries.sortedWith(
                     compareByDescending<FileModel> { file -> file.isDirectory }.thenBy { file -> file.name.lowercase() }
-                ), previous.selectedPaths, volumes = volumes))
+                ), previous.selectedPaths, volumes = volumes, holdsBackup = holdsBackup))
             } },
             onFailure = { showError(it); state.update { currentState ->
                 currentState.copy(localPicker = currentState.localPicker?.copy(isLoading = false))

@@ -25,8 +25,12 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 
 @Composable
 internal fun OnlyFilesBackupDialogs(state: OnlyFilesUiState, viewModel: OnlyFilesViewModel) {
-    state.backupRequest?.let {
-        VaultBackupCredentialsDialog(it, viewModel::dismissBackupRequest, viewModel::submitBackup)
+    state.backupRequest?.let { request ->
+        // A backup starts out named after its vault; a restore after the backup file it comes from.
+        val suggestedName = if (request.mode == VaultBackupMode.CREATE) {
+            state.vaults.firstOrNull { it.id == request.vaultId }?.name.orEmpty()
+        } else request.path.substringAfterLast('/').substringBeforeLast('.')
+        VaultBackupCredentialsDialog(request, suggestedName, viewModel::dismissBackupRequest, viewModel::submitBackup)
     }
     state.backupInProgress?.let { mode ->
         AlertDialog(
@@ -47,11 +51,12 @@ internal fun OnlyFilesBackupDialogs(state: OnlyFilesUiState, viewModel: OnlyFile
 @Composable
 private fun VaultBackupCredentialsDialog(
     request: VaultBackupRequest,
+    suggestedName: String,
     onDismiss: () -> Unit,
     onSubmit: (String, String, Boolean) -> Unit
 ) {
     val creating = request.mode == VaultBackupMode.CREATE
-    var label by remember(request) { mutableStateOf("") }
+    var label by remember(request) { mutableStateOf(suggestedName) }
     var password by remember(request) { mutableStateOf("") }
     var confirmation by remember(request) { mutableStateOf("") }
     var reveal by remember(request) { mutableStateOf(false) }
@@ -70,7 +75,7 @@ private fun VaultBackupCredentialsDialog(
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
-                    label = { Text(stringResource(R.string.onlyfiles_name)) },
+                    label = { Text(stringResource(if (creating) R.string.onlyfiles_backup_name else R.string.onlyfiles_name)) },
                     singleLine = true,
                     shape = FieldShape,
                     modifier = Modifier.fillMaxWidth()

@@ -88,8 +88,8 @@
         <item quantity="other">Restored %d items</item>
     </plurals>
     <plurals name="trash_restored_items_with_conflicts">
-        <item quantity="one">Restored %1$d item; %2$d renamed due to conflict</item>
-        <item quantity="other">Restored %1$d items; %2$d renamed due to conflict</item>
+        <item quantity="one">Restored %1$d item, %2$d renamed</item>
+        <item quantity="other">Restored %1$d items, %2$d renamed</item>
     </plurals>
     <plurals name="file_operation_renamed_items">
         <item quantity="one">Renamed %d item</item>

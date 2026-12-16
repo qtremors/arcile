@@ -308,6 +308,34 @@ class DefaultVaultRepositoryTest {
     }
 
     @Test
+    fun `a missing file object is reported once and names the file`() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
+        val repository = DefaultVaultRepository(
+            context,
+            ArcileDispatchers(dispatcher, dispatcher, dispatcher, dispatcher),
+            scope,
+            testPortableResolver()
+        )
+        val vaultId = repository.createAppPrivateVault("Damaged", "password".toCharArray()).getOrThrow()
+        repository.createSyntheticFile(vaultId, VaultSessionRecord.ROOT_DIRECTORY_ID, "notes.txt", 64L).getOrThrow()
+        val objects = File(context.noBackupFilesDir, "$ROOT_DIRECTORY/${vaultId.value}/objects")
+        // Set each object aside in turn until the one holding the file's data is found.
+        val report = objects.walk().filter { it.isFile && it.name.endsWith(".obj") }.toList().firstNotNullOfOrNull { file ->
+            val aside = File(file.path + ".aside")
+            assertTrue(file.renameTo(aside))
+            val checked = repository.verify(vaultId, VaultHealthMode.QUICK).getOrThrow()
+            assertTrue(aside.renameTo(file))
+            checked.takeIf { result -> result.issues.any { it.code == "missing_object" } }
+        }
+        val fileIssues = requireNotNull(report).issues.filter { it.code == "missing_object" || it.code == "object_damage" }
+        assertEquals(listOf("missing_object"), fileIssues.map { it.code })
+        assertEquals("notes.txt", fileIssues.single().itemName)
+        assertTrue(repository.verify(vaultId, VaultHealthMode.QUICK).getOrThrow().isHealthy)
+        scope.cancel()
+    }
+
+    @Test
     fun `vault batch rename publishes swaps across folders and preserves opaque references`() = runTest {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val scope = CoroutineScope(SupervisorJob() + dispatcher)

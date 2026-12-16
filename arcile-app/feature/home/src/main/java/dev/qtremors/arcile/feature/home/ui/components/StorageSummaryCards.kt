@@ -161,7 +161,8 @@ private fun MountedStorageSummaryCard(
                         text = primaryVolume?.name ?: stringResource(R.string.internal_storage),
                         style = MaterialTheme.typography.titleLargeBold
                     )
-                    Icon(Icons.Default.Storage, contentDescription = stringResource(R.string.desc_storage))
+                    // Decoration: the card is the button and its title already names the storage.
+                    Icon(Icons.Default.Storage, contentDescription = null)
                 }
 
                 Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))

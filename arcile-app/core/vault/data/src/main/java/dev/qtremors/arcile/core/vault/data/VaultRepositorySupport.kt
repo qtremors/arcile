@@ -30,6 +30,23 @@ internal fun validateVaultName(name: String): String {
     return trimmed
 }
 
+/**
+ * Runs [create] in a folder named after the vault inside [parent]: the chosen folder is where the
+ * vault goes, not the vault itself, so any folder works, not only an empty one. A failed create
+ * empties the folder; it is removed too when this call made it.
+ */
+internal inline fun <T> inNewVaultFolder(parent: File, name: String, create: (File) -> T): T {
+    val folder = File(parent, validateVaultName(name))
+    val madeFolder = !folder.exists() && folder.mkdir()
+    if (!folder.isDirectory) throw VaultFailure.Unavailable("Couldn't create the vault folder")
+    return try {
+        create(folder)
+    } catch (error: Throwable) {
+        if (madeFolder) folder.delete()
+        throw error
+    }
+}
+
 internal fun createVaultDirectories(access: dev.qtremors.arcile.core.vault.crypto.VaultDirectoryAccess) {
     check(access.createDirectory(OBJECTS_DIRECTORY)) { "Unable to create vault object directory" }
     check(access.createDirectory(MANIFESTS_DIRECTORY)) { "Unable to create vault manifest directory" }

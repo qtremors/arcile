@@ -5,6 +5,8 @@ import dev.qtremors.arcile.core.storage.domain.StorageNodeRef
 import dev.qtremors.arcile.core.storage.domain.TrashMetadata
 import dev.qtremors.arcile.core.storage.domain.TrashStorageUsage
 import kotlinx.serialization.Serializable
+import dev.qtremors.arcile.core.storage.data.runCatchingPreservingCancellation
+import java.io.File
 import dev.qtremors.arcile.core.storage.domain.RestoredTrashItem
 
 interface TrashManager {
@@ -50,5 +52,17 @@ data class TrashMetadataEntity(
     val deletionTime: Long,
     val sourceVolumeId: String? = null,
     val sourceStorageKind: String? = null,
-    val displayName: String? = null
+    val displayName: String? = null,
+    /** A folder's total size when it was trashed, so the list needn't walk it on every load. */
+    val sizeBytes: Long? = null
 )
+
+/** Bytes under [file], not following links, so a link loop or a link out of the folder can't count. */
+internal fun trashTreeBytes(file: File): Long = runCatchingPreservingCancellation {
+    if (!file.isDirectory) file.length()
+    else java.nio.file.Files.walk(file.toPath()).use { paths ->
+        paths.filter { java.nio.file.Files.isRegularFile(it, java.nio.file.LinkOption.NOFOLLOW_LINKS) }
+            .mapToLong { runCatchingPreservingCancellation { java.nio.file.Files.size(it) }.getOrDefault(0L) }
+            .sum()
+    }
+}.getOrDefault(0L)

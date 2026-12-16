@@ -199,7 +199,12 @@ internal fun TrashScreen(
                     ArcileLargeTopAppBar(
                         title = {
                             Text(
-                                text = if (isSelectionMode) androidx.compose.ui.res.pluralStringResource(R.plurals.selected_count, state.selectedFiles.size, state.selectedFiles.size) else stringResource(R.string.trash_bin),
+                                text = if (isSelectionMode) {
+                                    // "2 selected • 232 kB", as in the browser.
+                                    val count = androidx.compose.ui.res.pluralStringResource(R.plurals.selected_count, state.selectedFiles.size, state.selectedFiles.size)
+                                    val bytes = state.trashFiles.filter { it.id in state.selectedFiles }.sumOf { it.fileModel.size }
+                                    "$count • ${dev.qtremors.arcile.core.presentation.formatFileSize(androidx.compose.ui.platform.LocalContext.current, bytes)}"
+                                } else stringResource(R.string.trash_bin),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -223,7 +228,8 @@ internal fun TrashScreen(
                             }
                         },
                         actions = {
-                            if (!isSelectionMode) {
+                            // Nothing to search or sort in an empty Trash.
+                            if (!isSelectionMode && state.trashFiles.isNotEmpty()) {
                                 val topActions = listOf(
                                     dev.qtremors.arcile.core.ui.ToolbarAction(
                                         icon = Icons.Default.Search,
@@ -244,11 +250,12 @@ internal fun TrashScreen(
                                 )
                             }
                         },
+                        // Selection keeps the page's bar, as in the browser; the selected rows carry the color.
                         colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = if (isSelectionMode) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                            scrolledContainerColor = if (isSelectionMode) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                            titleContentColor = if (isSelectionMode) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                            navigationIconContentColor = if (isSelectionMode) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            titleContentColor = MaterialTheme.colorScheme.onSurface,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onSurface
                         )
                     )
                 }
@@ -333,7 +340,7 @@ internal fun TrashScreen(
                 actions = TrashSelectionToolbarActions(
                     selectAll = onSelectAll,
                     restore = onRestoreSelected,
-                    deletePermanently = onPermanentlyDeleteSelected,
+                    deletePermanently = deleteActions.requestPermanentDelete,
                     open = onOpenFile,
                     openWith = onOpenFileWith,
                     share = onShareSelected,
@@ -344,6 +351,7 @@ internal fun TrashScreen(
 
         if (showEmptyTrashConfirmation) {
             EmptyTrashDialog(
+                items = state.trashFiles,
                 onDismissRequest = { showEmptyTrashConfirmation = false },
                 onConfirm = {
                     showEmptyTrashConfirmation = false
@@ -364,13 +372,27 @@ internal fun TrashScreen(
         }
 
         if (state.showPermanentDeleteConfirmation) {
+            val selected = state.trashFiles.filter { it.id in state.selectedFiles }
             dev.qtremors.arcile.core.ui.dialogs.DeleteConfirmationDialog(
-                selectedCount = state.selectedFiles.size,
+                selectedCount = selected.size,
                 isPermanentDeleteChecked = true,
                 isPermanentDeleteToggleEnabled = false,
                 onConfirm = onPermanentlyDeleteSelected,
                 onDismiss = onDismissPermanentDelete,
-                onTogglePermanentDelete = {}
+                onTogglePermanentDelete = {},
+                // Real files, folders and size; nothing to switch, since it's already in Trash.
+                decision = dev.qtremors.arcile.core.storage.domain.DeleteDecision(
+                    destination = dev.qtremors.arcile.core.storage.domain.DeleteDestination.Permanent,
+                    selectedCount = selected.size,
+                    totalBytes = selected.sumOf { it.fileModel.size },
+                    fileCount = selected.count { !it.fileModel.isDirectory },
+                    folderCount = selected.count { it.fileModel.isDirectory },
+                    irreversible = true
+                ),
+                showPermanentDeleteToggle = false,
+                wording = dev.qtremors.arcile.core.ui.dialogs.DeleteDialogWording(
+                    description = stringResource(R.string.trash_delete_permanently_description)
+                )
             )
         }
 

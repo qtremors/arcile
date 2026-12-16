@@ -17,9 +17,12 @@ internal data class VaultFolderPickerState(
     val current: SaveDestinationDirectory? = null,
     val entries: List<SaveDestinationDirectory> = emptyList(),
     val isLoading: Boolean = false,
-    val volumes: List<StorageVolume> = emptyList()
+    val volumes: List<StorageVolume> = emptyList(),
+    /** The open folder is a vault, so Add existing can take it. */
+    val holdsVault: Boolean = false
 ) {
-    val canChoose: Boolean get() = !isLoading && current?.canSave == true
+    val canChoose: Boolean
+        get() = !isLoading && current?.canSave == true && (mode == VaultFolderPickerMode.CREATE || holdsVault)
 }
 
 @Composable
