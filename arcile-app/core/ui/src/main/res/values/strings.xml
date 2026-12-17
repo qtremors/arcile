@@ -467,7 +467,7 @@
     <string name="settings_file_opening_other">Other extensions</string>
     <string name="settings_file_opening_count">%1$d of %2$d set to Arcile</string>
     <string name="settings_file_opening_extension">File extension</string>
-    <string name="settings_file_opening_custom_description">Files with this extension will open with another app.</string>
+    <string name="settings_file_opening_custom_description">Added extensions open in another app.</string>
     <string name="settings_file_opening_add">Add extension</string>
     <string name="settings_file_opening_added_extensions">Added by you</string>
     <string name="settings_file_opening_remove_extension">Remove %1$s</string>
@@ -624,7 +624,7 @@
     <string name="apk_action_reinstall">Reinstall</string>
     <string name="batch_rename_target_scope">Target Scope</string>
     <string name="batch_rename_case_transform">Case Transform</string>
-    <string name="accent_system_themes">System themes</string>
+    <string name="accent_system_themes">System Themes</string>
     <string name="accent_preview_interface">Arcile interface</string>
     <string name="accent_preview_list_controls">List item &amp; controls</string>
     <string name="storage_amount_used">%1$s used</string>

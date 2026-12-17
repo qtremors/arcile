@@ -1,6 +1,11 @@
 package dev.qtremors.arcile.feature.settings.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
@@ -20,7 +25,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.Modifier
@@ -42,6 +46,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import dev.qtremors.arcile.core.ui.theme.CustomTheme
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -370,31 +375,67 @@ class SettingsSectionsTest {
     }
 
     @Test
-    fun `theme preset choices remain visible in narrow space`() {
+    fun `built in themes apply a theme and open its options under it`() {
+        var prefs by mutableStateOf(UiPreferences())
         composeRule.setContent {
             ArcileTestTheme {
-                Box(Modifier.width(160.dp)) {
-                    ThemePresetSelector(currentPreset = ThemePreset.NONE, onPresetSelected = {})
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    BuiltInThemes(uiPreferences = prefs, onThemeChange = { prefs = it })
                 }
             }
         }
 
-        composeRule.onNodeWithText("Custom").assertIsDisplayed()
-        composeRule.onNodeWithTag("theme_preset_choices").performTouchInput { swipeLeft() }
-        composeRule.onNodeWithText("Tokyo Night").assertIsDisplayed()
+        composeRule.onAllNodesWithTag("theme_options_panel").assertCountEquals(0)
+        composeRule.onNodeWithTag("theme_option_preset_DRACULA").performClick()
+        assertEquals(ThemePreset.DRACULA, prefs.themePreset)
+
+        composeRule.onNodeWithTag("theme_accent_green").performScrollTo().performClick()
+        assertEquals("green", prefs.themeAccents[ThemePreset.DRACULA])
+        // Dracula has one dark style, so there is nothing to choose.
+        composeRule.onAllNodesWithTag("theme_dark_style_choices").assertCountEquals(0)
+
+        // Default is the first tile and takes the theme back, with no panel of its own.
+        composeRule.onNodeWithTag("theme_option_preset_NONE").performScrollTo().performClick()
+        assertEquals(ThemePreset.NONE, prefs.themePreset)
+        composeRule.onAllNodesWithTag("theme_options_panel").assertCountEquals(0)
     }
 
     @Test
-    fun `theme preset toggle selects a preset`() {
-        var selected: ThemePreset? = null
+    fun `your themes apply one and duplicate another without switching`() {
+        val ocean = CustomTheme("custom-2", "Ocean", "#00BCD4", "#121212")
+        var prefs by mutableStateOf(UiPreferences(customThemes = listOf(ocean), themePreset = ThemePreset.GRUVBOX))
         composeRule.setContent {
             ArcileTestTheme {
-                ThemePresetSelector(currentPreset = ThemePreset.NONE, onPresetSelected = { selected = it })
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    YourThemes(uiPreferences = prefs, onThemeChange = { prefs = it })
+                }
             }
         }
 
-        composeRule.onNodeWithText("Dracula").performClick()
-        assertEquals(ThemePreset.DRACULA, selected)
+        composeRule.onNodeWithTag("theme_option_custom_custom-2").performTouchInput { longClick() }
+        composeRule.onNodeWithText("Duplicate").performClick()
+        assertEquals(ThemePreset.GRUVBOX, prefs.themePreset)
+        assertEquals(listOf("Ocean", "Ocean copy"), prefs.customThemes.map { it.name })
+
+        composeRule.onNodeWithTag("theme_option_custom_custom-2").performClick()
+        assertEquals(ThemePreset.CUSTOM, prefs.themePreset)
+        assertEquals("#00BCD4", prefs.customPrimaryColorHex)
+    }
+
+    @Test
+    fun `a new theme starts from current colors, a photo or scratch`() {
+        composeRule.setContent {
+            ArcileTestTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    YourThemes(uiPreferences = UiPreferences(), onThemeChange = {})
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("custom_theme_new").performClick()
+        composeRule.onNodeWithTag("custom_theme_from_current").assertIsDisplayed()
+        composeRule.onNodeWithTag("custom_theme_from_photo").assertIsDisplayed()
+        composeRule.onNodeWithTag("custom_theme_from_scratch").assertIsDisplayed()
     }
 
     @Test
@@ -417,26 +458,6 @@ class SettingsSectionsTest {
         assertEquals(singleLineWidth, twoLinesWidth)
         assertEquals(twoLinesWidth, autoScrollWidth)
         assertTrue(singleLineWidth > 0)
-    }
-
-    @Test
-    fun `theme preset choices expand to take available horizontal space`() {
-        composeRule.setContent {
-            ArcileTestTheme {
-                Box(Modifier.width(360.dp)) {
-                    ThemePresetSelector(currentPreset = ThemePreset.NONE, onPresetSelected = {})
-                }
-            }
-        }
-
-        val defaultWidth = composeRule.onNodeWithText("Default").fetchSemanticsNode().size.width
-        val draculaWidth = composeRule.onNodeWithText("Dracula").fetchSemanticsNode().size.width
-        val tokyoNightWidth = composeRule.onNodeWithText("Tokyo Night").fetchSemanticsNode().size.width
-        val customWidth = composeRule.onNodeWithText("Custom").fetchSemanticsNode().size.width
-
-        assertEquals(defaultWidth, draculaWidth)
-        assertEquals(draculaWidth, tokyoNightWidth)
-        assertTrue(customWidth > defaultWidth)
     }
 
     @Test

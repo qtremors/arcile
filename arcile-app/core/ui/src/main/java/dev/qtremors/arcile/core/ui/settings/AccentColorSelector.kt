@@ -127,7 +127,7 @@ private fun getAccentDisplayColor(accent: AccentColor): Color {
 @Composable
 private fun resolvePreviewColorScheme(
     accent: AccentColor,
-    currentAccent: AccentColor
+    currentAccent: AccentColor?
 ): ColorScheme {
     val currentScheme = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -140,7 +140,7 @@ private fun resolvePreviewColorScheme(
 
     return remember(accent, isDark) {
         when {
-            accent == AccentColor.MONOCHROME -> buildMonochromeScheme(isDark = isDark, isOled = false)
+            accent == AccentColor.MONOCHROME -> buildMonochromeScheme(isDark = isDark)
             accent == AccentColor.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
@@ -164,7 +164,7 @@ private fun resolvePreviewColorScheme(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AccentColorSelector(
-    currentAccent: AccentColor,
+    currentAccent: AccentColor?,
     onAccentSelected: (AccentColor) -> Unit
 ) {
     var showPicker by remember { mutableStateOf(false) }
@@ -327,7 +327,7 @@ fun AccentColorSelector(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccentColorPickerSheet(
-    currentAccent: AccentColor,
+    currentAccent: AccentColor?,
     onAccentSelected: (AccentColor) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -370,7 +370,7 @@ fun AccentColorPickerSheet(
 
             // Compact Live Component & Tonal Palette Preview Card
             LiveAccentPreviewCard(
-                accent = currentAccent,
+                accent = currentAccent ?: AccentColor.DYNAMIC,
                 currentAccent = currentAccent
             )
 
@@ -380,7 +380,7 @@ fun AccentColorPickerSheet(
             Text(
                 text = stringResource(R.string.accent_system_themes),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
@@ -468,7 +468,7 @@ fun AccentColorPickerSheet(
 @Composable
 fun LiveAccentPreviewCard(
     accent: AccentColor,
-    currentAccent: AccentColor,
+    currentAccent: AccentColor?,
     modifier: Modifier = Modifier
 ) {
     val scheme = resolvePreviewColorScheme(accent = accent, currentAccent = currentAccent)
@@ -624,7 +624,7 @@ fun LiveAccentPreviewCard(
 private fun AccentCategorySection(
     title: String,
     colors: List<AccentColor>,
-    currentAccent: AccentColor,
+    currentAccent: AccentColor?,
     onSelect: (AccentColor) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -647,6 +647,8 @@ private fun AccentCategorySection(
                     modifier = Modifier.weight(1f)
                 )
             }
+            // Shorter palettes keep six columns, so every swatch is the same size.
+            repeat((6 - colors.size).coerceAtLeast(0)) { Spacer(modifier = Modifier.weight(1f)) }
         }
     }
 }

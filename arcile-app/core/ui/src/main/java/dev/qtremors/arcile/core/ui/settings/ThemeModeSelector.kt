@@ -29,18 +29,25 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.theme.ThemeMode
+import dev.qtremors.arcile.core.ui.ArcileToggleRow
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.InvertColors
 
 import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
+/** Light or dark for every theme, and pure black on top of dark. */
 @Composable
 fun ThemeModeSelector(
     currentMode: ThemeMode,
-    onModeSelected: (ThemeMode) -> Unit
+    onModeSelected: (ThemeMode) -> Unit,
+    pureBlack: Boolean,
+    onPureBlackChange: (Boolean) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
         SettingsChoiceHeader(
             title = stringResource(R.string.theme_mode),
             icon = Icons.Default.Contrast
@@ -59,9 +66,8 @@ fun ThemeModeSelector(
                     ThemeMode.SYSTEM -> stringResource(R.string.theme_system) to Icons.Default.SettingsSuggest
                     ThemeMode.LIGHT -> stringResource(R.string.theme_light) to Icons.Default.LightMode
                     ThemeMode.DARK -> stringResource(R.string.theme_dark) to Icons.Default.DarkMode
-                    ThemeMode.OLED -> stringResource(R.string.theme_oled) to Icons.Default.Contrast
                 }
-                
+
                 ThemeModeCard(
                     mode = mode,
                     label = label,
@@ -72,6 +78,18 @@ fun ThemeModeSelector(
                 )
             }
         }
+        // Off in Light: nothing turns dark there, so the switch would do nothing.
+        ArcileToggleRow(
+            title = stringResource(R.string.settings_pure_black),
+            description = stringResource(R.string.settings_pure_black_description),
+            checked = pureBlack,
+            onCheckedChange = onPureBlackChange,
+            icon = Icons.Default.InvertColors,
+            enabled = currentMode != ThemeMode.LIGHT,
+            containerColor = Color.Transparent,
+            modifier = Modifier.padding(top = 8.dp).testTag("pure_black_setting_row"),
+            switchModifier = Modifier.testTag("pure_black_switch")
+        )
     }
 }
 

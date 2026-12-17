@@ -345,9 +345,9 @@ private fun BrowserSearchResults(
                     ),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        start = 8.dp,
+                        start = 16.dp,
                         top = 8.dp,
-                        end = 8.dp,
+                        end = 16.dp,
                         bottom = bottomPadding
                     )
                 )
@@ -486,15 +486,17 @@ private fun BrowserListingContent(
                         .pinchToResizeGrid(
                             currentCellSize = currentGridCellSize,
                             onSizeChanged = currentGridSizeChange,
-                            onSizeFinalized = currentGridSizeFinalized
+                            onSizeFinalized = currentGridSizeFinalized,
+                            horizontalPaddingDp = 32f
                         ),
                     gridState = gridState,
                     minCellSize = currentPresentation.gridMinCellSize.dp,
+                    // The page's 16 dp gutter, so tiles line up with the title and breadcrumbs.
                     contentPadding = PaddingValues(
                         top = 8.dp,
                         bottom = bottomContentPadding,
-                        start = 8.dp,
-                        end = 8.dp
+                        start = 16.dp,
+                        end = 16.dp
                     )
                 )
             }

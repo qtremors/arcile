@@ -12,6 +12,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -308,85 +314,80 @@ private fun ExtensionGroupCard(
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            removableExtensions.sorted().forEach { extension ->
-                                val selected = FileOpenPreferences.effectiveBehavior(
-                                    behaviors, extension, FileCategories.getCategoryForFile(extension, null)
-                                ) == FileOpenBehavior.ARCILE
-                                val isDeleteVisible = extensionPendingDeletion == extension
-                                Row(
+                        ExtensionChipGrid(
+                            extensions = removableExtensions.sorted(),
+                            trailingSlack = if (extensionPendingDeletion != null) RemoveButtonSize else 0.dp
+                        ) { extension ->
+                            val selected = FileOpenPreferences.effectiveBehavior(
+                                behaviors, extension, FileCategories.getCategoryForFile(extension, null)
+                            ) == FileOpenBehavior.ARCILE
+                            val isDeleteVisible = extensionPendingDeletion == extension
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .widthIn(min = 72.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-                                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 44.dp)
-                                            .clip(CircleShape)
-                                            .arcileCombinedClickable(
-                                                onClick = {
-                                                    if (extensionPendingDeletion != null) {
-                                                        extensionPendingDeletion = null
-                                                    } else {
-                                                        onBehaviorChange(
-                                                            FileOpenPreferences.extensionKey(extension),
-                                                            if (selected) FileOpenBehavior.EXTERNAL else FileOpenBehavior.ARCILE
-                                                        )
-                                                    }
-                                                },
-                                                onLongClick = {
-                                                    extensionPendingDeletion = if (isDeleteVisible) null else extension
+                                        .heightIn(min = 44.dp)
+                                        .clip(CircleShape)
+                                        .arcileCombinedClickable(
+                                            onClick = {
+                                                if (extensionPendingDeletion != null) {
+                                                    extensionPendingDeletion = null
+                                                } else {
+                                                    onBehaviorChange(
+                                                        FileOpenPreferences.extensionKey(extension),
+                                                        if (selected) FileOpenBehavior.EXTERNAL else FileOpenBehavior.ARCILE
+                                                    )
                                                 }
-                                            )
-                                            .testTag("file_extension_$extension")
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = ".$extension",
-                                                maxLines = 1,
-                                                textAlign = TextAlign.Center
-                                            )
-                                        }
-                                    }
-                                    AnimatedVisibility(
-                                        visible = isDeleteVisible,
-                                        enter = fadeIn() + expandHorizontally(),
-                                        exit = fadeOut() + shrinkHorizontally()
-                                    ) {
-                                        IconButton(
-                                            onClick = withTapHaptic {
-                                                onBehaviorRemove(FileOpenPreferences.extensionKey(extension))
-                                                extensionPendingDeletion = null
                                             },
-                                            modifier = Modifier
-                                                .size(40.dp)
-                                                .testTag("remove_file_extension_$extension"),
-                                            shapes = IconButtonDefaults.shapes()
-                                        ) {
-                                            Icon(
-                                                Icons.Outlined.DeleteOutline,
-                                                contentDescription = stringResource(
-                                                    R.string.settings_file_opening_remove_extension,
-                                                    ".$extension"
-                                                ),
-                                                tint = MaterialTheme.colorScheme.error
-                                            )
-                                        }
+                                            onLongClick = {
+                                                extensionPendingDeletion = if (isDeleteVisible) null else extension
+                                            }
+                                        )
+                                        .testTag("file_extension_$extension")
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = ".$extension",
+                                            maxLines = 1,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                                AnimatedVisibility(
+                                    visible = isDeleteVisible,
+                                    enter = fadeIn() + expandHorizontally(),
+                                    exit = fadeOut() + shrinkHorizontally()
+                                ) {
+                                    IconButton(
+                                        onClick = withTapHaptic {
+                                            onBehaviorRemove(FileOpenPreferences.extensionKey(extension))
+                                            extensionPendingDeletion = null
+                                        },
+                                        modifier = Modifier
+                                            .size(RemoveButtonSize)
+                                            .testTag("remove_file_extension_$extension"),
+                                        shapes = IconButtonDefaults.shapes()
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.DeleteOutline,
+                                            contentDescription = stringResource(
+                                                R.string.settings_file_opening_remove_extension,
+                                                ".$extension"
+                                            ),
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
                                     }
                                 }
                             }
@@ -409,48 +410,83 @@ private fun ExtensionChoiceGroup(
 ) {
     if (extensions.isEmpty()) return
     val haptics = rememberArcileHaptics()
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (rowTag == null) Modifier else Modifier.testTag(rowTag)),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        extensions.forEach { extension ->
-            val selected = FileOpenPreferences.effectiveBehavior(
-                behaviors, extension, FileCategories.getCategoryForFile(extension, null)
-            ) == FileOpenBehavior.ARCILE
-            ToggleButton(
-                checked = selected,
-                onCheckedChange = { checked ->
-                    haptics.selectionChanged()
-                    onBehaviorChange(
-                        FileOpenPreferences.extensionKey(extension),
-                        if (checked) FileOpenBehavior.ARCILE else FileOpenBehavior.EXTERNAL
-                    )
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 44.dp)
-                    .testTag("file_extension_$extension"),
-                shapes = ToggleButtonShapes(CircleShape, CircleShape, CircleShape),
-                colors = ToggleButtonDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                contentPadding = PaddingValues(horizontal = 12.dp)
-            ) {
-                Text(
-                    text = ".$extension",
-                    maxLines = 1,
-                    textAlign = TextAlign.Center
+    ExtensionChipGrid(extensions = extensions, rowTag = rowTag) { extension ->
+        val selected = FileOpenPreferences.effectiveBehavior(
+            behaviors, extension, FileCategories.getCategoryForFile(extension, null)
+        ) == FileOpenBehavior.ARCILE
+        ToggleButton(
+            checked = selected,
+            onCheckedChange = { checked ->
+                haptics.selectionChanged()
+                onBehaviorChange(
+                    FileOpenPreferences.extensionKey(extension),
+                    if (checked) FileOpenBehavior.ARCILE else FileOpenBehavior.EXTERNAL
                 )
+            },
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 44.dp)
+                .testTag("file_extension_$extension"),
+            shapes = ToggleButtonShapes(CircleShape, CircleShape, CircleShape),
+            colors = ToggleButtonDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ),
+            contentPadding = PaddingValues(horizontal = ChipHorizontalPadding)
+        ) {
+            Text(
+                text = ".$extension",
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+/**
+ * Extension chips in an even grid, sized by the widest label. With weights alone a short last
+ * line stretched its chips (".tif .tiff .webp" twice as wide as the rows above, a lone added
+ * extension across the whole card).
+ */
+@Composable
+private fun ExtensionChipGrid(
+    extensions: List<String>,
+    rowTag: String? = null,
+    trailingSlack: Dp = 0.dp,
+    chip: @Composable FlowRowScope.(String) -> Unit
+) {
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
+    val widestLabel = remember(extensions, labelStyle, density) {
+        with(density) { extensions.maxOf { measurer.measure(".$it", labelStyle).size.width }.toDp() }
+    }
+    val widestChip = widestLabel + ChipHorizontalPadding * 2 + ChipSlack + trailingSlack
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val columns = ((maxWidth + ChipSpacing) / (widestChip + ChipSpacing)).toInt().coerceAtLeast(1)
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (rowTag == null) Modifier else Modifier.testTag(rowTag)),
+            horizontalArrangement = Arrangement.spacedBy(ChipSpacing),
+            verticalArrangement = Arrangement.spacedBy(ChipSpacing),
+            maxItemsInEachRow = columns
+        ) {
+            extensions.forEach { chip(it) }
+            // Empty cells keep the last line's chips the same width as the rest.
+            repeat((columns - extensions.size % columns) % columns) {
+                Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
 }
+
+private val ChipSpacing = 6.dp
+private val ChipHorizontalPadding = 12.dp
+private val ChipSlack = 8.dp
+private val RemoveButtonSize = 40.dp
 
 private fun normalizedExtension(input: String): String? = input.trim().lowercase()
     .removePrefix(".")

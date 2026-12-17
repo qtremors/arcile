@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.backup.PreferencesBackupItemStatus
 import dev.qtremors.arcile.feature.onboarding.ui.OnboardingScreen
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
 
@@ -131,34 +130,6 @@ private fun OnboardingBackupState.toRestoreState(context: Context): OnboardingRe
         is OnboardingBackupState.Failed -> OnboardingRestoreState.Failed(
             message ?: context.getString(R.string.settings_backup_failed_title)
         )
-        is OnboardingBackupState.Preview -> OnboardingRestoreState.Preview(
-            items = value.items.map { item ->
-                OnboardingRestoreItem(
-                    label = item.label,
-                    status = item.status.label(context)
-                )
-            }
-        )
-        is OnboardingBackupState.Restored -> OnboardingRestoreState.Restored(
-            items = value.items.map { item ->
-                OnboardingRestoreItem(
-                    label = item.label,
-                    status = item.status.label(context)
-                )
-            },
-            failures = value.failures.map { failure ->
-                OnboardingRestoreFailure(failure.label, failure.message)
-            }
-        )
+        is OnboardingBackupState.Preview -> OnboardingRestoreState.Preview(value.items)
+        is OnboardingBackupState.Restored -> OnboardingRestoreState.Restored(value.failures)
     }
-
-private fun PreferencesBackupItemStatus.label(context: Context): String =
-    context.getString(
-        when (this) {
-            PreferencesBackupItemStatus.Exported -> R.string.settings_backup_status_exported
-            PreferencesBackupItemStatus.WillRestore -> R.string.settings_backup_status_will_restore
-            PreferencesBackupItemStatus.WillReset -> R.string.settings_backup_status_will_reset
-            PreferencesBackupItemStatus.Restored -> R.string.settings_backup_status_restored
-            PreferencesBackupItemStatus.Reset -> R.string.settings_backup_status_reset
-        }
-    )

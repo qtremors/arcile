@@ -198,7 +198,7 @@ internal fun BrowserDialogs(
             showFoldersFirst = true,
             initialApplyToSubfolders = state.browserPresentationAppliesToSubfolders,
             gridContentWidth = gridContentWidth,
-            gridHorizontalPadding = 16.dp,
+            gridHorizontalPadding = 32.dp,
             gridItemSpacing = 16.dp,
             onDismiss = { dialogVisibility.showSortDialog = false },
             onApply = { presentation, applyToSubfolders ->

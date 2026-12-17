@@ -33,6 +33,14 @@ class UiPreferencesStore(private val context: Context) {
         val THEME_PRESET_KEY = stringPreferencesKey("theme_preset")
         val CUSTOM_PRIMARY_KEY = stringPreferencesKey("custom_primary_hex")
         val CUSTOM_BACKGROUND_KEY = stringPreferencesKey("custom_bg_hex")
+        val CUSTOM_THEMES_KEY = stringPreferencesKey("custom_themes")
+        val ACTIVE_CUSTOM_THEME_KEY = stringPreferencesKey("active_custom_theme")
+        val PURE_BLACK_KEY = booleanPreferencesKey("pure_black")
+        val THEME_DARK_STYLES_KEY = stringPreferencesKey("theme_dark_styles")
+        val THEME_ACCENTS_KEY = stringPreferencesKey("theme_accents")
+
+        /** The mode stored before pure black became its own switch. */
+        private const val LEGACY_OLED_MODE = "OLED"
     }
 
     val uiPreferences: Flow<UiPreferences> = context.dataStore.data.map { preferences ->
@@ -50,8 +58,10 @@ class UiPreferencesStore(private val context: Context) {
         val customPrimary = preferences[CUSTOM_PRIMARY_KEY] ?: "#BD93F9"
         val customBackground = preferences[CUSTOM_BACKGROUND_KEY] ?: "#282A36"
 
+        val legacyOled = themeModeStr == LEGACY_OLED_MODE
         UiPreferences(
-            themeMode = ThemeMode.values().find { it.name == themeModeStr } ?: ThemeMode.SYSTEM,
+            themeMode = if (legacyOled) ThemeMode.DARK else ThemeMode.entries.find { it.name == themeModeStr } ?: ThemeMode.SYSTEM,
+            pureBlack = preferences[PURE_BLACK_KEY] ?: legacyOled,
             accentColor = AccentColor.values().find { it.name == accentColorStr } ?: AccentColor.DYNAMIC,
             harmonizeColors = harmonize,
             vibrationsEnabled = vibrations,
@@ -68,13 +78,20 @@ class UiPreferencesStore(private val context: Context) {
             ),
             themePreset = ThemePreset.values().find { it.name == themePresetStr } ?: ThemePreset.NONE,
             customPrimaryColorHex = customPrimary,
-            customBackgroundColorHex = customBackground
+            customBackgroundColorHex = customBackground,
+            customThemes = CustomThemeCodec.decode(preferences[CUSTOM_THEMES_KEY]),
+            activeCustomThemeId = preferences[ACTIVE_CUSTOM_THEME_KEY],
+            themeDarkStyles = ThemePresetMapCodec.decode(preferences[THEME_DARK_STYLES_KEY]),
+            themeAccents = ThemePresetMapCodec.decode(preferences[THEME_ACCENTS_KEY])
         )
     }
 
     suspend fun saveUiPreferences(state: UiPreferences) {
         context.dataStore.edit { preferences ->
             preferences[THEME_MODE_KEY] = state.themeMode.name
+            preferences[PURE_BLACK_KEY] = state.pureBlack
+            preferences[THEME_DARK_STYLES_KEY] = ThemePresetMapCodec.encode(state.themeDarkStyles)
+            preferences[THEME_ACCENTS_KEY] = ThemePresetMapCodec.encode(state.themeAccents)
             preferences[ACCENT_COLOR_KEY] = state.accentColor.name
             preferences[HARMONIZE_COLORS_KEY] = state.harmonizeColors
             preferences[VIBRATIONS_ENABLED_KEY] = state.vibrationsEnabled
@@ -91,6 +108,23 @@ class UiPreferencesStore(private val context: Context) {
             preferences[THEME_PRESET_KEY] = state.themePreset.name
             preferences[CUSTOM_PRIMARY_KEY] = state.customPrimaryColorHex
             preferences[CUSTOM_BACKGROUND_KEY] = state.customBackgroundColorHex
+            preferences[CUSTOM_THEMES_KEY] = CustomThemeCodec.encode(state.customThemes)
+            val activeId = state.activeCustomThemeId
+            if (activeId == null) preferences.remove(ACTIVE_CUSTOM_THEME_KEY) else preferences[ACTIVE_CUSTOM_THEME_KEY] = activeId
         }
     }
+}
+
+/** "CATPPUCCIN=mocha;TOKYO_NIGHT=storm". Entries for unknown themes are dropped. */
+object ThemePresetMapCodec {
+    fun encode(map: Map<ThemePreset, String>): String =
+        map.entries.joinToString(";") { (preset, value) -> "${preset.name}=$value" }
+
+    fun decode(encoded: String?): Map<ThemePreset, String> =
+        encoded.orEmpty().split(';').mapNotNull { entry ->
+            val name = entry.substringBefore('=', missingDelimiterValue = "")
+            val value = entry.substringAfter('=', missingDelimiterValue = "")
+            val preset = ThemePreset.entries.firstOrNull { it.name == name }
+            if (preset == null || value.isBlank()) null else preset to value
+        }.toMap()
 }

@@ -40,8 +40,9 @@ data class FileListingPreferences(
         const val DEFAULT_FOLDERS_FIRST: Boolean = true
         const val MIN_LIST_ZOOM: Float = 0.85f
         const val MAX_LIST_ZOOM: Float = 1.25f
-        const val MIN_GRID_MIN_CELL_SIZE: Float = 96f
-        const val MAX_GRID_MIN_CELL_SIZE: Float = 196f
+        // Wide enough that every phone gets a choice: 96 to 196 left a 432 dp phone only 3 columns.
+        const val MIN_GRID_MIN_CELL_SIZE: Float = 80f
+        const val MAX_GRID_MIN_CELL_SIZE: Float = 240f
     }
 
     fun normalized(): FileListingPreferences = copy(

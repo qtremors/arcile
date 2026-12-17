@@ -1,10 +1,42 @@
 # Arcile Changelog
 
 > **Project:** Arcile
-> **Version:** 2.5.7
-> **Last Updated:** 2026-12-16
+> **Version:** 2.5.8
+> **Last Updated:** 2026-12-17
 
 ---
+
+## [2.5.8] - 2026-12-17
+
+### Added
+- Catppuccin, Rosé Pine, Gruvbox, Solarized and Everforest themes.
+- Every theme has official light and dark versions that follow Light, Dark and System.
+- Theme accents and dark styles, such as Mocha or Frappé, kept per theme.
+- Pure black for every theme, keeping each theme's tint in its cards.
+- Saved custom themes, with names, Edit, Duplicate and Delete on long press.
+- New themes start from the current colors, a photo, or scratch.
+- Custom themes follow Light and Dark, with a matching version of their background.
+- A live preview of Arcile in the current theme, named underneath.
+- Named themes color file categories and statuses from their own palette when Harmonize is on.
+- Theme changes ease in, or apply at once with animations off.
+
+### Changed
+- Appearance shows mode, a preview and accent, then Default, the named themes and your own.
+- Themes are miniature Arcile screens; the selected one opens its options in place.
+- Dracula's light version is the official Alucard, and Tokyo Night uses its official colors.
+- OLED is now the Pure black switch; an OLED setting carries over.
+- Backup and restore dialogs are shared by Settings and setup, naming the saved file and only the parts that failed.
+- Restore previews mark only the parts that reset.
+- Restart now reopens Arcile instead of closing it.
+- File Opening extensions sit in an even grid.
+- Storage types describe themselves in one line, without the intro card.
+- Shorter setting descriptions.
+- Grid Size offers more than one column count on every phone.
+- Browse grids line up with the page edges.
+
+### Fixed
+- A custom theme no longer crashes when its hex field is emptied.
+- Cards on a black custom background no longer vanish into it.
 
 ## [2.5.7] - 2026-12-16
 

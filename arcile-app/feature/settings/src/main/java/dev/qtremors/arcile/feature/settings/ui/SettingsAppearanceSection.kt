@@ -102,33 +102,31 @@ internal fun SettingsAppearanceSection(
         if (showHeading) SettingsSectionHeader(text = stringResource(R.string.section_appearance))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SettingsSectionHeader(text = stringResource(R.string.settings_appearance_theme_section))
+            // The base every theme sits on (mode and pure black), the result, the default theme's
+            // accents, then the themes and your own.
             ArcileListSurface {
                 ThemeModeSelector(
                     currentMode = theme.themeMode,
-                    onModeSelected = { actions.themeChange(theme.copy(themeMode = it)) }
+                    onModeSelected = { actions.themeChange(theme.copy(themeMode = it)) },
+                    pureBlack = theme.pureBlack,
+                    onPureBlackChange = { actions.themeChange(theme.copy(pureBlack = it)) }
                 )
             }
             ArcileListSurface {
-                ThemePresetSelector(
-                    currentPreset = theme.themePreset,
-                    onPresetSelected = { actions.themeChange(theme.copy(themePreset = it)) }
+                ThemePreviewCard(uiPreferences = theme)
+            }
+            ArcileListSurface {
+                // Picking an accent here means the default theme in that color.
+                AccentColorSelector(
+                    currentAccent = theme.accentColor.takeIf { theme.themePreset == ThemePreset.NONE },
+                    onAccentSelected = { actions.themeChange(theme.copy(themePreset = ThemePreset.NONE, accentColor = it)) }
                 )
             }
-            if (theme.themePreset == ThemePreset.CUSTOM) {
-                ArcileListSurface {
-                    CustomThemeCreatorPanel(
-                        uiPreferences = theme,
-                        onThemeChange = actions.themeChange
-                    )
-                }
+            ArcileListSurface {
+                BuiltInThemes(uiPreferences = theme, onThemeChange = actions.themeChange)
             }
-            if (theme.themePreset == ThemePreset.NONE) {
-                ArcileListSurface {
-                    AccentColorSelector(
-                        currentAccent = theme.accentColor,
-                        onAccentSelected = { actions.themeChange(theme.copy(accentColor = it)) }
-                    )
-                }
+            ArcileListSurface {
+                YourThemes(uiPreferences = theme, onThemeChange = actions.themeChange)
             }
             SettingsSwitchRow(
                 title = stringResource(R.string.settings_harmonize_colors),
@@ -155,7 +153,6 @@ internal fun SettingsAppearanceSection(
             SettingsSectionHeader(text = stringResource(R.string.settings_appearance_feedback_section))
             SettingsSwitchRow(
                 title = stringResource(R.string.settings_vibrations),
-                description = stringResource(R.string.settings_vibrations_description),
                 checked = theme.vibrationsEnabled,
                 switchTag = "vibrations_switch",
                 rowTag = "vibrations_setting_row",

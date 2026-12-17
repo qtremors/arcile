@@ -158,8 +158,7 @@ internal fun PluginsScreen(
                     .padding(top = padding.calculateTopPadding()),
                 variant = EmptyStateVariant.Generic,
                 icon = Icons.Default.Extension,
-                title = stringResource(R.string.plugins_empty_title),
-                description = stringResource(R.string.plugins_empty_description)
+                title = stringResource(R.string.plugins_empty_title)
             )
         } else {
             ReadableLazyColumn(

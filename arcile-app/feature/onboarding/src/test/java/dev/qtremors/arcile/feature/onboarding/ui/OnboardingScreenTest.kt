@@ -9,7 +9,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import dev.qtremors.arcile.feature.onboarding.OnboardingStep
 import dev.qtremors.arcile.feature.onboarding.OnboardingUiState
-import dev.qtremors.arcile.feature.onboarding.OnboardingRestoreItem
+import dev.qtremors.arcile.core.ui.backup.PreferencesBackupItem
+import dev.qtremors.arcile.core.ui.backup.PreferencesBackupItemStatus
 import dev.qtremors.arcile.feature.onboarding.OnboardingRestoreState
 import dev.qtremors.arcile.feature.onboarding.ui.OnboardingScreen
 import dev.qtremors.arcile.core.ui.testing.ArcileTestTheme
@@ -67,8 +68,8 @@ class OnboardingScreenTest {
                     onRequestNotificationPermission = {},
                     restoreState = OnboardingRestoreState.Preview(
                         items = listOf(
-                            OnboardingRestoreItem("Theme and appearance", "Will restore"),
-                            OnboardingRestoreItem("Home tools", "Will reset")
+                            PreferencesBackupItem("theme", "Theme and appearance", PreferencesBackupItemStatus.WillRestore),
+                            PreferencesBackupItem("utility_prefs", "Home tools", PreferencesBackupItemStatus.WillReset)
                         )
                     )
                 )
@@ -77,9 +78,9 @@ class OnboardingScreenTest {
 
         composeRule.onNodeWithText("Restore This Backup?").assertExists()
         composeRule.onNodeWithText("Theme and appearance").assertExists()
-        composeRule.onNodeWithText("Will restore").assertExists()
         composeRule.onNodeWithText("Home tools").assertExists()
-        composeRule.onNodeWithText("Will reset").assertExists()
+        // Only the part that goes back to default is flagged.
+        composeRule.onAllNodesWithText("Reset").assertCountEquals(1)
     }
 
     @Test

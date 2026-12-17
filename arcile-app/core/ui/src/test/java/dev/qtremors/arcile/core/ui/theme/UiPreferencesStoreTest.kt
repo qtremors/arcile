@@ -61,4 +61,46 @@ class UiPreferencesStoreTest {
         assertFalse(preferences.specialFolderIconsEnabled)
         assertTrue(preferences.appFolderIconsEnabled)
     }
+
+    @Test
+    fun `saved custom themes and the applied one survive a save`() = runTest {
+        val themes = listOf(
+            CustomTheme("custom-1", "Theme 1", "#BD93F9", "#282A36"),
+            CustomTheme("custom-2", "Ocean", "#00BCD4", "#121212")
+        )
+
+        store.saveUiPreferences(UiPreferences(customThemes = themes, activeCustomThemeId = "custom-2"))
+
+        val preferences = store.uiPreferences.first()
+        org.junit.Assert.assertEquals(themes, preferences.customThemes)
+        org.junit.Assert.assertEquals("custom-2", preferences.activeCustomThemeId)
+    }
+
+    @Test
+    fun `the old OLED mode reads as dark with pure black`() = runTest {
+        context.dataStore.edit { it[UiPreferencesStore.THEME_MODE_KEY] = "OLED" }
+
+        val preferences = store.uiPreferences.first()
+
+        org.junit.Assert.assertEquals(ThemeMode.DARK, preferences.themeMode)
+        assertTrue(preferences.pureBlack)
+    }
+
+    @Test
+    fun `pure black and per theme choices survive a save`() = runTest {
+        store.saveUiPreferences(
+            UiPreferences(
+                pureBlack = true,
+                themePreset = ThemePreset.CATPPUCCIN,
+                themeDarkStyles = mapOf(ThemePreset.CATPPUCCIN to "frappe"),
+                themeAccents = mapOf(ThemePreset.CATPPUCCIN to "peach")
+            )
+        )
+
+        val preferences = store.uiPreferences.first()
+        assertTrue(preferences.pureBlack)
+        org.junit.Assert.assertEquals(ThemePreset.CATPPUCCIN, preferences.themePreset)
+        org.junit.Assert.assertEquals("frappe", preferences.themeDarkStyles[ThemePreset.CATPPUCCIN])
+        org.junit.Assert.assertEquals("peach", preferences.themeAccents[ThemePreset.CATPPUCCIN])
+    }
 }

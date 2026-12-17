@@ -80,7 +80,9 @@ internal fun OnboardingSetupPermissions(
             ) {
                 ThemeModeSelector(
                     currentMode = currentUiPreferences.themeMode,
-                    onModeSelected = { onThemeChange(currentUiPreferences.copy(themeMode = it)) }
+                    onModeSelected = { onThemeChange(currentUiPreferences.copy(themeMode = it)) },
+                    pureBlack = currentUiPreferences.pureBlack,
+                    onPureBlackChange = { onThemeChange(currentUiPreferences.copy(pureBlack = it)) }
                 )
             }
             Surface(
@@ -289,20 +291,5 @@ private fun PermissionStatusChip(
             Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
             Text(label, style = MaterialTheme.typography.labelLarge)
         }
-    }
-}
-
-@Composable
-internal fun RestoreStatusPill(label: String) {
-    Surface(
-        shape = ExpressiveShapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-        )
     }
 }

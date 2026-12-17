@@ -62,7 +62,12 @@ fun ArcileToggleRow(
                 )
             }
         },
-        colors = ListItemDefaults.segmentedColors(containerColor = containerColor),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = containerColor,
+            // A row set inside a card has no container of its own in any state; the switch shows it.
+            disabledContainerColor = if (containerColor == Color.Transparent) Color.Transparent else Color.Unspecified,
+            selectedContainerColor = if (containerColor == Color.Transparent) Color.Transparent else Color.Unspecified
+        ),
         modifier = modifier.height(IntrinsicSize.Min)
     )
 }
