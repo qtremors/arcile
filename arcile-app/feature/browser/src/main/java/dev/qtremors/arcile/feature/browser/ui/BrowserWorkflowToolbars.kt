@@ -2,7 +2,6 @@ package dev.qtremors.arcile.feature.browser.ui
 
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,12 +14,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -31,9 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -42,15 +34,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.ArchiveFormat
 import dev.qtremors.arcile.core.storage.domain.FileOpenAsType
-import androidx.compose.material.icons.filled.Lock
-import dev.qtremors.arcile.core.ui.dialogs.OpenAsDialog
 import dev.qtremors.arcile.core.storage.domain.storagePathName
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.presentation
 import dev.qtremors.arcile.feature.browser.BrowserUiState
-import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import dev.qtremors.arcile.core.ui.FloatingSelectionToolbar
-import dev.qtremors.arcile.core.ui.FloatingSelectionOverflowButton
+import dev.qtremors.arcile.core.ui.FileSelectionMenuActions
+import dev.qtremors.arcile.core.ui.FileSelectionMoreMenu
 import dev.qtremors.arcile.core.ui.fileSelectionToolbarActions
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
@@ -159,7 +149,6 @@ internal fun BrowserSelectionToolbar(
     mutationIntents: BrowserMutationIntents,
     clipboardIntents: BrowserClipboardIntents
 ) {
-    var openAsPath by rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val isArchiveSelection = state.archiveContext != null
     val selectedArchive = state.selectedFiles.singleOrNull()?.let(ArchiveFormat::isSupported) == true
     val mainActions = if (isArchiveSelection) {
@@ -177,120 +166,31 @@ internal fun BrowserSelectionToolbar(
         )
     }
 
+    val selectedPath = state.selectedFiles.singleOrNull()
+    val selectedFile = selectedPath?.let { path ->
+        state.displayState.visibleFiles.firstOrNull { it.reference == path }
+    }
+    val singleFile = !isArchiveSelection && selectedPath != null && selectedFile?.isDirectory == false
     FloatingSelectionToolbar(
         isVisible = true,
         actions = mainActions,
         moreContent = {
-            var showSelectionMenu by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-            Box {
-                FloatingSelectionOverflowButton { showSelectionMenu = true }
-                // Two groups: opening this one file, then acting on the whole selection.
-                val (openActions, selectionActions) = remember(
-                    selectionIntents.onShareSelected,
-                    selectionIntents.onOpenSelectedWith,
-                    selectionIntents.onOpenSelectedAs,
-                    selectionIntents.onSendToOnlyFiles,
-                    state.selectedFiles,
-                    isArchiveSelection
-                ) {
-                    val selectedPath = state.selectedFiles.singleOrNull()
-                    val selectedFile = selectedPath?.let { path ->
-                        state.displayState.visibleFiles.firstOrNull { it.reference == path }
-                    }
-                    val open = mutableListOf<@Composable () -> Unit>().apply {
-                        if (!isArchiveSelection && selectedPath != null && selectedFile?.isDirectory == false) add {
-                            ArcileDropdownMenuItem(
-                                text = { Text(stringResource(R.string.viewer_open_with)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
-                                onClick = {
-                                    showSelectionMenu = false
-                                    selectionIntents.onOpenSelectedWith(selectedPath)
-                                }
-                            )
-                        }
-                        if (!isArchiveSelection && selectedPath != null && selectedFile?.isDirectory == false) add {
-                            ArcileDropdownMenuItem(
-                                text = { Text(stringResource(R.string.open_as)) },
-                                leadingIcon = { Icon(Icons.Default.FileOpen, contentDescription = null) },
-                                onClick = {
-                                    showSelectionMenu = false
-                                    openAsPath = selectedPath
-                                }
-                            )
-                        }
-                        if (selectedArchive) add {
-                            ArcileDropdownMenuItem(
-                                text = { Text(stringResource(R.string.archive_extract_here)) },
-                                leadingIcon = { Icon(Icons.Default.Unarchive, contentDescription = null) },
-                                onClick = {
-                                    showSelectionMenu = false
-                                    dialogVisibility.showExtractArchiveDialog = true
-                                }
-                            )
-                        }
-                    }
-                    val manage = mutableListOf<@Composable () -> Unit>().apply {
-                        if (!isArchiveSelection) add {
-                            ArcileDropdownMenuItem(
-                                text = { Text(stringResource(R.string.archive_create_menu_action)) },
-                                leadingIcon = { Icon(Icons.Default.FolderZip, contentDescription = null) },
-                                onClick = {
-                                    showSelectionMenu = false
-                                    dialogVisibility.showCreateArchiveDialog = true
-                                }
-                            )
-                        }
-                        if (!isArchiveSelection && state.selectedFiles.isNotEmpty() &&
+            FileSelectionMoreMenu(
+                FileSelectionMenuActions(
+                    openWith = selectedPath?.takeIf { singleFile }?.let { { selectionIntents.onOpenSelectedWith(it) } },
+                    openAs = selectedPath?.takeIf { singleFile }?.let { path ->
+                        { type: FileOpenAsType -> selectionIntents.onOpenSelectedAs(path, type) }
+                    },
+                    extractHere = { dialogVisibility.showExtractArchiveDialog = true }.takeIf { selectedArchive },
+                    createArchive = { dialogVisibility.showCreateArchiveDialog = true }.takeUnless { isArchiveSelection },
+                    sendToOnlyFiles = { selectionIntents.onSendToOnlyFiles(state.selectedFiles.toList()) }.takeIf {
+                        !isArchiveSelection && state.selectedFiles.isNotEmpty() &&
                             state.selectedFiles.all { it.startsWith('/') }
-                        ) add {
-                            ArcileDropdownMenuItem(
-                                text = { Text(stringResource(R.string.send_to_onlyfiles)) },
-                                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
-                                onClick = {
-                                    showSelectionMenu = false
-                                    selectionIntents.onSendToOnlyFiles(state.selectedFiles.toList())
-                                }
-                            )
-                        }
-                        if (!isArchiveSelection) add {
-                            ArcileDropdownMenuItem(
-                                text = { Text(stringResource(R.string.share)) },
-                                leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
-                                onClick = {
-                                    showSelectionMenu = false
-                                    selectionIntents.onShareSelected()
-                                }
-                            )
-                        }
-                        add {
-                            ArcileDropdownMenuItem(
-                                text = { Text(stringResource(R.string.properties_title)) },
-                                leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
-                                onClick = {
-                                    showSelectionMenu = false
-                                    selectionIntents.onOpenProperties()
-                                }
-                            )
-                        }
-                    }
-                    open to manage
-                }
-                dev.qtremors.arcile.core.ui.ArcileDropdownMenu(
-                    expanded = showSelectionMenu,
-                    onDismissRequest = { showSelectionMenu = false },
-                    items = openActions.ifEmpty { selectionActions },
-                    secondaryItems = if (openActions.isEmpty()) emptyList() else selectionActions
+                    },
+                    share = selectionIntents.onShareSelected.takeUnless { isArchiveSelection },
+                    properties = selectionIntents.onOpenProperties
                 )
-            }
+            )
         }
     )
-    openAsPath?.let { path ->
-        OpenAsDialog(
-            onSelect = { type: FileOpenAsType ->
-                openAsPath = null
-                selectionIntents.onOpenSelectedAs(path, type)
-            },
-            onDismiss = { openAsPath = null }
-        )
-    }
 }

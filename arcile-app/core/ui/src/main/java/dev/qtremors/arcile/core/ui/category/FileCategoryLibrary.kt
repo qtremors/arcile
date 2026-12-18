@@ -56,6 +56,8 @@ fun FileCategoryLibrary(
         onInvertSelection = actions.onInvertSelection,
         onShareSelection = actions.onShareSelection,
         onOpenSelectionWith = actions.onOpenSelectionWith,
+        onOpenSelectionAs = actions.onOpenSelectionAs,
+        onSendSelectionToOnlyFiles = actions.onSendSelectionToOnlyFiles,
         fileActions = actions.fileActions,
         fileItem = fileItem,
         folderItem = folderItem,

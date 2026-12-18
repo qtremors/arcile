@@ -29,6 +29,8 @@ fun NavGraphBuilder.registerAudioLibraryRoute(
     onOpenPlayer: (AudioTrack, List<AudioTrack>, Boolean) -> Unit,
     onEditSelected: (List<AudioTrack>) -> Unit,
     onOpenWith: (AudioTrack) -> Unit,
+    onOpenAs: (AudioTrack, dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit = { _, _ -> },
+    onSendToOnlyFiles: (List<String>) -> Unit = {},
     onFeedback: (ArcileFeedbackEvent) -> Unit = {}
 ) {
     depthComposable<AppRoutes.AudioLibrary>(
@@ -126,6 +128,8 @@ fun NavGraphBuilder.registerAudioLibraryRoute(
             },
             onEditSelected = onEditSelected,
             onOpenWith = onOpenWith,
+            onOpenAs = onOpenAs,
+            onSendToOnlyFiles = onSendToOnlyFiles,
             onClearError = {
                 viewModel.clearError()
                 viewModel.playback.clearError()

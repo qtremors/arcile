@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -69,6 +71,8 @@ internal fun ApkLibraryScreen(
     onOpenFolder: (CategoryFolderSummary) -> Unit,
     onShareSelection: () -> Unit,
     onOpenSelectionWith: () -> Unit,
+    onOpenSelectionAs: ((dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit)? = null,
+    onSendSelectionToOnlyFiles: (() -> Unit)? = null,
     onClearError: () -> Unit,
     onFeedback: (ArcileFeedbackEvent) -> Unit,
     fileActions: CategoryLibraryFileActionCallbacks
@@ -83,7 +87,6 @@ internal fun ApkLibraryScreen(
             onClearError()
         }
     }
-    val resources = LocalResources.current
     val labels = CategoryLibraryLabels(
         searchPlaceholder = stringResource(R.string.apk_search),
         filesTab = stringResource(R.string.apk_all),
@@ -94,8 +97,7 @@ internal fun ApkLibraryScreen(
         emptyFoldersTitle = stringResource(R.string.apk_folders_empty),
         emptyFoldersDescription = stringResource(R.string.apk_folders_empty_description),
         viewSortFilesTitle = stringResource(R.string.apk_view_sort),
-        viewSortFoldersTitle = stringResource(R.string.apk_view_sort_folders),
-        selectedCount = { count -> resources.getQuantityString(R.plurals.apk_selected, count, count) }
+        viewSortFoldersTitle = stringResource(R.string.apk_view_sort_folders)
     )
     FileCategoryLibrary(
         state = CategoryLibraryState(
@@ -134,6 +136,8 @@ internal fun ApkLibraryScreen(
             onInvertSelection = onInvertSelection,
             onShareSelection = onShareSelection,
             onOpenSelectionWith = onOpenSelectionWith,
+            onOpenSelectionAs = onOpenSelectionAs,
+            onSendSelectionToOnlyFiles = onSendSelectionToOnlyFiles,
             fileActions = fileActions,
             onOpenFile = onInstall,
             onOpenFolder = onOpenFolder
@@ -208,29 +212,35 @@ private fun ApkItem(
             onLongClick = onLongClick,
             modifier = modifier
         ) {
-            ApkPreview(file, showThumbnail, Modifier.fillMaxSize())
+            ApkPreview(file, showThumbnail, Modifier.fillMaxSize(), inRow = true)
         }
     }
 }
 
+/** An APK's app icon once read; until then a generic one, drawn like the browser's in a list row. */
 @Composable
 private fun ApkPreview(
     file: FileModel,
     showThumbnail: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inRow: Boolean = false
 ) {
+    var iconLoaded by remember(file.reference) { androidx.compose.runtime.mutableStateOf(false) }
     Box(modifier, contentAlignment = Alignment.Center) {
-        Icon(
-            Icons.Outlined.Android,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(34.dp)
-        )
+        if (!iconLoaded) {
+            Icon(
+                Icons.Outlined.Android,
+                contentDescription = null,
+                tint = if (inRow) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                modifier = if (inRow) Modifier.fillMaxSize(0.5f) else Modifier.size(34.dp)
+            )
+        }
         if (showThumbnail) {
             AsyncImage(
                 model = ThumbnailKey.from(file),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
+                onSuccess = { iconLoaded = true },
                 modifier = Modifier.fillMaxSize()
             )
         }

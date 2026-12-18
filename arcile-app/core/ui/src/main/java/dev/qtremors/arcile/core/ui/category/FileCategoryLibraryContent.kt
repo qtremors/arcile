@@ -76,8 +76,7 @@ data class CategoryLibraryLabels(
     val emptyFoldersTitle: String,
     val emptyFoldersDescription: String,
     val viewSortFilesTitle: String,
-    val viewSortFoldersTitle: String,
-    val selectedCount: (Int) -> String
+    val viewSortFoldersTitle: String
 )
 
 data class CategoryLibraryFileActionCallbacks(
@@ -143,6 +142,8 @@ internal fun FileCategoryLibraryContent(
     onInvertSelection: () -> Unit,
     onShareSelection: () -> Unit,
     onOpenSelectionWith: () -> Unit,
+    onOpenSelectionAs: ((dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit)?,
+    onSendSelectionToOnlyFiles: (() -> Unit)?,
     fileActions: CategoryLibraryFileActionCallbacks,
     fileItem: @Composable (
         file: FileModel,
@@ -265,7 +266,7 @@ internal fun FileCategoryLibraryContent(
         topChrome = {
             if (selectionMode) {
                 CategorySelectionTopBar(
-                    selectedCountText = labels.selectedCount(selectedPaths.size),
+                    selectedCount = selectedPaths.size,
                     selectedSizeText = formatFileSize(
                         androidx.compose.ui.platform.LocalContext.current,
                         files.filter { it.reference in selectedPaths }.sumOf(FileModel::size)
@@ -385,12 +386,13 @@ internal fun FileCategoryLibraryContent(
                 },
                 selectionContent = {
                     CategoryLibrarySelectionActions(
-                        canOpenWith = selectedPaths.size == 1,
-                        canRename = selectedPaths.size == 1,
+                        singleFile = selectedPaths.size == 1,
                         actions = fileActions,
                         onShowRename = { showRenameDialog = true },
                         onShare = onShareSelection,
-                        onOpenWith = onOpenSelectionWith
+                        onOpenWith = onOpenSelectionWith,
+                        onOpenAs = onOpenSelectionAs,
+                        onSendToOnlyFiles = onSendSelectionToOnlyFiles
                     )
                 },
                 modifier = Modifier.align(Alignment.BottomCenter)

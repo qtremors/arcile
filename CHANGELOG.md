@@ -1,10 +1,36 @@
 # Arcile Changelog
 
 > **Project:** Arcile
-> **Version:** 2.5.8
-> **Last Updated:** 2026-12-17
+> **Version:** 2.5.9
+> **Last Updated:** 2026-12-18
 
 ---
+
+## [2.5.9] - 2026-12-18
+
+### Added
+- Settings search, jumping to and highlighting the matching setting.
+- Open as and Send to OnlyFiles in Docs, APKs, Images, Videos and Audio selections.
+- Search filters pick a folder from the folder picker.
+- An empty folder offers to paste when something is copied.
+
+### Changed
+- Light, Dark, System and OLED are one-tap mode tiles.
+- The theme preview shows Home, Browse and the Usage Map at this device's size, with tablet and foldable layouts.
+- Category selections use the browser's header, toolbar and menu.
+- Category rows match Browse rows, with the date at the end and the check on the icon.
+- Docs rows drop the extension line; PDFs show as a page, as in Browse.
+- Image and video rows show their date.
+- Search shows "Search in" the current folder or archive.
+- Storage filter chips appear only with more than one storage.
+- Rename confirms with the new name.
+- Empty states keep their shapes inside the card.
+
+### Removed
+- The unused saved search name field.
+
+### Fixed
+- Narrow phones show the selected size in category selections.
 
 ## [2.5.8] - 2026-12-17
 

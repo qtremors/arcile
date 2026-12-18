@@ -29,7 +29,7 @@ import dev.qtremors.arcile.core.ui.theme.CategoryColors
 /**
  * Arcile's Home in a theme's colors: the storage card with its category bar, the category
  * circles, Quick Access chips and the floating button. Sized from its own width, so the same
- * drawing serves the gallery tiles and the larger preview.
+ * drawing serves every theme tile.
  */
 @Composable
 internal fun ThemeMiniature(
@@ -64,51 +64,6 @@ internal fun ThemeMiniature(
             }
         }
         Fab(scheme, unit * 1.1f, Modifier.align(Alignment.BottomEnd).padding(unit))
-    }
-}
-
-/** The wide preview: Home on the left, a list of recent files on the right. */
-@Composable
-internal fun ThemePreviewMiniature(
-    scheme: ColorScheme,
-    categories: CategoryColors,
-    shape: RoundedCornerShape,
-    modifier: Modifier = Modifier
-) {
-    BoxWithConstraints(
-        modifier = modifier
-            .clip(shape)
-            .background(scheme.surface)
-            .border(1.dp, scheme.outlineVariant, shape)
-    ) {
-        val unit = maxWidth / 40
-        Row(
-            modifier = Modifier.fillMaxSize().padding(unit * 1.4f),
-            horizontalArrangement = Arrangement.spacedBy(unit * 1.4f)
-        ) {
-            Column(
-                modifier = Modifier.weight(1.15f).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(unit * 1.1f)
-            ) {
-                TopBar(scheme, unit)
-                StorageCard(scheme, categories, unit)
-                CategoryCircles(categories, unit, perRow = 6)
-                Row(horizontalArrangement = Arrangement.spacedBy(unit * 0.8f)) {
-                    repeat(3) { Chip(scheme, unit, Modifier.weight(1f)) }
-                }
-            }
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                Column(verticalArrangement = Arrangement.spacedBy(unit * 0.5f)) {
-                    MiniBar(scheme.onSurfaceVariant, 0.4f, unit * 0.6f)
-                    Spacer(modifier = Modifier.height(unit * 0.4f))
-                    listOf(categories.images, categories.docs, categories.audio, categories.videos)
-                        .forEachIndexed { index, color ->
-                            FileRow(scheme, color, unit, first = index == 0, last = index == 3)
-                        }
-                }
-                Fab(scheme, unit * 1.6f, Modifier.align(Alignment.BottomEnd))
-            }
-        }
     }
 }
 
@@ -237,10 +192,10 @@ private fun Fab(scheme: ColorScheme, size: Dp, modifier: Modifier = Modifier) {
         modifier = modifier
             .size(size * 2f)
             .clip(RoundedCornerShape(size * 0.6f))
-            .background(scheme.primary),
+            .background(scheme.primaryContainer),
         contentAlignment = Alignment.Center
     ) {
-        Box(modifier = Modifier.size(size * 0.7f).clip(CircleShape).background(scheme.onPrimary))
+        Box(modifier = Modifier.size(size * 0.7f).clip(CircleShape).background(scheme.onPrimaryContainer))
     }
 }
 

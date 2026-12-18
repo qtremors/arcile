@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.settings.ui
 
+import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
@@ -38,7 +39,7 @@ internal fun SettingsBrowsingSection(
         if (showHeading) SettingsSectionHeader(text = stringResource(R.string.section_browsing))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SettingsSectionHeader(text = stringResource(R.string.settings_browsing_launch_section))
-            ArcileListSurface {
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.START_PAGE)) {
                 AppStartPageSelector(
                     currentPage = preferences.appStartPage,
                     onPageSelected = actions.appStartPageChange
@@ -105,10 +106,10 @@ internal fun SettingsBrowsingSection(
                     onCheckedChange = actions.showHiddenFilesChange
                 )
             }
-            ArcileListSurface {
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.FOLDER_ICONS)) {
                 FolderIconStyleSelector(theme = theme, onThemeChange = actions.themeChange)
             }
-            ArcileListSurface {
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.FILE_DETAILS)) {
                 FileDetailsSelector(theme = theme, onThemeChange = actions.themeChange)
             }
         }

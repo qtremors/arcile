@@ -47,6 +47,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import dev.qtremors.arcile.core.ui.SearchTopBar
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -65,7 +71,7 @@ import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.IconButtonDefaults
 
-private enum class SettingsPage(val title: Int) {
+internal enum class SettingsPage(val title: Int) {
     APPEARANCE(R.string.section_appearance),
     BROWSING(R.string.section_browsing),
     FILE_OPENING(R.string.settings_file_opening_title),
@@ -86,26 +92,67 @@ internal fun SettingsScreen(
 ) {
     var pageName by rememberSaveable { mutableStateOf<String?>(null) }
     val page = SettingsPage.entries.firstOrNull { it.name == pageName }
-    val openPage: (SettingsPage) -> Unit = { pageName = it.name }
+    // The setting a search result opened the page on; opening a page any other way clears it.
+    var highlight by rememberSaveable { mutableStateOf<String?>(null) }
+    val openPage: (SettingsPage) -> Unit = {
+        highlight = null
+        pageName = it.name
+    }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val searchItems = rememberSettingsSearchItems()
+    val results = remember(query, searchItems) { searchSettings(query, searchItems) }
+    val closeSearch = {
+        searching = false
+        query = ""
+    }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val openResult: (SettingsSearchTarget) -> Unit = { target ->
+        keyboard?.hide()
+        when (target) {
+            is SettingsSearchTarget.Setting -> {
+                highlight = target.anchor
+                pageName = target.page.name
+            }
+            SettingsSearchTarget.Plugins -> navigationActions.navigateToPlugins()
+            SettingsSearchTarget.About -> navigationActions.navigateToAbout()
+        }
+    }
+    val search = SettingsSearchBar(
+        active = searching,
+        query = query,
+        onQueryChange = { query = it },
+        onOpen = { searching = true },
+        onClose = closeSearch
+    )
+    val homeItems: LazyListScope.(SettingsPage?) -> Unit = { selected ->
+        if (searching && query.isNotBlank()) {
+            settingsSearchResults(results, openResult)
+        } else {
+            settingsHomeItems(
+                state = state,
+                pluginExtensions = pluginExtensions,
+                navigationActions = navigationActions,
+                preferenceActions = preferenceActions,
+                selectedPage = selected,
+                onOpenPage = openPage
+            )
+        }
+    }
 
     ArcileAdaptiveContainer { containerWidth ->
         if (isExpandedLayoutWidth(containerWidth)) {
             val detailPage = page ?: SettingsPage.APPEARANCE
             Row(modifier = Modifier.fillMaxSize()) {
+                BackHandler(enabled = searching, onBack = closeSearch)
                 SettingsPane(
                     title = stringResource(R.string.settings_title),
                     onBack = navigationActions.navigateBack,
                     itemSpacing = 16.dp,
+                    search = search,
                     modifier = Modifier.width(ListPaneWidth)
                 ) {
-                    settingsHomeItems(
-                        state = state,
-                        pluginExtensions = pluginExtensions,
-                        navigationActions = navigationActions,
-                        preferenceActions = preferenceActions,
-                        selectedPage = detailPage,
-                        onOpenPage = openPage
-                    )
+                    homeItems(detailPage)
                 }
                 key(detailPage) {
                     SettingsPane(
@@ -116,6 +163,7 @@ internal fun SettingsScreen(
                     ) {
                         item {
                             SettingsPageContent(
+                                highlight = highlight,
                                 page = detailPage,
                                 state = state,
                                 pluginExtensions = pluginExtensions,
@@ -128,27 +176,24 @@ internal fun SettingsScreen(
                 }
             }
         } else {
+            // A page opened from search goes back to the results; the results back to Settings.
             BackHandler(enabled = page != null) { pageName = null }
+            BackHandler(enabled = page == null && searching, onBack = closeSearch)
             key(page) {
                 SettingsPane(
                     title = stringResource(page?.title ?: R.string.settings_title),
                     onBack = {
                         if (page == null) navigationActions.navigateBack() else pageName = null
                     },
-                    itemSpacing = if (page == null) 16.dp else 24.dp
+                    itemSpacing = if (page == null) 16.dp else 24.dp,
+                    search = search.takeIf { page == null }
                 ) {
                     if (page == null) {
-                        settingsHomeItems(
-                            state = state,
-                            pluginExtensions = pluginExtensions,
-                            navigationActions = navigationActions,
-                            preferenceActions = preferenceActions,
-                            selectedPage = null,
-                            onOpenPage = openPage
-                        )
+                        homeItems(null)
                     } else {
                         item {
                             SettingsPageContent(
+                                highlight = highlight,
                                 page = page,
                                 state = state,
                                 pluginExtensions = pluginExtensions,
@@ -172,13 +217,21 @@ private fun SettingsPane(
     onBack: (() -> Unit)?,
     itemSpacing: Dp,
     modifier: Modifier = Modifier,
+    search: SettingsSearchBar? = null,
     content: LazyListScope.() -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     ArcileScreenScaffold(
         modifier = modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         topBar = {
-            ArcileLargeTopAppBar(
+            if (search?.active == true) {
+                SearchTopBar(
+                    query = search.query,
+                    onQueryChange = search.onQueryChange,
+                    onClose = search.onClose,
+                    placeholder = stringResource(R.string.settings_search)
+                )
+            } else ArcileLargeTopAppBar(
                 title = {
                     Text(
                         title,
@@ -194,6 +247,17 @@ private fun SettingsPane(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.back)
                             )
+                        }
+                    }
+                },
+                actions = {
+                    if (search != null) {
+                        IconButton(
+                            onClick = withTapHaptic(search.onOpen),
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.testTag("settings_search_button")
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.settings_search))
                         }
                     }
                 }
@@ -304,15 +368,25 @@ private fun LazyListScope.settingsHomeItems(
     }
 }
 
+/** The search field's state, handed to the pane that shows Settings' page list. */
+internal class SettingsSearchBar(
+    val active: Boolean,
+    val query: String,
+    val onQueryChange: (String) -> Unit,
+    val onOpen: () -> Unit,
+    val onClose: () -> Unit
+)
+
 @Composable
 private fun SettingsPageContent(
+    highlight: String?,
     page: SettingsPage,
     state: SettingsScreenState,
     pluginExtensions: Set<String>,
     preferenceActions: SettingsPreferenceActions,
     backupActions: SettingsBackupActions,
     storageActions: SettingsStorageActions
-) {
+) = CompositionLocalProvider(LocalSettingsHighlight provides highlight) {
     when (page) {
         SettingsPage.APPEARANCE -> SettingsAppearanceSection(
             theme = state.theme,

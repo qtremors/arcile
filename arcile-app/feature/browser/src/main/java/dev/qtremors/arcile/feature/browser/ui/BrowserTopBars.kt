@@ -49,10 +49,25 @@ internal fun BrowserTopBars(
 ) {
     if (showSearchBar) {
         Column {
-            val searchPlaceholder = if (state.isCategoryScreen) {
-                stringResource(R.string.search_category_placeholder, state.activeCategoryName.lowercase())
-            } else {
-                stringResource(R.string.search_placeholder)
+            // Inside a folder or an archive the search covers only that place, so the hint names it.
+            val searchPlaceholder = when {
+                state.isCategoryScreen ->
+                    stringResource(R.string.search_category_placeholder, state.activeCategoryName.lowercase())
+                state.archiveContext != null ->
+                    stringResource(R.string.search_in_placeholder, state.archiveContext.archiveName)
+                state.currentPath.isNotEmpty() && !state.isVolumeRootScreen -> stringResource(
+                    R.string.search_in_placeholder,
+                    browserPathTitle(
+                        path = state.currentPath,
+                        isRootStorageScope = state.isRootStorageScope,
+                        volumeName = state.displayState.currentVolume
+                            ?.takeIf { it.path == state.currentPath }
+                            ?.name,
+                        fallback = stringResource(R.string.browse_title),
+                        rootStorageTitle = stringResource(R.string.root_storage)
+                    )
+                )
+                else -> stringResource(R.string.search_placeholder)
             }
             SearchTopBar(
                 query = state.browserSearchQuery,

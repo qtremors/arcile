@@ -58,7 +58,7 @@ class OnlyFilesMutationFeedbackTest {
         f.controller.rename(original, renamed.name) { callback = it }
         advanceUntilIdle()
 
-        assertEquals(UiText.StringResource(UiR.string.file_operation_renamed), f.feedback.message)
+        assertEquals(UiText.StringResource(UiR.string.file_operation_renamed, listOf("Renamed.txt")), f.feedback.message)
         assertEquals(OnlyFilesUndoAction.Renamed(listOf(VaultRenameUndoEntry(renamed, original.name))), f.feedback.undo)
         assertEquals(renamed, callback)
         assertEquals(renamed, f.state.value.viewer)
@@ -151,7 +151,7 @@ class OnlyFilesMutationFeedbackTest {
         f.controller.rename(displayed, updated.name)
         advanceUntilIdle()
 
-        assertEquals(UiText.StringResource(UiR.string.file_operation_renamed), f.feedback.message)
+        assertEquals(UiText.StringResource(UiR.string.file_operation_renamed, listOf("Final.txt")), f.feedback.message)
         assertNull(f.feedback.undo)
         assertEquals(1, f.reloads)
     }

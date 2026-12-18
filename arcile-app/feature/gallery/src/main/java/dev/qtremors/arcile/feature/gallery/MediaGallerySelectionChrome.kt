@@ -15,7 +15,7 @@ internal fun FloatingGallerySelectionTopBar(
     modifier: Modifier = Modifier
 ) {
     CategorySelectionTopBar(
-        selectedCountText = androidx.compose.ui.res.pluralStringResource(R.plurals.selected_count, selectedCount, selectedCount),
+        selectedCount = selectedCount,
         selectedSizeText = selectedSize,
         onClearSelection = onClearSelection,
         onSelectAll = onSelectAll,

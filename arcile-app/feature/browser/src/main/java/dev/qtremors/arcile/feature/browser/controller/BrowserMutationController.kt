@@ -169,7 +169,7 @@ internal class BrowserMutationController(
                 recordOperation(operationId, "RENAME", 1, renamed.reference)
                 clearSelection()
                 onMutationCompleted(
-                    UiText.StringResource(UiR.string.file_operation_renamed),
+                    UiText.StringResource(UiR.string.file_operation_renamed, listOf(renamed.name)),
                     BrowserUndoAction.Rename(path, renamed.reference)
                 )
             }.onFailure { error ->

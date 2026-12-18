@@ -119,54 +119,16 @@ internal fun RecentSelectionToolbar(
             isVisible = isVisible,
             actions = mainActions,
             moreContent = {
-                var showMoreMenu by remember { mutableStateOf(false) }
-                Box {
-                    dev.qtremors.arcile.core.ui.FloatingSelectionOverflowButton { showMoreMenu = true }
-                        val menuActions = remember(onOpenFileWith, onOpenProperties, selectedFiles) {
-                            mutableListOf<@Composable () -> Unit>().apply {
-                                if (selectedFiles.size == 1) {
-                                    add {
-                                        ArcileDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.viewer_open_with)) },
-                                            leadingIcon = {
-                                                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                                            },
-                                            onClick = {
-                                                showMoreMenu = false
-                                                onOpenFileWith(selectedFiles.first())
-                                            }
-                                        )
-                                    }
-                                    add {
-                                        ArcileDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.open_containing_folder)) },
-                                            leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) },
-                                            onClick = {
-                                                showMoreMenu = false
-                                                containingFolderPath(selectedFiles.first())?.let(onOpenContainingFolder)
-                                            }
-                                        )
-                                    }
-                                }
-                                add {
-                                    ArcileDropdownMenuItem(
-                                        text = { Text(stringResource(R.string.properties_title)) },
-                                        leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
-                                        onClick = {
-                                            showMoreMenu = false
-                                            onOpenProperties()
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        dev.qtremors.arcile.core.ui.ArcileDropdownMenu(
-                            expanded = showMoreMenu,
-                            onDismissRequest = { showMoreMenu = false },
-                            items = menuActions
-                        )
-                }
+                val single = selectedFiles.singleOrNull()
+                dev.qtremors.arcile.core.ui.FileSelectionMoreMenu(
+                    dev.qtremors.arcile.core.ui.FileSelectionMenuActions(
+                        openWith = single?.let { { onOpenFileWith(it) } },
+                        openContainingFolder = single?.let(::containingFolderPath)?.let { folder ->
+                            { onOpenContainingFolder(folder) }
+                        },
+                        properties = onOpenProperties
+                    )
+                )
             }
         )
     }

@@ -53,10 +53,12 @@ internal fun GalleryMediaListItem(
         FileCategories.getCategoryForFile(file.extension, file.mimeType) == FileCategories.Videos
     }
     val thumbnailSizePx = ThumbnailTargetSize.fromBounds((48 * zoom).roundToInt())
+    val dateFormatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
     CategoryListItem(
         info = CategoryItemInfo(
             title = file.name,
-            detailLines = listOf(formatFileSize(context, file.size))
+            detailLines = listOf(formatFileSize(context, file.size)),
+            timestamp = dateFormatter.format(file.lastModified)
         ),
         selected = isSelected,
         zoom = zoom,
@@ -125,22 +127,14 @@ internal fun GalleryMediaListItem(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
-            if (isSelected) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-                )
-            }
+            // The row's check sits at the bottom end, so opening directly takes the top start.
             if (isSelectionMode) {
                 GalleryOpenMediaAction(
                     isVideo = isVideo,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp),
+                    modifier = Modifier.align(Alignment.TopStart),
                     onClick = onOpenDirectly,
-                    size = 28.dp,
-                    iconSize = 16.dp
+                    size = 24.dp,
+                    iconSize = 14.dp
                 )
             }
     }

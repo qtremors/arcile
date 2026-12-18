@@ -105,7 +105,7 @@ internal fun AudioSelectionTopBar(
     modifier: Modifier = Modifier
 ) {
     CategorySelectionTopBar(
-        selectedCountText = androidx.compose.ui.res.pluralStringResource(R.plurals.audio_selected_count, selectedCount, selectedCount),
+        selectedCount = selectedCount,
         selectedSizeText = formatFileSize(androidx.compose.ui.platform.LocalContext.current, selectedSize),
         onClearSelection = onClearSelection,
         onSelectAll = onSelectAll,
@@ -131,6 +131,8 @@ internal fun AudioLibraryBottomBar(
     onOpenProperties: () -> Unit,
     onCreateZip: () -> Unit,
     onOpenWith: () -> Unit,
+    onOpenAs: (dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit,
+    onSendToOnlyFiles: () -> Unit,
     onToggleFavorite: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onEditTags: () -> Unit,
@@ -201,6 +203,8 @@ internal fun AudioLibraryBottomBar(
                 onProperties = onOpenProperties,
                 onCreateZip = onCreateZip,
                 onOpenWith = onOpenWith,
+                onOpenAs = onOpenAs,
+                onSendToOnlyFiles = onSendToOnlyFiles,
                 onToggleFavorite = onToggleFavorite,
                 onAddToPlaylist = onAddToPlaylist,
                 onEditTags = onEditTags,

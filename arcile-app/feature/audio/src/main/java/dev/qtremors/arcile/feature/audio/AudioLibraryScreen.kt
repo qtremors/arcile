@@ -110,6 +110,8 @@ internal fun AudioLibraryScreen(
     onShareSelected: (List<AudioTrack>, () -> Unit) -> Unit,
     onEditSelected: (List<AudioTrack>) -> Unit,
     onOpenWith: (AudioTrack) -> Unit,
+    onOpenAs: (AudioTrack, dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit = { _, _ -> },
+    onSendToOnlyFiles: (List<String>) -> Unit = {},
     onClearError: () -> Unit,
     onFeedback: (ArcileFeedbackEvent) -> Unit
 ) {
@@ -307,6 +309,11 @@ internal fun AudioLibraryScreen(
                         selectedTracks.singleOrNull()?.let(onOpenWith)
                         onClearSelection()
                     },
+                    onOpenAs = { type ->
+                        selectedTracks.singleOrNull()?.let { onOpenAs(it, type) }
+                        onClearSelection()
+                    },
+                    onSendToOnlyFiles = { onSendToOnlyFiles(selectedTracks.map { it.file.reference }) },
                     onToggleFavorite = {
                         onToggleFavoriteSelection()
                         onClearSelection()

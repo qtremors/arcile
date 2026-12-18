@@ -1,6 +1,14 @@
 package dev.qtremors.arcile.core.ui.category
 
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import dev.qtremors.arcile.core.ui.lists.FileRowText
+import dev.qtremors.arcile.core.ui.lists.FileSelectedBadge
+import dev.qtremors.arcile.core.ui.lists.scaled
+import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -46,9 +54,16 @@ import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 
 data class CategoryItemInfo(
     val title: String,
-    val detailLines: List<String> = emptyList()
+    val detailLines: List<String> = emptyList(),
+    /** Shown at the end of the first detail line in a list row, as file rows show dates. */
+    val timestamp: String = ""
 )
 
+/**
+ * A category library's list row, laid out and selected like the browser's file rows: the same
+ * name and detail styles, the date at the end of the first detail line, and a check on the
+ * preview when selected. Extra [CategoryItemInfo.detailLines] go on lines of their own.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CategoryListItem(
@@ -61,55 +76,87 @@ fun CategoryListItem(
     zoom: Float = 1f,
     preview: @Composable BoxScope.() -> Unit
 ) {
+    val inset by animateDpAsState(
+        targetValue = if (selected) 8.dp else 0.dp,
+        animationSpec = ArcileMotion.rememberSpring(stiffness = Spring.StiffnessMediumLow),
+        label = "categoryListItemInset"
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val reducedMotion = LocalReducedMotionEnabled.current
     val scale by animateFloatAsState(
-        targetValue = if (selected) 0.98f else 1f,
-        animationSpec = ArcileMotion.spatialSpring(),
+        targetValue = if (pressed && !reducedMotion) 0.98f else 1f,
+        animationSpec = ArcileMotion.rememberPressSpring(),
         label = "categoryListItemScale"
     )
+    val iconSize = (48.dp * zoom).coerceIn(40.dp, 64.dp)
+    val contentPadding = (16.dp * zoom).coerceIn(12.dp, 20.dp)
+    val titleStyle = MaterialTheme.typography.titleMedium.scaled(zoom).copy(fontWeight = FontWeight.Medium)
+    val supportStyle = MaterialTheme.typography.bodySmall.scaled(zoom)
+        .copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val itemShape = if (selected || highlighted) MaterialTheme.shapes.large else MaterialTheme.shapes.extraLarge
-    Row(
+    val details = info.detailLines.filter(String::isNotBlank)
+    Surface(
+        shape = itemShape,
+        color = when {
+            selected -> MaterialTheme.colorScheme.primaryContainer
+            highlighted -> MaterialTheme.colorScheme.secondaryContainer
+            else -> Color.Transparent
+        },
         modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer(scaleX = scale, scaleY = scale)
+            // The spring overshoots past zero on the way out; padding can't be negative.
+            .padding(horizontal = inset.coerceAtLeast(0.dp), vertical = (inset / 2).coerceAtLeast(0.dp))
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(itemShape)
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 hapticFeedbackEnabled = false,
                 onClick = onClick,
                 onLongClick = onLongClick
             )
-            .background(
-                when {
-                    selected -> MaterialTheme.colorScheme.primaryContainer
-                    highlighted -> MaterialTheme.colorScheme.secondaryContainer
-                    else -> Color.Transparent
-                }
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size((48f * zoom).dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center,
-            content = preview
-        )
-        Spacer(Modifier.width(16.dp))
-        CategoryItemText(
-            info = info,
-            emphasized = selected || highlighted,
-            modifier = Modifier.weight(1f)
-        )
-        if (selected) {
-            Icon(
-                Icons.Default.CheckCircle,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(24.dp)
-            )
+                .fillMaxWidth()
+                .padding(horizontal = contentPadding, vertical = contentPadding * 0.75f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(iconSize)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                    content = preview
+                )
+                if (selected) FileSelectedBadge(Modifier.align(Alignment.BottomEnd))
+            }
+            Spacer(Modifier.width(contentPadding))
+            Column(Modifier.weight(1f)) {
+                FileRowText(
+                    name = info.title,
+                    subtitle = details.firstOrNull().orEmpty(),
+                    timestamp = info.timestamp,
+                    titleStyle = titleStyle,
+                    supportStyle = supportStyle,
+                    nameMaxLines = 1,
+                    marquee = false
+                )
+                details.drop(1).forEach { line ->
+                    Text(
+                        text = line,
+                        style = supportStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
         }
     }
 }

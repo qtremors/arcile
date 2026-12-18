@@ -258,6 +258,7 @@
     <string name="start_on_browse">Start on Browse</string>
     <string name="home_title">Home</string>
     <string name="search_placeholder">Search all files…</string>
+    <string name="search_in_placeholder">Search in %1$s…</string>
     <string name="search_files_placeholder">Search files…</string>
     <string name="search_category_placeholder">Search %1$s…</string>
     <string name="no_results_found">No Results Found</string>
@@ -267,6 +268,7 @@
     <string name="empty_state_generic_description">There is no content available for this view.</string>
     <string name="empty_directory">Empty Folder</string>
     <string name="empty_directory_description">Add files or folders with the + button.</string>
+    <string name="empty_directory_paste_description">Paste copied items here.</string>
     <string name="browsing_temp_usb">Browsing temporary USB storage. It is excluded from indexed surfaces and deletions are permanent.</string>
     <string name="browsing_unclassified">Browsing unclassified external storage. It is treated as temporary until classified, and deletions are permanent.</string>
     <string name="sort_folder_title">Sort Current Folder</string>

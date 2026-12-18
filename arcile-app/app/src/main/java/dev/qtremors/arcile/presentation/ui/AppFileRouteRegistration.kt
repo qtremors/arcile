@@ -127,6 +127,8 @@ internal fun NavGraphBuilder.registerFileRoutes(
         onNavigateBack = { navController.popBackStack() },
         onOpenFile = { file, context -> actions.openPathWithContext(file.reference, context) },
         onOpenWith = { actions.openFileWith(it.reference) },
+        onOpenAs = { file, type -> actions.openFileAs(file.reference, type) },
+        onSendToOnlyFiles = actions::sendToOnlyFiles,
         onShare = { files -> actions.shareKnownFiles(files.map { it.reference }, files) },
         onFeedback = onFeedback
     )
@@ -134,6 +136,8 @@ internal fun NavGraphBuilder.registerFileRoutes(
         onNavigateBack = { navController.popBackStack() },
         onInstall = { actions.openPath(it.reference) },
         onOpenWith = { actions.openFileWith(it.reference) },
+        onOpenAs = { file, type -> actions.openFileAs(file.reference, type) },
+        onSendToOnlyFiles = actions::sendToOnlyFiles,
         onShare = { files -> actions.shareKnownFiles(files.map { it.reference }, files) },
         onFeedback = onFeedback
     )
@@ -173,6 +177,8 @@ internal fun NavGraphBuilder.registerFileRoutes(
             actions.shareKnownFiles(files.map(FileModel::reference), files)
         },
         onOpenWith = { actions.openFileWith(it.reference) },
+        onOpenAs = { file, type -> actions.openFileAs(file.reference, type) },
+        onSendToOnlyFiles = actions::sendToOnlyFiles,
         onFeedback = onFeedback
     )
     registerAudioLibraryRoute(
@@ -198,6 +204,8 @@ internal fun NavGraphBuilder.registerFileRoutes(
             actions.openAudioEditor(tracks.map { it.file.reference })
         },
         onOpenWith = { track -> actions.openFileWith(track.file.reference) },
+        onOpenAs = { track, type -> actions.openFileAs(track.file.reference, type) },
+        onSendToOnlyFiles = actions::sendToOnlyFiles,
         onFeedback = onFeedback
     )
     registerImageViewerRoute(

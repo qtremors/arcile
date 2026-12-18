@@ -142,7 +142,6 @@
     <string name="audio_show_file_details_description">Show artist, album, duration, and file information.</string>
     <string name="audio_grouping">Grouping</string>
     <string name="audio_play_selected">Play selected</string>
-    <plurals name="audio_selected_count"><item quantity="one">%1$d selected</item><item quantity="other">%1$d selected</item></plurals>
     <string name="audio_metadata">Audio Information</string>
     <string name="audio_metadata_title">Title</string>
     <string name="audio_metadata_artist">Artist</string>

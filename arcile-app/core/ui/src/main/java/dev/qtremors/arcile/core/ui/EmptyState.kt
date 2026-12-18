@@ -102,8 +102,6 @@ fun EmptyState(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        EmptyStateBlobs()
-
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -115,46 +113,51 @@ fun EmptyState(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
             )
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                if (reduceMotion) {
-                    EmptyStateIcon(icon ?: visuals.icon, visuals.shape, visuals.containerColor, visuals.iconTint)
-                } else {
-                    AnimatedVisibility(visible = true, enter = fadeIn(ArcileMotion.tween(durationMillis = 180))) {
+            // The drifting color sits inside the card, which clips it to its corners; out on the
+            // page it spilled past the edges and stopped half under the card.
+            Box {
+                EmptyStateBlobs(modifier = Modifier.matchParentSize())
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    if (reduceMotion) {
                         EmptyStateIcon(icon ?: visuals.icon, visuals.shape, visuals.containerColor, visuals.iconTint)
+                    } else {
+                        AnimatedVisibility(visible = true, enter = fadeIn(ArcileMotion.tween(durationMillis = 180))) {
+                            EmptyStateIcon(icon ?: visuals.icon, visuals.shape, visuals.containerColor, visuals.iconTint)
+                        }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
-                    text = resolvedTitle,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        brush = titleBrush
-                    ),
-                    textAlign = TextAlign.Center
-                )
-
-                if (resolvedDescription != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = resolvedDescription,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-
-                if (action != null) {
                     Spacer(modifier = Modifier.height(24.dp))
-                    action()
+
+                    Text(
+                        text = resolvedTitle,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            brush = titleBrush
+                        ),
+                        textAlign = TextAlign.Center
+                    )
+
+                    if (resolvedDescription != null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = resolvedDescription,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
+
+                    if (action != null) {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        action()
+                    }
                 }
             }
         }

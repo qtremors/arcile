@@ -44,6 +44,9 @@ import dev.qtremors.arcile.core.ui.settings.AppStartPageSelector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
+import dev.qtremors.arcile.core.ui.theme.ThemeMode
 import org.junit.Rule
 import org.junit.Test
 import dev.qtremors.arcile.core.ui.theme.CustomTheme
@@ -656,5 +659,33 @@ class SettingsSectionsTest {
         composeRule.onNodeWithText("File name display").assertExists()
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("Theme, file names, and feedback").assertExists()
+    }
+
+    @Test
+    fun `theme mode picks oled in one tap and asks about pure black only under system`() {
+        var preferences by mutableStateOf(UiPreferences(themeMode = ThemeMode.LIGHT))
+        composeRule.setContent {
+            ArcileTestTheme {
+                dev.qtremors.arcile.core.ui.settings.ThemeModeSelector(
+                    uiPreferences = preferences,
+                    onChange = { preferences = it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("pure_black_setting_row").assertDoesNotExist()
+        composeRule.onNodeWithTag("theme_mode_oled").performClick()
+        assertEquals(ThemeMode.DARK, preferences.themeMode)
+        assertEquals(true, preferences.pureBlack)
+        composeRule.onNodeWithTag("theme_mode_oled").assertIsSelected()
+        composeRule.onNodeWithTag("theme_mode_dark").assertIsNotSelected()
+
+        composeRule.onNodeWithTag("theme_mode_dark").performClick()
+        assertEquals(false, preferences.pureBlack)
+
+        composeRule.onNodeWithTag("theme_mode_system").performClick()
+        composeRule.onNodeWithTag("pure_black_switch").performClick()
+        assertEquals(ThemeMode.SYSTEM, preferences.themeMode)
+        assertEquals(true, preferences.pureBlack)
     }
 }

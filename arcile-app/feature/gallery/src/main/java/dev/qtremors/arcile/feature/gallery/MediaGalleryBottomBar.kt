@@ -40,6 +40,10 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
+import dev.qtremors.arcile.core.ui.CategorySelectionBar
+import dev.qtremors.arcile.core.ui.FileSelectionMenuActions
+import dev.qtremors.arcile.core.ui.SelectionMenuItem
+import dev.qtremors.arcile.core.ui.fileSelectionToolbarActions
 import dev.qtremors.arcile.core.ui.category.CategoryNavigationBar
 import dev.qtremors.arcile.core.ui.category.CategoryBottomChrome
 import dev.qtremors.arcile.core.ui.category.CategoryTabSpec
@@ -149,176 +153,30 @@ private fun GallerySelectionActionsBar(
     fileActions: GalleryFileActions,
     onShowRenameDialog: () -> Unit
 ) {
-    val errorColor = MaterialTheme.colorScheme.error
-    val copyDescription = stringResource(R.string.action_copy)
-    val cutDescription = stringResource(R.string.action_cut)
-    val deleteDescription = stringResource(R.string.action_delete_selected)
-    val renameDescription = stringResource(R.string.action_rename)
-    val mainActions = remember(
-        state.selectedFiles,
-        clipboardActions,
-        deleteActions,
-        onShowRenameDialog,
-        errorColor,
-        copyDescription,
-        cutDescription,
-        deleteDescription,
-        renameDescription
-    ) {
-        buildList {
-            add(
-                ToolbarAction(
-                    icon = Icons.Default.ContentCopy,
-                    contentDescription = copyDescription,
-                    onClick = clipboardActions.copySelected
-                )
-            )
-            add(
-                ToolbarAction(
-                    icon = Icons.Default.ContentCut,
-                    contentDescription = cutDescription,
-                    onClick = clipboardActions.cutSelected
-                )
-            )
-            add(
-                ToolbarAction(
-                    icon = Icons.Default.Delete,
-                    contentDescription = deleteDescription,
-                    tint = errorColor,
-                    onClick = deleteActions.request
-                )
-            )
-            add(
-                ToolbarAction(
-                    icon = Icons.Default.Edit,
-                    contentDescription = renameDescription,
-                    onClick = onShowRenameDialog
-                )
-            )
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            SplitButtonGroup(
-                actions = mainActions,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                height = 48.dp,
-                minWidth = 48.dp,
-                iconSize = 24.dp
-            )
-            GallerySelectionMoreMenu(
-                state = state,
-                selectionActions = selectionActions,
-                fileActions = fileActions
-            )
-        }
-    }
-}
-
-@Composable
-private fun GallerySelectionMoreMenu(
-    state: MediaGalleryState,
-    selectionActions: GallerySelectionActions,
-    fileActions: GalleryFileActions
-) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Box {
-        FilledIconButton(
-            onClick = withTapHaptic { expanded = true },
-            shapes = IconButtonDefaults.shapes(),
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    val single = state.selectedFiles.size == 1
+    val coverFolder = state.selectedFolderPath?.takeIf { single && it != "__favorites__" }
+    CategorySelectionBar(
+        actions = fileSelectionToolbarActions(
+            onCopy = clipboardActions.copySelected,
+            onCut = clipboardActions.cutSelected,
+            onDelete = deleteActions.request,
+            onRename = onShowRenameDialog
+        ),
+        menu = FileSelectionMenuActions(
+            openWith = selectionActions.openWith.takeIf { single },
+            openAs = selectionActions.openAs.takeIf { single },
+            screenItems = listOfNotNull(
+                coverFolder?.let { folder ->
+                    SelectionMenuItem(Icons.Default.Image, stringResource(R.string.image_gallery_set_as_cover)) {
+                        fileActions.setFolderCover(folder, state.selectedFiles.first())
+                        selectionActions.clear()
+                    }
+                }
             ),
-            modifier = Modifier.size(48.dp)
-        ) {
-            Icon(
-                Icons.Default.MoreVert,
-                contentDescription = stringResource(R.string.action_more_options),
-                modifier = Modifier.size(24.dp)
-            )
-        }
-        val menuActions = buildList<@Composable () -> Unit> {
-            if (state.selectedFiles.size == 1) {
-                add {
-                    ArcileDropdownMenuItem(
-                        text = stringResource(R.string.viewer_open_with),
-                        leadingIcon = {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                        },
-                        onClick = {
-                            expanded = false
-                            selectionActions.openWith()
-                        }
-                    )
-                }
-            }
-            add {
-                ArcileDropdownMenuItem(
-                    text = stringResource(R.string.archive_create_menu_action),
-                    leadingIcon = { Icon(Icons.Default.FolderZip, contentDescription = null) },
-                    onClick = {
-                        expanded = false
-                        fileActions.createZipFromSelection()
-                    }
-                )
-            }
-            if (
-                state.selectedFiles.size == 1 &&
-                state.selectedFolderPath != null &&
-                state.selectedFolderPath != "__favorites__"
-            ) {
-                add {
-                    ArcileDropdownMenuItem(
-                        text = stringResource(R.string.image_gallery_set_as_cover),
-                        leadingIcon = { Icon(Icons.Default.Image, contentDescription = null) },
-                        onClick = {
-                            expanded = false
-                            fileActions.setFolderCover(
-                                state.selectedFolderPath,
-                                state.selectedFiles.first()
-                            )
-                            selectionActions.clear()
-                        }
-                    )
-                }
-            }
-            add {
-                ArcileDropdownMenuItem(
-                    text = stringResource(R.string.share),
-                    leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
-                    onClick = {
-                        expanded = false
-                        selectionActions.share()
-                    }
-                )
-            }
-            add {
-                ArcileDropdownMenuItem(
-                    text = stringResource(R.string.properties_title),
-                    leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
-                    onClick = {
-                        expanded = false
-                        selectionActions.openProperties()
-                    }
-                )
-            }
-        }
-        dev.qtremors.arcile.core.ui.ArcileDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            items = menuActions
+            createArchive = fileActions.createZipFromSelection,
+            sendToOnlyFiles = selectionActions.sendToOnlyFiles,
+            share = selectionActions.share,
+            properties = selectionActions.openProperties
         )
-    }
+    )
 }

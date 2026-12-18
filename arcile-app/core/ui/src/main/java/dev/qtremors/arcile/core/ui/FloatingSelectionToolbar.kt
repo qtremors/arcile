@@ -110,15 +110,28 @@ fun FloatingSelectionToolbar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             startContent?.invoke()
-            if (moreContent != null) {
-                HorizontalFloatingToolbar(
-                    expanded = true,
-                    floatingActionButton = moreContent
-                ) { ToolbarActionButtons(actions) }
-            } else if (actions.isNotEmpty()) {
-                HorizontalFloatingToolbar(expanded = true) { ToolbarActionButtons(actions) }
-            }
+            SelectionToolbar(actions, moreContent)
         }
+    }
+}
+
+/**
+ * The selection toolbar itself: the actions in a floating toolbar with the more button docked
+ * at its end. Shared by every file selection, floating or in a category's bottom bar.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SelectionToolbar(
+    actions: List<ToolbarAction>,
+    moreContent: (@Composable () -> Unit)? = null
+) {
+    if (moreContent != null) {
+        HorizontalFloatingToolbar(
+            expanded = true,
+            floatingActionButton = moreContent
+        ) { ToolbarActionButtons(actions) }
+    } else if (actions.isNotEmpty()) {
+        HorizontalFloatingToolbar(expanded = true) { ToolbarActionButtons(actions) }
     }
 }
 

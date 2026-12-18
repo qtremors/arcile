@@ -9,6 +9,5 @@
     <string name="documents_folders_empty_description">Folders containing documents will appear here.</string>
     <string name="documents_view_sort">View And Sort Documents</string>
     <string name="documents_view_sort_folders">View And Sort Document Folders</string>
-    <plurals name="documents_selected"><item quantity="one">%1$d selected</item><item quantity="other">%1$d selected</item></plurals>
     <plurals name="documents_folder_count"><item quantity="one">%1$d document</item><item quantity="other">%1$d documents</item></plurals>
 </resources>

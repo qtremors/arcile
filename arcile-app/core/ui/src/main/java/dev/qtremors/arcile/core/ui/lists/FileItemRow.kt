@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import dev.qtremors.arcile.core.ui.image.ThumbnailType
+import dev.qtremors.arcile.core.ui.image.PdfPageThumbnailAlignment
+import dev.qtremors.arcile.core.ui.image.pdfPageThumbnail
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -380,29 +383,45 @@ private fun FileListThumbnail(
             ) {
                 ListFileIcon(file, iconSize * 0.5f)
             }
-            Image(
-                painter = painter,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize().clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
+            if (row.thumbnailKey.type == ThumbnailType.Pdf) {
+                if (painterState is AsyncImagePainter.State.Success) {
+                    Image(
+                        painter = painter,
+                        contentDescription = null,
+                        modifier = Modifier.pdfPageThumbnail(),
+                        contentScale = ContentScale.Crop,
+                        alignment = PdfPageThumbnailAlignment
+                    )
+                }
+            } else {
+                Image(
+                    painter = painter,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            }
         } else {
             ListFileIcon(file, iconSize * 0.5f)
         }
-        if (isSelected) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.align(Alignment.BottomEnd).size(22.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(R.string.item_selected_label),
-                    modifier = Modifier.fillMaxSize().padding(4.dp)
-                )
-            }
-        }
+        if (isSelected) FileSelectedBadge(Modifier.align(Alignment.BottomEnd))
+    }
+}
+
+/** The check on a selected row's icon, shared by file rows and category rows. */
+@Composable
+internal fun FileSelectedBadge(modifier: Modifier = Modifier) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = modifier.size(22.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Check,
+            contentDescription = stringResource(R.string.item_selected_label),
+            modifier = Modifier.fillMaxSize().padding(4.dp)
+        )
     }
 }
 

@@ -78,12 +78,7 @@ internal fun OnboardingSetupPermissions(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                ThemeModeSelector(
-                    currentMode = currentUiPreferences.themeMode,
-                    onModeSelected = { onThemeChange(currentUiPreferences.copy(themeMode = it)) },
-                    pureBlack = currentUiPreferences.pureBlack,
-                    onPureBlackChange = { onThemeChange(currentUiPreferences.copy(pureBlack = it)) }
-                )
+                ThemeModeSelector(uiPreferences = currentUiPreferences, onChange = onThemeChange)
             }
             Surface(
                 shape = expressiveSegmentedShapes(index = 1, count = 2).shape,

@@ -39,6 +39,8 @@ fun NavGraphBuilder.registerMediaGalleryRoute(
     onDestination: (GalleryDestination) -> Unit,
     onShareSelected: suspend (List<FileModel>) -> Boolean,
     onOpenWith: (FileModel) -> Unit,
+    onOpenAs: (FileModel, dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit = { _, _ -> },
+    onSendToOnlyFiles: (List<String>) -> Unit = {},
     onFeedback: (ArcileFeedbackEvent) -> Unit = {}
 ) {
     depthComposable<AppRoutes.MediaGallery>(
@@ -106,7 +108,12 @@ fun NavGraphBuilder.registerMediaGalleryRoute(
                     viewModel.clearSelection()
                 },
                 openProperties = viewModel::openPropertiesForSelection,
-                dismissProperties = viewModel::dismissProperties
+                dismissProperties = viewModel::dismissProperties,
+                openAs = { type ->
+                    state.files.singleOrNull { it.reference in state.selectedFiles }?.let { onOpenAs(it, type) }
+                    viewModel.clearSelection()
+                },
+                sendToOnlyFiles = { onSendToOnlyFiles(state.selectedFiles.toList()) }
             ),
             deleteActions = GalleryDeleteActions(
                 request = viewModel::requestDeleteSelected,

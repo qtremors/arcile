@@ -1,5 +1,9 @@
 package dev.qtremors.arcile.core.ui.category
 
+import dev.qtremors.arcile.core.ui.ArcileTopBar
+import dev.qtremors.arcile.core.ui.ArcileTopBarActions
+import dev.qtremors.arcile.core.ui.TopBarAction
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -294,143 +298,40 @@ fun CategoryFloatingTopBar(
 }
 
 /**
- * Shared selection chrome matching the gallery count/size and selection controls.
+ * A category library's selection header: the browser's selection bar itself, so the clear
+ * button, "N selected • size" and the segmented Select all and Invert pair match it exactly.
  */
 @Composable
 fun CategorySelectionTopBar(
-    selectedCountText: String,
+    selectedCount: Int,
     selectedSizeText: String,
     onClearSelection: () -> Unit,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptics = rememberArcileHaptics()
-    BoxWithConstraints(
-        modifier = modifier
-            .statusBarsPadding()
-            // Same spot as the search bar it turns into: 12 dp sides, 64 dp tall.
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .height(56.dp)
-    ) {
-        val compactText = maxWidth < 420.dp || LocalDensity.current.fontScale > 1.3f
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                tonalElevation = 6.dp,
-                shadowElevation = 6.dp,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(56.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 6.dp, end = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val clearSelection = {
-                        haptics.selectionChanged()
-                        onClearSelection()
-                    }
-                    IconButton(
-                        onClick = clearSelection,
-                        shapes = IconButtonDefaults.shapes(),
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.Start
-                    ) {
-                        Text(
-                            text = selectedCountText,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!compactText) {
-                            Text(
-                                text = selectedSizeText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+    Box(modifier) {
+        ArcileTopBar(
+            title = "",
+            selectionCount = selectedCount,
+            selectedSize = selectedSizeText.takeIf(String::isNotBlank),
+            expandable = false,
+            actions = ArcileTopBarActions(
+                onClearSelection = onClearSelection,
+                onSearchClick = {},
+                onSortClick = {},
+                onActionSelected = { action ->
+                    when (action) {
+                        TopBarAction.SelectAll -> onSelectAll()
+                        TopBarAction.InvertSelection -> onInvertSelection()
+                        else -> Unit
                     }
                 }
-            }
-
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                tonalElevation = 6.dp,
-                shadowElevation = 6.dp,
-                modifier = Modifier.height(56.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    CategorySelectionIconButton(
-                        icon = Icons.Default.SelectAll,
-                        description = stringResource(R.string.select_all)
-                    ) {
-                        haptics.selectionChanged()
-                        onSelectAll()
-                    }
-                    CategorySelectionIconButton(
-                        icon = Icons.Default.FlipToBack,
-                        description = stringResource(R.string.invert_selection)
-                    ) {
-                        haptics.selectionChanged()
-                        onInvertSelection()
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CategorySelectionIconButton(
-    icon: ImageVector,
-    description: String,
-    onClick: () -> Unit
-) {
-    IconButton(
-        onClick = onClick,
-        shapes = IconButtonDefaults.shapes(),
-        modifier = Modifier.size(44.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = description,
-            modifier = Modifier.size(22.dp)
+            )
         )
     }
 }
 
-/**
- * Shared gallery-style tab navigation used inside floating category bottom chrome.
- */
 @Composable
 fun CategoryNavigationBar(
     tabs: List<CategoryTabSpec>,
@@ -580,16 +481,11 @@ fun CategoryBottomChrome(
                 if (rotationX <= 90f) {
                     normalContent()
                 } else {
-                    // Same pill as the tab bar it replaces, so actions stay readable over selected rows.
+                    // The selection toolbar brings its own container, as in the browser.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .graphicsLayer { this.rotationX = 180f }
-                            .background(
-                                color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
-                                shape = CircleShape
-                            )
-                            .padding(6.dp)
                     ) {
                         selectionContent()
                     }

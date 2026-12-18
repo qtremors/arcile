@@ -104,28 +104,23 @@ internal fun SettingsAppearanceSection(
             SettingsSectionHeader(text = stringResource(R.string.settings_appearance_theme_section))
             // The base every theme sits on (mode and pure black), the result, the default theme's
             // accents, then the themes and your own.
-            ArcileListSurface {
-                ThemeModeSelector(
-                    currentMode = theme.themeMode,
-                    onModeSelected = { actions.themeChange(theme.copy(themeMode = it)) },
-                    pureBlack = theme.pureBlack,
-                    onPureBlackChange = { actions.themeChange(theme.copy(pureBlack = it)) }
-                )
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.THEME_MODE)) {
+                ThemeModeSelector(uiPreferences = theme, onChange = actions.themeChange)
             }
             ArcileListSurface {
                 ThemePreviewCard(uiPreferences = theme)
             }
-            ArcileListSurface {
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.ACCENT)) {
                 // Picking an accent here means the default theme in that color.
                 AccentColorSelector(
                     currentAccent = theme.accentColor.takeIf { theme.themePreset == ThemePreset.NONE },
                     onAccentSelected = { actions.themeChange(theme.copy(themePreset = ThemePreset.NONE, accentColor = it)) }
                 )
             }
-            ArcileListSurface {
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.THEMES)) {
                 BuiltInThemes(uiPreferences = theme, onThemeChange = actions.themeChange)
             }
-            ArcileListSurface {
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.YOUR_THEMES)) {
                 YourThemes(uiPreferences = theme, onThemeChange = actions.themeChange)
             }
             SettingsSwitchRow(
@@ -142,7 +137,7 @@ internal fun SettingsAppearanceSection(
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SettingsSectionHeader(text = stringResource(R.string.settings_appearance_names_section))
-            ArcileListSurface {
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.FILENAME_DISPLAY)) {
                 FilenameDisplaySelector(
                     currentMode = theme.filenameDisplayMode,
                     onModeSelected = { actions.themeChange(theme.withFilenameDisplayMode(it)) }
@@ -183,7 +178,8 @@ internal fun SettingsSwitchRow(
         title = title,
         checked = checked,
         onCheckedChange = onCheckedChange,
-        modifier = Modifier.testTag(rowTag),
+        // Tagged as an anchor so search can scroll to it and outline it in its own segment shape.
+        modifier = Modifier.settingsAnchor(rowTag, expressiveSegmentedShapes(index, count).shape),
         description = description,
         icon = leadingIcon,
         index = index,
@@ -228,7 +224,7 @@ internal fun HomeRecentCarouselLimit(
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
-        modifier = Modifier.testTag("home_recent_carousel_limit_setting"),
+        modifier = Modifier.settingsAnchor(SettingsAnchors.RECENT_ON_HOME, expressiveSegmentedShapes(index, count).shape),
         leadingContent = {
             Icon(Icons.Default.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         },

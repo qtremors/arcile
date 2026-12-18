@@ -77,6 +77,10 @@ import dev.qtremors.arcile.core.ui.ArcileGestureAxis
 import dev.qtremors.arcile.core.ui.ArcileSwipeDirection
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
+import dev.qtremors.arcile.core.ui.CategorySelectionBar
+import dev.qtremors.arcile.core.ui.FileSelectionMenuActions
+import dev.qtremors.arcile.core.ui.SelectionMenuItem
+import dev.qtremors.arcile.core.ui.fileSelectionToolbarActions
 import dev.qtremors.arcile.core.ui.arcileSwipeDirection
 import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
 import dev.qtremors.arcile.core.ui.withTapHaptic
@@ -423,194 +427,52 @@ internal fun AudioSelectionActionsBar(
     onProperties: () -> Unit,
     onCreateZip: () -> Unit,
     onOpenWith: () -> Unit,
+    onOpenAs: (dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit,
+    onSendToOnlyFiles: () -> Unit,
     onToggleFavorite: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onEditTags: () -> Unit,
     onEditAudio: () -> Unit
 ) {
-    var showMenu by rememberSaveable { mutableStateOf(false) }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SplitButtonGroup(
-            actions = listOf(
-                ToolbarAction(
-                    icon = Icons.Default.PlayArrow,
-                    contentDescription = stringResource(R.string.audio_play_selected),
-                    onClick = onPlay
-                ),
-                ToolbarAction(
-                    icon = Icons.Default.ContentCopy,
-                    contentDescription = stringResource(R.string.audio_copy),
-                    onClick = onCopy
-                ),
-                ToolbarAction(
-                    icon = Icons.Default.ContentCut,
-                    contentDescription = stringResource(R.string.audio_cut),
-                    onClick = onCut
-                ),
-                ToolbarAction(
-                    icon = Icons.Default.Delete,
-                    contentDescription = stringResource(
-                        dev.qtremors.arcile.core.ui.R.string.action_delete_selected
-                    ),
-                    tint = MaterialTheme.colorScheme.error,
-                    onClick = onDelete
-                ),
-                *if (canUseSingleTrackActions) {
-                    arrayOf(
-                        ToolbarAction(
-                            icon = Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.audio_rename),
-                            onClick = onRename
-                        )
-                    )
-                } else {
-                    emptyArray()
-                }
-            ),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            height = 48.dp,
-            minWidth = 48.dp,
-            iconSize = 24.dp
-        )
-        Box {
-            val haptics = rememberArcileHaptics()
-            FilledIconToggleButton(
-                checked = showMenu,
-                onCheckedChange = {
-                    haptics.toggleMenu()
-                    showMenu = it
-                },
-                shapes = IconButtonDefaults.toggleableShapes(),
-                colors = IconButtonDefaults.filledIconToggleButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.audio_more),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            ArcileDropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false },
-                items = buildList {
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(R.string.audio_add_to_playlist),
-                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
-                            onClick = {
-                                showMenu = false
-                                onAddToPlaylist()
-                            }
-                        )
-                    }
-                    if (canUseSingleTrackActions) add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(R.string.audio_edit_tags),
-                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                            onClick = {
-                                showMenu = false
-                                onEditTags()
-                            }
-                        )
-                    }
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(R.string.audio_edit),
-                            leadingIcon = { Icon(Icons.Default.GraphicEq, contentDescription = null) },
-                            onClick = {
-                                showMenu = false
-                                onEditAudio()
-                            }
-                        )
-                    }
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(
-                                if (allSelectedFavorite) {
-                                    R.string.audio_remove_from_favorites
-                                } else {
-                                    R.string.audio_add_to_favorites
-                                }
-                            ),
-                            leadingIcon = {
-                                Icon(
-                                    if (allSelectedFavorite) {
-                                        Icons.Default.Favorite
-                                    } else {
-                                        Icons.Default.FavoriteBorder
-                                    },
-                                    contentDescription = null
-                                )
-                            },
-                            onClick = {
-                                showMenu = false
-                                onToggleFavorite()
-                            }
-                        )
-                    }
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(
-                                dev.qtremors.arcile.core.ui.R.string.archive_create_menu_action
-                            ),
-                            leadingIcon = {
-                                Icon(Icons.Default.FolderZip, contentDescription = null)
-                            },
-                            onClick = {
-                                showMenu = false
-                                onCreateZip()
-                            }
-                        )
-                    }
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(R.string.audio_share),
-                            leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
-                            onClick = {
-                                showMenu = false
-                                onShare()
-                            }
-                        )
-                    }
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(
-                                dev.qtremors.arcile.core.ui.R.string.properties_title
-                            ),
-                            leadingIcon = {
-                                Icon(Icons.Default.Info, contentDescription = null)
-                            },
-                            onClick = {
-                                showMenu = false
-                                onProperties()
-                            }
-                        )
-                    }
-                    if (canUseSingleTrackActions) {
-                        add {
-                            ArcileDropdownMenuItem(
-                                text = stringResource(dev.qtremors.arcile.core.ui.R.string.viewer_open_with),
-                                leadingIcon = {
-                                    Icon(Icons.Default.Headphones, contentDescription = null)
-                                },
-                                onClick = {
-                                    showMenu = false
-                                    onOpenWith()
-                                }
-                            )
-                        }
-                    }
-                }
+    // Play leads; the rest are the same actions and menu as every other file selection.
+    CategorySelectionBar(
+        actions = listOf(
+            ToolbarAction(
+                icon = Icons.Default.PlayArrow,
+                contentDescription = stringResource(R.string.audio_play_selected),
+                onClick = onPlay
             )
-        }
-    }
+        ) + fileSelectionToolbarActions(
+            onCopy = onCopy,
+            onCut = onCut,
+            onDelete = onDelete,
+            onRename = onRename.takeIf { canUseSingleTrackActions }
+        ),
+        menu = FileSelectionMenuActions(
+            openWith = onOpenWith.takeIf { canUseSingleTrackActions },
+            openAs = onOpenAs.takeIf { canUseSingleTrackActions },
+            screenItems = listOfNotNull(
+                SelectionMenuItem(
+                    Icons.AutoMirrored.Filled.QueueMusic,
+                    stringResource(R.string.audio_add_to_playlist),
+                    onAddToPlaylist
+                ),
+                if (canUseSingleTrackActions) {
+                    SelectionMenuItem(Icons.Default.Edit, stringResource(R.string.audio_edit_tags), onEditTags)
+                } else null,
+                SelectionMenuItem(Icons.Default.GraphicEq, stringResource(R.string.audio_edit), onEditAudio),
+                SelectionMenuItem(
+                    if (allSelectedFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    stringResource(
+                        if (allSelectedFavorite) R.string.audio_remove_from_favorites else R.string.audio_add_to_favorites
+                    ),
+                    onToggleFavorite
+                )
+            ),
+            createArchive = onCreateZip,
+            sendToOnlyFiles = onSendToOnlyFiles,
+            share = onShare,
+            properties = onProperties
+        )
+    )
 }

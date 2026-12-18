@@ -455,10 +455,12 @@ private fun BrowserListingContent(
         EmptyState(
             variant = EmptyStateVariant.Folder,
             title = stringResource(R.string.empty_directory),
-            description = if (state.isCategoryScreen && state.selectedFolderTabPath != null) {
-                stringResource(R.string.empty_folder_tab_description)
-            } else {
-                stringResource(R.string.empty_directory_description)
+            description = when {
+                state.isCategoryScreen && state.selectedFolderTabPath != null ->
+                    stringResource(R.string.empty_folder_tab_description)
+                // The + button gives way to Paste while something is copied.
+                state.clipboardState != null -> stringResource(R.string.empty_directory_paste_description)
+                else -> stringResource(R.string.empty_directory_description)
             },
             modifier = Modifier.fillMaxSize()
         )

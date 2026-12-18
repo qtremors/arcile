@@ -141,6 +141,8 @@
     <string name="theme_dark">Dark</string>
     <string name="settings_pure_black">Pure black</string>
     <string name="settings_pure_black_description">Black backgrounds when dark.</string>
+    <string name="settings_pure_black_system_description">When the system is dark.</string>
+    <string name="theme_oled">OLED</string>
     <string name="theme_dark_style">Dark style</string>
     
     <!-- Accent Color Selection -->
@@ -172,4 +174,26 @@
     <string name="color_blue_grey">Blue Grey</string>
     <string name="color_grey">Grey</string>
     <string name="color_black">Black</string>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_search_empty">No settings match</string>
+    <!-- Other words people use for a setting, searched along with its name and description. -->
+    <string name="settings_search_keywords_theme_mode">dark light night day system</string>
+    <string name="settings_search_keywords_pure_black">oled amoled black battery</string>
+    <string name="settings_search_keywords_accent">color colour wallpaper dynamic monochrome</string>
+    <string name="settings_search_keywords_themes">theme catppuccin dracula alucard tokyo night rosé pine gruvbox solarized everforest</string>
+    <string name="settings_search_keywords_your_themes">custom theme create photo color colour</string>
+    <string name="settings_search_keywords_filename_display">names wrap two lines scroll marquee</string>
+    <string name="settings_search_keywords_vibrations">haptics vibration vibrate</string>
+    <string name="settings_search_keywords_start_page">launch open home browse</string>
+    <string name="settings_search_keywords_now_playing">music audio player song</string>
+    <string name="settings_search_keywords_thumbnails">previews pictures</string>
+    <string name="settings_search_keywords_file_details">size date time count items</string>
+    <string name="settings_search_keywords_dual_pane">split two panes landscape</string>
+    <string name="settings_search_keywords_browser_scrollbar">scrollbar handle folder</string>
+    <string name="settings_search_keywords_gallery_scrollbar">scrollbar handle gallery photos videos images</string>
+    <string name="settings_search_keywords_file_opening">open with apps default</string>
+    <string name="settings_search_keywords_extensions">extension add type</string>
+    <string name="settings_search_keywords_activity">history recent log</string>
+    <string name="settings_search_keywords_storage">sd card usb otg drive volume trash</string>
+    <string name="settings_search_keywords_about">version licenses credits developer</string>
 </resources>

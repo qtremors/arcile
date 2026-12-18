@@ -52,10 +52,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.SdCard
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Check
@@ -109,8 +106,6 @@ fun SearchFiltersSheet(
     var minDateMillis by rememberSaveable(currentFilters.minDateMillis) { mutableStateOf(currentFilters.minDateMillis) }
     var maxDateMillis by rememberSaveable(currentFilters.maxDateMillis) { mutableStateOf(currentFilters.maxDateMillis) }
 
-    var presetName by rememberSaveable(currentFilters.savedPresetName) { mutableStateOf(currentFilters.savedPresetName.orEmpty()) }
-
     fun draftFilters(): SearchFilters = currentFilters.copy(
         itemType = itemType,
         fileType = fileType,
@@ -125,8 +120,7 @@ fun SearchFiltersSheet(
         maxSize = maxSizeText.trim().toFloatOrNull()?.let { (it * 1_000_000L).toLong() },
         minDateMillis = minDateMillis,
         maxDateMillis = maxDateMillis,
-        includeHidden = includeHidden,
-        savedPresetName = presetName.trim().ifBlank { null }
+        includeHidden = includeHidden
     )
 
     fun clearDraft() {
@@ -142,7 +136,6 @@ fun SearchFiltersSheet(
         volumeText = ""
         folderScopeText = ""
         mimeText = ""
-        presetName = ""
         showAdvanced = false
     }
 
@@ -296,36 +289,28 @@ fun SearchFiltersSheet(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 )
                 if (showStorageFilters) {
-                    OutlinedTextField(
-                        value = volumeText,
-                        onValueChange = { volumeText = it },
-                        label = { Text(stringResource(R.string.filter_storage_volume)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.SdCard,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        singleLine = true,
-                        shape = FieldShape,
-                        modifier = Modifier.fillMaxWidth().keyboardInputField()
-                    )
-                    OutlinedTextField(
-                        value = folderScopeText,
-                        onValueChange = { folderScopeText = it },
-                        label = { Text(stringResource(R.string.filter_folder_scope)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Folder,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        singleLine = true,
-                        shape = FieldShape,
-                        modifier = Modifier.fillMaxWidth().keyboardInputField()
-                    )
+                    val volumes by rememberStorageVolumes()
+                    // One volume has nothing to choose between.
+                    if (volumes.size > 1) {
+                        Text(stringResource(R.string.filter_storage), style = MaterialTheme.typography.titleMedium)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            item {
+                                ExpressiveFilterChip(
+                                    selected = volumeText.isBlank(),
+                                    onClick = { volumeText = "" },
+                                    label = { Text(allLabel) }
+                                )
+                            }
+                            items(volumes, key = { it.id }) { volume ->
+                                ExpressiveFilterChip(
+                                    selected = volumeText == volume.id,
+                                    onClick = { volumeText = volume.id },
+                                    label = { Text(volume.name) }
+                                )
+                            }
+                        }
+                    }
+                    SearchFolderRow(path = folderScopeText, onPathChange = { folderScopeText = it })
                 }
                 OutlinedTextField(
                     value = mimeText,
@@ -342,24 +327,6 @@ fun SearchFiltersSheet(
                     shape = FieldShape,
                     modifier = Modifier.fillMaxWidth().keyboardInputField()
                 )
-
-                if (showStorageFilters) {
-                    OutlinedTextField(
-                        value = presetName,
-                        onValueChange = { presetName = it },
-                        label = { Text(stringResource(R.string.filter_saved_preset)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Bookmark,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        singleLine = true,
-                        shape = FieldShape,
-                        modifier = Modifier.fillMaxWidth().keyboardInputField()
-                    )
-                }
             }
 
             FilledTonalButton(

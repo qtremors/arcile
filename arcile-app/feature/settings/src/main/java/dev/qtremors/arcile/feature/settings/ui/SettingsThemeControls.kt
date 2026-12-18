@@ -109,7 +109,6 @@ private val TileSpacing = 12.dp
 private const val MiniatureAspect = 0.72f
 private val TileShape = RoundedCornerShape(22.dp)
 private val MiniatureShape = RoundedCornerShape(18.dp)
-private val PreviewShape = RoundedCornerShape(24.dp)
 
 /**
  * The theme on screen, drawn as Arcile with its name under it. It is drawn from the live colors,
@@ -123,13 +122,10 @@ internal fun ThemePreviewCard(uiPreferences: UiPreferences) {
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ThemePreviewMiniature(
+        ThemePreviewPages(
             scheme = MaterialTheme.colorScheme,
             categories = LocalCategoryColors.current,
-            shape = PreviewShape,
             modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1.9f)
                 .testTag("theme_preview")
                 .semantics { contentDescription = description }
         )

@@ -123,7 +123,7 @@ internal fun SettingsStorageSection(
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 ),
                 modifier = Modifier
-                    .testTag("external_cache_setting_row")
+                    .settingsAnchor("external_cache_setting_row", dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes(index = 0, count = 1).shape)
                     .height(IntrinsicSize.Min)
             )
         }

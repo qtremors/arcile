@@ -19,6 +19,8 @@ fun NavGraphBuilder.registerApkLibraryRoute(
     onNavigateBack: () -> Unit,
     onInstall: (FileModel) -> Unit,
     onOpenWith: (FileModel) -> Unit,
+    onOpenAs: (FileModel, dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit = { _, _ -> },
+    onSendToOnlyFiles: (List<String>) -> Unit = {},
     onShare: suspend (List<FileModel>) -> Boolean,
     onFeedback: (ArcileFeedbackEvent) -> Unit
 ) {
@@ -57,6 +59,10 @@ fun NavGraphBuilder.registerApkLibraryRoute(
             onOpenSelectionWith = {
                 state.allFiles.singleOrNull { it.reference in state.selectedPaths }?.let(onOpenWith)
             },
+            onOpenSelectionAs = { type ->
+                state.allFiles.singleOrNull { it.reference in state.selectedPaths }?.let { onOpenAs(it, type) }
+            },
+            onSendSelectionToOnlyFiles = { onSendToOnlyFiles(state.selectedPaths.toList()) },
             onClearError = viewModel::clearError,
             onFeedback = onFeedback,
             fileActions = CategoryLibraryFileActionCallbacks(
