@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.audio
 
+import androidx.compose.material3.FilledTonalButton
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
@@ -20,7 +22,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun AudioCollectionDetailHeader(
@@ -71,7 +73,7 @@ internal fun AudioCollectionDetailHeader(
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -115,12 +117,12 @@ internal fun AudioCollectionDetailHeader(
             }
             if (tracks.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onPlayAll) {
+                    Button(onClick = withTapHaptic(onPlayAll), shapes = ButtonDefaults.shapes()) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.audio_play_collection))
                     }
-                    OutlinedButton(onClick = onSelectAll) {
+                    FilledTonalButton(onClick = withTapHaptic(onSelectAll), shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.audio_select_collection_songs))
                     }
                 }
@@ -157,12 +159,12 @@ private fun AudioAlbumDetailHeader(
             }.joinToString(" • "), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onPlayAll, enabled = album.tracks.isNotEmpty()) {
+                Button(onClick = withTapHaptic(onPlayAll), enabled = album.tracks.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
                     Icon(Icons.Default.PlayArrow, null)
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.audio_play_collection))
                 }
-                OutlinedButton(onClick = onSelectAll, enabled = album.tracks.isNotEmpty()) {
+                FilledTonalButton(onClick = withTapHaptic(onSelectAll), enabled = album.tracks.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.audio_select_collection_songs))
                 }
             }

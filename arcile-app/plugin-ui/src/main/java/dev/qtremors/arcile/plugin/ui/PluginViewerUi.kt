@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.plugin.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -15,12 +17,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.ShapeDefaults
+import androidx.compose.ui.platform.LocalContext
+import android.os.Build
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -46,8 +54,17 @@ data class ViewerToolbarAction(
 
 @Composable
 fun ArcilePluginTheme(content: @Composable () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val context = LocalContext.current
+    val colorScheme = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        dark -> darkColorScheme()
+        else -> lightColorScheme()
+    }
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(),
+        colorScheme = colorScheme,
+        motionScheme = MotionScheme.expressive(),
         content = content
     )
 }
@@ -69,14 +86,14 @@ fun ViewerSplitButtonGroup(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
     ) {
         actions.forEachIndexed { index, action ->
             val shape = when {
                 actions.size == 1 && trailingContent == null -> CircleShape
-                index == 0 -> RoundedCornerShape(50, 15, 15, 50)
-                index == actions.lastIndex && trailingContent == null -> RoundedCornerShape(15, 50, 50, 15)
-                else -> RoundedCornerShape(15)
+                index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShape
+                index == actions.lastIndex && trailingContent == null -> ButtonGroupDefaults.connectedTrailingButtonShape
+                else -> ShapeDefaults.Small
             }
             Surface(
                 shape = shape,

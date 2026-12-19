@@ -1,5 +1,14 @@
 package dev.qtremors.arcile.feature.settings.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateMapOf
@@ -16,7 +25,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.Modifier
@@ -36,8 +44,12 @@ import dev.qtremors.arcile.core.ui.settings.AppStartPageSelector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
+import dev.qtremors.arcile.core.ui.theme.ThemeMode
 import org.junit.Rule
 import org.junit.Test
+import dev.qtremors.arcile.core.ui.theme.CustomTheme
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -366,31 +378,67 @@ class SettingsSectionsTest {
     }
 
     @Test
-    fun `theme preset choices remain visible in narrow space`() {
+    fun `built in themes apply a theme and open its options under it`() {
+        var prefs by mutableStateOf(UiPreferences())
         composeRule.setContent {
             ArcileTestTheme {
-                Box(Modifier.width(160.dp)) {
-                    ThemePresetSelector(currentPreset = ThemePreset.NONE, onPresetSelected = {})
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    BuiltInThemes(uiPreferences = prefs, onThemeChange = { prefs = it })
                 }
             }
         }
 
-        composeRule.onNodeWithText("Custom").assertIsDisplayed()
-        composeRule.onNodeWithTag("theme_preset_choices").performTouchInput { swipeLeft() }
-        composeRule.onNodeWithText("Tokyo Night").assertIsDisplayed()
+        composeRule.onAllNodesWithTag("theme_options_panel").assertCountEquals(0)
+        composeRule.onNodeWithTag("theme_option_preset_DRACULA").performClick()
+        assertEquals(ThemePreset.DRACULA, prefs.themePreset)
+
+        composeRule.onNodeWithTag("theme_accent_green").performScrollTo().performClick()
+        assertEquals("green", prefs.themeAccents[ThemePreset.DRACULA])
+        // Dracula has one dark style, so there is nothing to choose.
+        composeRule.onAllNodesWithTag("theme_dark_style_choices").assertCountEquals(0)
+
+        // Default is the first tile and takes the theme back, with no panel of its own.
+        composeRule.onNodeWithTag("theme_option_preset_NONE").performScrollTo().performClick()
+        assertEquals(ThemePreset.NONE, prefs.themePreset)
+        composeRule.onAllNodesWithTag("theme_options_panel").assertCountEquals(0)
     }
 
     @Test
-    fun `theme preset toggle selects a preset`() {
-        var selected: ThemePreset? = null
+    fun `your themes apply one and duplicate another without switching`() {
+        val ocean = CustomTheme("custom-2", "Ocean", "#00BCD4", "#121212")
+        var prefs by mutableStateOf(UiPreferences(customThemes = listOf(ocean), themePreset = ThemePreset.GRUVBOX))
         composeRule.setContent {
             ArcileTestTheme {
-                ThemePresetSelector(currentPreset = ThemePreset.NONE, onPresetSelected = { selected = it })
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    YourThemes(uiPreferences = prefs, onThemeChange = { prefs = it })
+                }
             }
         }
 
-        composeRule.onNodeWithText("Dracula").performClick()
-        assertEquals(ThemePreset.DRACULA, selected)
+        composeRule.onNodeWithTag("theme_option_custom_custom-2").performTouchInput { longClick() }
+        composeRule.onNodeWithText("Duplicate").performClick()
+        assertEquals(ThemePreset.GRUVBOX, prefs.themePreset)
+        assertEquals(listOf("Ocean", "Ocean copy"), prefs.customThemes.map { it.name })
+
+        composeRule.onNodeWithTag("theme_option_custom_custom-2").performClick()
+        assertEquals(ThemePreset.CUSTOM, prefs.themePreset)
+        assertEquals("#00BCD4", prefs.customPrimaryColorHex)
+    }
+
+    @Test
+    fun `a new theme starts from current colors, a photo or scratch`() {
+        composeRule.setContent {
+            ArcileTestTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    YourThemes(uiPreferences = UiPreferences(), onThemeChange = {})
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("custom_theme_new").performClick()
+        composeRule.onNodeWithTag("custom_theme_from_current").assertIsDisplayed()
+        composeRule.onNodeWithTag("custom_theme_from_photo").assertIsDisplayed()
+        composeRule.onNodeWithTag("custom_theme_from_scratch").assertIsDisplayed()
     }
 
     @Test
@@ -416,31 +464,11 @@ class SettingsSectionsTest {
     }
 
     @Test
-    fun `theme preset choices expand to take available horizontal space`() {
-        composeRule.setContent {
-            ArcileTestTheme {
-                Box(Modifier.width(360.dp)) {
-                    ThemePresetSelector(currentPreset = ThemePreset.NONE, onPresetSelected = {})
-                }
-            }
-        }
-
-        val defaultWidth = composeRule.onNodeWithText("Default").fetchSemanticsNode().size.width
-        val draculaWidth = composeRule.onNodeWithText("Dracula").fetchSemanticsNode().size.width
-        val tokyoNightWidth = composeRule.onNodeWithText("Tokyo Night").fetchSemanticsNode().size.width
-        val customWidth = composeRule.onNodeWithText("Custom").fetchSemanticsNode().size.width
-
-        assertEquals(defaultWidth, draculaWidth)
-        assertEquals(draculaWidth, tokyoNightWidth)
-        assertTrue(customWidth > defaultWidth)
-    }
-
-    @Test
-    fun `file opening sheet exposes a text extension choice`() {
+    fun `file opening page exposes a text extension choice`() {
         var request: Pair<String, FileOpenBehavior>? = null
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = emptyMap(),
                     onBehaviorChange = { key, behavior -> request = key to behavior },
                     onBehaviorRemove = {}
@@ -448,7 +476,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_documents").performScrollTo().performClick()
         revealExtension("documents", "css")
         composeRule.onNodeWithTag("file_extension_css").performClick()
@@ -457,11 +484,11 @@ class SettingsSectionsTest {
     }
 
     @Test
-    fun `file opening sheet includes installed plugin extensions`() {
+    fun `file opening page includes installed plugin extensions`() {
         var request: Pair<String, FileOpenBehavior>? = null
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = emptyMap(),
                     pluginExtensions = setOf("stl"),
                     onBehaviorChange = { key, behavior -> request = key to behavior },
@@ -470,7 +497,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_other").performScrollTo().performClick()
         revealExtension("other", "stl")
         composeRule.onNodeWithTag("file_extension_stl").performClick()
@@ -483,7 +509,7 @@ class SettingsSectionsTest {
         var request: Pair<String, FileOpenBehavior>? = null
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = emptyMap(),
                     onBehaviorChange = { key, behavior -> request = key to behavior },
                     onBehaviorRemove = {}
@@ -491,7 +517,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_other").performScrollTo().performClick()
         composeRule.onNodeWithTag("custom_file_extension").performScrollTo().performTextInput(".stl")
         composeRule.onNodeWithContentDescription("Add extension").performScrollTo().performClick()
@@ -500,14 +525,14 @@ class SettingsSectionsTest {
     }
 
     @Test
-    fun `user added extension can be removed from the sheet`() {
+    fun `user added extension can be removed from the page`() {
         var removedKey: String? = null
         val behaviors = mutableStateMapOf(
             FileOpenPreferences.extensionKey("stl") to FileOpenBehavior.EXTERNAL
         )
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = behaviors,
                     onBehaviorChange = { _, _ -> },
                     onBehaviorRemove = {
@@ -518,7 +543,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_other").performScrollTo().performClick()
         composeRule.onNodeWithTag("remove_file_extension_stl").assertDoesNotExist()
         composeRule.onNodeWithTag("file_extension_stl").performScrollTo().performTouchInput { longClick() }
@@ -535,7 +559,7 @@ class SettingsSectionsTest {
         )
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = behaviors,
                     onBehaviorChange = { _, _ -> },
                     onBehaviorRemove = { behaviors.remove(it) }
@@ -543,7 +567,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_other").performScrollTo().performClick()
         composeRule.onNodeWithTag("remove_file_extension_stl").assertDoesNotExist()
 
@@ -559,7 +582,7 @@ class SettingsSectionsTest {
         var request: Pair<String, FileOpenBehavior>? = null
         composeRule.setContent {
             ArcileTestTheme {
-                SettingsFileOpeningSection(
+                ScrollingFileOpeningPage(
                     behaviors = emptyMap(),
                     pluginExtensions = setOf(
                         "proprietaryformat", "anotherlongextension", "verylongfileextension"
@@ -570,7 +593,6 @@ class SettingsSectionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Choose how files open from the browser").performClick()
         composeRule.onNodeWithTag("file_open_group_other").performScrollTo().performClick()
         revealExtension("other", "verylongfileextension")
         composeRule.onNodeWithTag("file_extension_verylongfileextension").performClick()
@@ -578,6 +600,19 @@ class SettingsSectionsTest {
             FileOpenPreferences.extensionKey("verylongfileextension") to FileOpenBehavior.EXTERNAL,
             request
         )
+    }
+
+    /** The page scrolls inside the settings pane's list; tests give it a scrolling parent the same way. */
+    @Composable
+    private fun ScrollingFileOpeningPage(
+        behaviors: Map<String, FileOpenBehavior>,
+        pluginExtensions: Set<String> = emptySet(),
+        onBehaviorChange: (String, FileOpenBehavior) -> Unit,
+        onBehaviorRemove: (String) -> Unit
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            SettingsFileOpeningPage(behaviors, pluginExtensions, onBehaviorChange, onBehaviorRemove)
+        }
     }
 
     private fun revealExtension(group: String, extension: String) {
@@ -624,5 +659,33 @@ class SettingsSectionsTest {
         composeRule.onNodeWithText("File name display").assertExists()
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("Theme, file names, and feedback").assertExists()
+    }
+
+    @Test
+    fun `theme mode picks oled in one tap and asks about pure black only under system`() {
+        var preferences by mutableStateOf(UiPreferences(themeMode = ThemeMode.LIGHT))
+        composeRule.setContent {
+            ArcileTestTheme {
+                dev.qtremors.arcile.core.ui.settings.ThemeModeSelector(
+                    uiPreferences = preferences,
+                    onChange = { preferences = it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("pure_black_setting_row").assertDoesNotExist()
+        composeRule.onNodeWithTag("theme_mode_oled").performClick()
+        assertEquals(ThemeMode.DARK, preferences.themeMode)
+        assertEquals(true, preferences.pureBlack)
+        composeRule.onNodeWithTag("theme_mode_oled").assertIsSelected()
+        composeRule.onNodeWithTag("theme_mode_dark").assertIsNotSelected()
+
+        composeRule.onNodeWithTag("theme_mode_dark").performClick()
+        assertEquals(false, preferences.pureBlack)
+
+        composeRule.onNodeWithTag("theme_mode_system").performClick()
+        composeRule.onNodeWithTag("pure_black_switch").performClick()
+        assertEquals(ThemeMode.SYSTEM, preferences.themeMode)
+        assertEquals(true, preferences.pureBlack)
     }
 }

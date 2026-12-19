@@ -49,9 +49,11 @@ internal class AudioWaveformExtractor(
             var outputFormat = inputFormat
             while (!outputEnded) {
                 currentCoroutineContext().ensureActive()
+                var queuedInput = false
                 if (!inputEnded) {
-                    val inputIndex = decoder.dequeueInputBuffer(DEQUEUE_TIMEOUT_US)
+                    val inputIndex = decoder.dequeueInputBuffer(0)
                     if (inputIndex >= 0) {
+                        queuedInput = true
                         val input = decoder.getInputBuffer(inputIndex)
                         val sampleSize = input?.let { extractor.readSampleData(it, 0) } ?: -1
                         if (sampleSize < 0) {
@@ -76,7 +78,10 @@ internal class AudioWaveformExtractor(
                     }
                 }
 
-                when (val outputIndex = decoder.dequeueOutputBuffer(bufferInfo, DEQUEUE_TIMEOUT_US)) {
+                // Decoders hold several packets before emitting, so waiting after every packet stalled
+                // 10 ms each (minutes for a long file). Wait only when no input could be queued.
+                val outputTimeoutUs = if (queuedInput) 0L else DEQUEUE_TIMEOUT_US
+                when (val outputIndex = decoder.dequeueOutputBuffer(bufferInfo, outputTimeoutUs)) {
                     MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> outputFormat = decoder.outputFormat
                     MediaCodec.INFO_TRY_AGAIN_LATER -> Unit
                     else -> if (outputIndex >= 0) {

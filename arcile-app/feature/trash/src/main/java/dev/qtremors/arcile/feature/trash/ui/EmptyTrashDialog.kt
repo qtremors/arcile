@@ -1,55 +1,41 @@
 package dev.qtremors.arcile.feature.trash.ui
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
-import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import dev.qtremors.arcile.core.storage.domain.DeleteDecision
+import dev.qtremors.arcile.core.storage.domain.DeleteDestination
+import dev.qtremors.arcile.core.storage.domain.TrashMetadata
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.dialogs.DeleteConfirmationDialog
+import dev.qtremors.arcile.core.ui.dialogs.DeleteDialogWording
 
+/** The same permanent-delete dialog as deleting a selection, worded for everything in Trash. */
 @Composable
 internal fun EmptyTrashDialog(
+    items: List<TrashMetadata>,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text(stringResource(R.string.empty_trash_title)) },
-        shape = MaterialTheme.shapes.extraLarge,
-        text = { Text(stringResource(R.string.empty_trash_description)) },
-        confirmButton = {
-            FilledTonalButton(
-                onClick = {
-                    onConfirm()
-                },
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onConfirm),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                )
-            ) {
-                Text(stringResource(R.string.empty_trash))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismissRequest,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismissRequest)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+    DeleteConfirmationDialog(
+        selectedCount = items.size,
+        isPermanentDeleteChecked = true,
+        isPermanentDeleteToggleEnabled = false,
+        onConfirm = onConfirm,
+        onDismiss = onDismissRequest,
+        onTogglePermanentDelete = {},
+        decision = DeleteDecision(
+            destination = DeleteDestination.Permanent,
+            selectedCount = items.size,
+            totalBytes = items.sumOf { it.fileModel.size },
+            fileCount = items.count { !it.fileModel.isDirectory },
+            folderCount = items.count { it.fileModel.isDirectory },
+            irreversible = true
+        ),
+        showPermanentDeleteToggle = false,
+        wording = DeleteDialogWording(
+            title = stringResource(R.string.empty_trash_title),
+            description = stringResource(R.string.empty_trash_description),
+            confirmLabel = stringResource(R.string.empty_trash)
+        )
     )
 }

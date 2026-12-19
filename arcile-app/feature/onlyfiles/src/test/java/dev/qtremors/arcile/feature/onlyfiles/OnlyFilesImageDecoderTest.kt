@@ -80,7 +80,7 @@ class OnlyFilesImageDecoderTest {
             Result.success(ByteArrayReader(encoded).also(readers::add))
         }
         try {
-            assertEquals("48 x 24", readVaultImageResolution(ref, open))
+            assertEquals("48 × 24", readVaultImageResolution(ref, open))
             val metadata = requireNotNull(readVaultImageMetadata(node, open))
             assertEquals(48, metadata.width)
             assertEquals(24, metadata.height)

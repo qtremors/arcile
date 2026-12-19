@@ -1,6 +1,10 @@
 package dev.qtremors.arcile.core.ui.archive
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -83,11 +87,14 @@ class ArchivePresentationTest {
             }
         }
         composeRule.onNodeWithContentDescription("Extract archive").assertIsNotEnabled()
-        composeRule.onNodeWithText("Listing limit reached").assertExists()
         composeRule.onNodeWithText("Root").performClick()
         composeRule.runOnIdle {
             assertEquals("", opened)
             assertEquals(0, extracts)
         }
+        // The large top bar leaves the notice just below the small test screen; scroll to it.
+        composeRule.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToNode(hasText("Listing limit reached"))
+        composeRule.onNodeWithText("Listing limit reached").assertExists()
     }
 }

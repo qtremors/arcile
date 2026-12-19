@@ -39,13 +39,16 @@ enum class ArchiveFormat(
         }
 
         fun isSupported(path: String): Boolean = fromPath(path)?.canBrowse == true
-        fun creatableFormats(): List<ArchiveFormat> = entries.filter(ArchiveFormat::canCreate)
+        /** Short spellings of the tar formats: opened like the long ones, but offered once, under the long name. */
+        private val shortTarNames = setOf(TGZ, TBZ2, TXZ)
+
+        fun creatableFormats(): List<ArchiveFormat> = entries.filter { it.canCreate && it !in shortTarNames }
     }
 }
 
-enum class ArchiveCompressionLevel(val displayName: String) {
-    STORE("No compression"),
-    FAST("Fast compression"),
-    DEFAULT("Balanced"),
-    MAXIMUM("Maximum compression")
+enum class ArchiveCompressionLevel {
+    STORE,
+    FAST,
+    DEFAULT,
+    MAXIMUM
 }

@@ -3,7 +3,6 @@
 package dev.qtremors.arcile.core.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -19,7 +17,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
@@ -33,25 +30,28 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/**
+ * The title of a settings card whose control sits below it. Laid out like a list row (16 dp start,
+ * 24 dp icon, 12 dp gap) so its text lines up with the toggle rows around it.
+ */
 @Composable
-fun SettingsChoiceHeader(title: String, description: String, icon: ImageVector) {
+/** [description] is for a fact the choices don't show; leave it out when the options speak for themselves. */
+fun SettingsChoiceHeader(title: String, description: String? = null, icon: ImageVector) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-        }
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (description != null) {
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -64,12 +64,14 @@ fun SettingsConnectedChoices(
     modifier: Modifier = Modifier,
     rowTag: String? = null,
     testTagForIndex: ((Int) -> String)? = null,
-    dynamicExpand: Boolean = false
+    dynamicExpand: Boolean = false,
+    /** Lowest reads as an inset on a settings row; on a dialog surface it is a dark hole, so dialogs pass Highest. */
+    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerLowest
 ) {
     if (options.isEmpty()) return
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val minItemWidth = if (dynamicExpand && maxWidth != Dp.Infinity && maxWidth > 0.dp) {
-            val totalSpacing = 4.dp * (options.size - 1)
+            val totalSpacing = ButtonGroupDefaults.ConnectedSpaceBetween * (options.size - 1)
             val available = maxWidth - totalSpacing
             if (available > 0.dp) available / options.size else Dp.Unspecified
         } else {
@@ -81,7 +83,7 @@ fun SettingsConnectedChoices(
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .then(if (rowTag == null) Modifier else Modifier.testTag(rowTag)),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
         ) {
             options.forEachIndexed { index, option ->
                 val shapes = when {
@@ -107,7 +109,7 @@ fun SettingsConnectedChoices(
                         ),
                     shapes = shapes,
                     colors = ToggleButtonDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        containerColor = containerColor,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                         checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer

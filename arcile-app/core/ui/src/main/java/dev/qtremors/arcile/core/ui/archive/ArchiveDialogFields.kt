@@ -1,8 +1,9 @@
 package dev.qtremors.arcile.core.ui.archive
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
@@ -22,18 +23,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.ArcileCardDropdownMenuItem
 import dev.qtremors.arcile.core.ui.ArcileCardExposedDropdownMenu
 import dev.qtremors.arcile.core.ui.keyboardInputField
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 fun PasswordInputField(
@@ -43,12 +44,19 @@ fun PasswordInputField(
     passwordVisible: Boolean,
     onToggleVisibility: (() -> Unit)?,
     isError: Boolean = false,
-    supportingText: String? = null
+    supportingText: String? = null,
+    /** The keyboard's Done key runs this, when set. */
+    onDone: (() -> Unit)? = null
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password,
+            autoCorrectEnabled = false,
+            imeAction = if (onDone != null) ImeAction.Done else ImeAction.Default
+        ),
+        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
         singleLine = true,
         modifier = Modifier.fillMaxWidth().keyboardInputField(),
         label = { Text(label) },
@@ -60,7 +68,7 @@ fun PasswordInputField(
             )
         },
         isError = isError,
-        shape = ExpressiveShapes.medium,
+        shape = FieldShape,
         supportingText = supportingText?.let { text -> { Text(text) } },
         visualTransformation = if (passwordVisible) {
             VisualTransformation.None
@@ -82,10 +90,8 @@ fun PasswordInputField(
                     }
                 )
                 IconButton(
-                    onClick = onToggleVisibility,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .bounceClickable(onClick = onToggleVisibility)
+                    onClick = withTapHaptic(onToggleVisibility),
+                    shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(icon, contentDescription = contentDescription)
                 }
@@ -128,7 +134,7 @@ fun ArchiveDropdown(
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
             },
             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-            shape = ExpressiveShapes.medium,
+            shape = FieldShape,
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)

@@ -80,6 +80,8 @@ class ActivityLogRepository(
     }
 
     override suspend fun recordPageVisited(page: ActivityLogPage, detail: String?) {
+        // Home is passed through on the way to everything and Activity is this log itself; both only bury real entries.
+        if (page == ActivityLogPage.HOME || page == ActivityLogPage.ACTIVITY) return
         append(
             ActivityLogEntry.PageVisited(
                 id = UUID.randomUUID().toString(),
@@ -117,9 +119,21 @@ class ActivityLogRepository(
         withContext(dispatchers.io) {
             dataStore.edit { prefs ->
                 if (prefs[recordingEnabledKey] == false) return@edit
-                prefs[entriesKey] = json.encodeToString(trim(listOf(entry) + decodeEntries(prefs[entriesKey])))
+                val existing = decodeEntries(prefs[entriesKey])
+                // Reloading where you already are (a refresh after an operation, a rotation) is not
+                // a new visit: the last visit moves up with the new time instead of repeating.
+                val lastVisit = existing.firstOrNull { it !is ActivityLogEntry.FileOperation }
+                val rest = if (lastVisit != null && lastVisit.isSameVisitAs(entry)) existing - lastVisit else existing
+                prefs[entriesKey] = json.encodeToString(trim(listOf(entry) + rest))
             }
         }
+    }
+
+    private fun ActivityLogEntry.isSameVisitAs(other: ActivityLogEntry): Boolean = when (this) {
+        is ActivityLogEntry.FolderOpened -> other is ActivityLogEntry.FolderOpened && other.path == path
+        is ActivityLogEntry.PageVisited ->
+            other is ActivityLogEntry.PageVisited && other.page == page && other.detail == detail
+        else -> false
     }
 
     private fun decodeEntries(encoded: String?): List<ActivityLogEntry> {

@@ -298,7 +298,8 @@ internal class MediaGalleryViewModel @Inject constructor(
             BulkFileOperationType.COPY,
             BulkFileOperationType.TRASH,
             BulkFileOperationType.DELETE,
-            BulkFileOperationType.SHRED
+            BulkFileOperationType.SHRED,
+            BulkFileOperationType.BATCH_RENAME
         )
     }
 }

@@ -40,7 +40,7 @@ internal class OnlyFilesImportController(
                         OnlyFilesOperationFeedback(
                             if (count > 0) UiText.PluralResource(
                                 if (request?.move == true) dev.qtremors.arcile.core.ui.R.plurals.file_operation_moved_items
-                                else dev.qtremors.arcile.core.ui.R.plurals.file_operation_copied_items,
+                                else R.plurals.onlyfiles_imported_items,
                                 count, listOf(count)
                             ) else UiText.StringResource(R.string.onlyfiles_import_complete),
                             ArcileFeedbackSeverity.Success,

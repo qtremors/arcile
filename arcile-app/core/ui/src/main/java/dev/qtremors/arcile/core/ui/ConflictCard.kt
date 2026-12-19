@@ -18,8 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +42,6 @@ import dev.qtremors.arcile.core.storage.domain.ConflictResolution
 import dev.qtremors.arcile.core.storage.domain.FileConflict
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.lists.thumbnailRequestData
-import java.text.SimpleDateFormat
 import java.util.Date
 
 internal val ConflictWideLayoutMinWidth = 600.dp
@@ -53,7 +50,7 @@ internal val ConflictWideLayoutMinWidth = 600.dp
 fun ConflictCard(
     conflict: FileConflict,
     resolution: ConflictResolution?,
-    formatter: SimpleDateFormat,
+    formatter: java.text.DateFormat,
     onResolutionChange: (ConflictResolution) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -70,9 +67,8 @@ fun ConflictCard(
     val isSourceDirectory = conflict.sourceFile.isDirectory
     val isExistingDirectory = conflict.existingFile.isDirectory
 
-    val isIdentical = !isSourceDirectory && !isExistingDirectory &&
-        conflict.sourceFile.size == conflict.existingFile.size &&
-        conflict.sourceFile.lastModified == conflict.existingFile.lastModified
+    // Only a byte comparison proves two files identical; equal size and date can still differ.
+    val isIdentical = !isSourceDirectory && !isExistingDirectory && conflict.contentsMatch == true
 
     val isSourceNewer = !isIdentical && conflict.sourceFile.lastModified > conflict.existingFile.lastModified
     val isExistingNewer = !isIdentical && conflict.existingFile.lastModified > conflict.sourceFile.lastModified
@@ -84,9 +80,9 @@ fun ConflictCard(
         val isWide = maxWidth >= ConflictWideLayoutMinWidth
         val orientationTag = if (isWide) "conflict_orientation_side_by_side" else "conflict_orientation_stacked"
 
-        Card(
+        Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = containerColor),
+            color = containerColor,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(orientationTag)
@@ -193,11 +189,10 @@ fun ConflictCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-                // Show resolution status label
+                // Show resolution status label; without one the divider would separate nothing.
                 if (resolution != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = when (resolution) {
@@ -219,7 +214,7 @@ fun ConflictCard(
 private fun ConflictFileInfoPanel(
     label: String,
     file: FileModel,
-    formatter: SimpleDateFormat,
+    formatter: java.text.DateFormat,
     isNewer: Boolean,
     isLarger: Boolean,
     isIncoming: Boolean,
@@ -243,8 +238,9 @@ private fun ConflictFileInfoPanel(
         if (file.isDirectory) null else formatFileSize(context, file.size)
     }
 
+    // Items without a path, such as vault entries, have no folder worth showing.
     val parentDisplay = remember(file.reference) {
-        file.reference.substringBeforeLast('/', "").ifBlank { "/" }
+        file.reference.takeIf { '/' in it }?.substringBeforeLast('/')?.ifBlank { "/" }
     }
 
     Column(
@@ -339,7 +335,7 @@ private fun ConflictFileInfoPanel(
                             add(formattedSize)
                         }
                         add(formattedDate)
-                    }.joinToString(" · ")
+                    }.joinToString(" • ")
                 }
 
                 Text(
@@ -366,7 +362,7 @@ private fun ConflictFileInfoPanel(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Text(
+            if (parentDisplay != null) Text(
                 text = parentDisplay,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

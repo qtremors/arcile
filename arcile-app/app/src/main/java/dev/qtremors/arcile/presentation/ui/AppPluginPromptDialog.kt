@@ -1,8 +1,9 @@
 package dev.qtremors.arcile.presentation.ui
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -26,20 +27,15 @@ internal fun AppPluginPromptDialog(
                 Text(stringResource(R.string.plugin_missing_message, prompt.catalogEntry.name))
             },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    text = stringResource(R.string.install),
                     onClick = {
                         onDismiss()
                         uriHandler.openUri(PluginManager.RELEASES_URL)
                     }
-                ) {
-                    Text(stringResource(R.string.install))
-                }
+                )
             },
-            dismissButton = {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = onDismiss) }
         )
 
         is PluginFileResolution.Incompatible -> AlertDialog(
@@ -49,20 +45,15 @@ internal fun AppPluginPromptDialog(
                 Text(stringResource(R.string.plugin_incompatible_message, prompt.plugin.name))
             },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    text = stringResource(R.string.view_releases),
                     onClick = {
                         onDismiss()
                         uriHandler.openUri(PluginManager.RELEASES_URL)
                     }
-                ) {
-                    Text(stringResource(R.string.view_releases))
-                }
+                )
             },
-            dismissButton = {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = onDismiss) }
         )
 
         else -> Unit

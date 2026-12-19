@@ -2,8 +2,8 @@ package dev.qtremors.arcile.core.ui
 import dev.qtremors.arcile.core.ui.R
 import androidx.compose.ui.res.stringResource
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,23 +12,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import java.io.File
 
 @Composable
 fun Breadcrumbs(
@@ -93,22 +91,16 @@ fun Breadcrumbs(
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        // Segments carry 12 dp of their own padding, so the first label lands on the 16 dp gutter.
+        contentPadding = PaddingValues(start = 4.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         item(key = "volume:$rootKey") {
             val isAtRoot = segments.isEmpty() && rootKey.isNotEmpty()
-            Text(
-                text = rootLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = if (isAtRoot) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
-                    .clip(CircleShape)
-                    .bounceClickable(enabled = !isAtRoot && rootKey.isNotEmpty()) {
-                        onSegmentClick(rootKey)
-                    }
+            BreadcrumbSegment(
+                label = rootLabel,
+                current = isAtRoot || rootKey.isEmpty(),
+                onClick = { onSegmentClick(rootKey) }
             )
         }
 
@@ -116,31 +108,48 @@ fun Breadcrumbs(
             items = segments,
             key = { _, item -> item.second }
         ) { index, (segment, segmentPath) ->
-            Box(contentAlignment = Alignment.CenterStart) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = stringResource(R.string.action_navigate_to),
-                    modifier = Modifier.padding(horizontal = 2.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                 )
-                val isLast = index == segments.lastIndex
-                Text(
-                    text = segment,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = if (isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier
-                        .padding(start = 28.dp, end = 4.dp, top = 2.dp, bottom = 2.dp)
-                        .clip(CircleShape)
-                        .bounceClickable(enabled = !isLast) {
-                            onSegmentClick(segmentPath)
-                        }
+                BreadcrumbSegment(
+                    label = segment,
+                    current = index == segments.lastIndex,
+                    onClick = { onSegmentClick(segmentPath) }
                 )
             }
         }
 
         item(key = "end-spacer") {
             Spacer(modifier = Modifier.width(16.dp))
+        }
+    }
+}
+
+/** The current folder is plain text; every ancestor is a compact text button. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun BreadcrumbSegment(label: String, current: Boolean, onClick: () -> Unit) {
+    if (current) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+    } else {
+        TextButton(
+            onClick = withTapHaptic(onClick),
+            shapes = ButtonDefaults.shapes(),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            colors = ButtonDefaults.textButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        ) {
+            Text(text = label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         }
     }
 }

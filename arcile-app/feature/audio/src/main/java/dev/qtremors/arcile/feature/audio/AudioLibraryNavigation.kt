@@ -11,13 +11,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.core.ui.clipboardStoredFeedback
 import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import dev.qtremors.arcile.navigation.AppRoutes
 import kotlinx.coroutines.launch
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 fun NavGraphBuilder.registerAudioLibraryRoute(
     enterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition,
@@ -29,9 +29,11 @@ fun NavGraphBuilder.registerAudioLibraryRoute(
     onOpenPlayer: (AudioTrack, List<AudioTrack>, Boolean) -> Unit,
     onEditSelected: (List<AudioTrack>) -> Unit,
     onOpenWith: (AudioTrack) -> Unit,
+    onOpenAs: (AudioTrack, dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit = { _, _ -> },
+    onSendToOnlyFiles: (List<String>) -> Unit = {},
     onFeedback: (ArcileFeedbackEvent) -> Unit = {}
 ) {
-    composable<AppRoutes.AudioLibrary>(
+    depthComposable<AppRoutes.AudioLibrary>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,
@@ -126,6 +128,8 @@ fun NavGraphBuilder.registerAudioLibraryRoute(
             },
             onEditSelected = onEditSelected,
             onOpenWith = onOpenWith,
+            onOpenAs = onOpenAs,
+            onSendToOnlyFiles = onSendToOnlyFiles,
             onClearError = {
                 viewModel.clearError()
                 viewModel.playback.clearError()

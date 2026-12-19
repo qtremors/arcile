@@ -24,6 +24,11 @@ import dev.qtremors.arcile.testutil.testVolume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import dev.qtremors.arcile.core.storage.domain.StorageCleanerScanUpdate
+import dev.qtremors.arcile.core.storage.domain.StorageCleanerScanProgress
+import dev.qtremors.arcile.core.storage.domain.StorageCleanerScanPhase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,6 +53,8 @@ class FakeStorageCleanerScanner : StorageCleanerScanner {
     var cachedResult: CachedStorageCleanerResult? = null
     var cachedScanGate: CompletableDeferred<Unit>? = null
     var scanGate: CompletableDeferred<Unit>? = null
+    /** Emitted before the final result while a scan runs, as the real scanner does while hashing. */
+    var partialUpdate: StorageCleanerScanUpdate? = null
     val scannedRules = mutableListOf<StorageCleanerRules>()
     val invalidatedPaths = mutableListOf<List<String>>()
     override suspend fun scan(
@@ -59,6 +66,28 @@ class FakeStorageCleanerScanner : StorageCleanerScanner {
         scannedRules += rules
         scanGate?.await()
         return result
+    }
+
+    override fun scanUpdates(
+        rootPaths: List<String>,
+        now: Long,
+        limits: StorageCleanerScanLimits,
+        rules: StorageCleanerRules
+    ): Flow<StorageCleanerScanUpdate> = flow {
+        partialUpdate?.let { emit(it) }
+        val result = scan(rootPaths, now, limits, rules)
+        emit(
+            StorageCleanerScanUpdate(
+                progress = StorageCleanerScanProgress(
+                    phase = StorageCleanerScanPhase.Complete,
+                    scannedFiles = result.scannedFiles,
+                    progressFraction = 1f,
+                    estimatedRemainingMillis = 0L,
+                    completedGroups = CleanerGroupType.entries.toSet()
+                ),
+                result = result
+            )
+        )
     }
 
     override suspend fun cachedScanForGroups(
@@ -300,6 +329,91 @@ class StorageCleanerViewModelTest {
         assertEquals(listOf("cached.apk"), viewModel.state.value.group(CleanerGroupType.Apks).candidates.map { it.name })
         assertTrue(fakeScanner.scannedRules.isEmpty())
         assertFalse(viewModel.state.value.isScanning)
+    }
+
+    @Test
+    fun `saved results a file change invalidated are marked out of date`() = runTest(dispatcher) {
+        val root = File("internal")
+        fakeScanner.cachedResult = CachedStorageCleanerResult(
+            result = StorageCleanerResult(
+                groups = listOf(CleanerGroup(CleanerGroupType.Junk, emptyList())),
+                scannedFiles = 1,
+                isPartial = false
+            ),
+            cachedAt = 0L
+        )
+        val repository = FakeStorageRepositoryBundle(
+            volumes = listOf(volume("internal", root, StorageKind.INTERNAL))
+        )
+        val viewModel = StorageCleanerViewModel(
+            repository.volumeRepository,
+            repository.trashRepository,
+            fakeScanner,
+            NoOpStorageCleanerPreferencesStore
+        )
+        assertTrue(viewModel.state.value.isRestoringCache)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.isRestoringCache)
+        assertTrue(CleanerGroupType.Junk in viewModel.state.value.staleGroups)
+        assertTrue(fakeScanner.scannedRules.isEmpty())
+    }
+
+    @Test
+    fun `a rescan keeps earlier results until that group finishes`() = runTest(dispatcher) {
+        val root = File("internal")
+        fun copy(name: String) = CleanerCandidate(
+            name = name,
+            absolutePath = File(root, name).absolutePath,
+            size = 4L,
+            lastModified = 0L,
+            groupTypes = setOf(CleanerGroupType.Duplicates),
+            duplicateGroupKey = "same"
+        )
+        fakeScanner.cachedResult = CachedStorageCleanerResult(
+            result = StorageCleanerResult(
+                groups = listOf(CleanerGroup(CleanerGroupType.Duplicates, listOf(copy("a.jpg"), copy("b.jpg")))),
+                scannedFiles = 2,
+                isPartial = false
+            ),
+            cachedAt = System.currentTimeMillis()
+        )
+        fakeScanner.partialUpdate = StorageCleanerScanUpdate(
+            progress = StorageCleanerScanProgress(phase = StorageCleanerScanPhase.CheckingDuplicates),
+            result = StorageCleanerResult(
+                groups = listOf(CleanerGroup(CleanerGroupType.Duplicates, emptyList())),
+                scannedFiles = 2,
+                isPartial = true
+            )
+        )
+        fakeScanner.result = StorageCleanerResult(
+            groups = listOf(CleanerGroup(CleanerGroupType.Duplicates, emptyList())),
+            scannedFiles = 2,
+            isPartial = false
+        )
+        val gate = CompletableDeferred<Unit>()
+        fakeScanner.scanGate = gate
+        val repository = FakeStorageRepositoryBundle(
+            volumes = listOf(volume("internal", root, StorageKind.INTERNAL))
+        )
+        val viewModel = StorageCleanerViewModel(
+            repository.volumeRepository,
+            repository.trashRepository,
+            fakeScanner,
+            NoOpStorageCleanerPreferencesStore
+        )
+        advanceUntilIdle()
+
+        viewModel.refreshGroup(CleanerGroupType.Duplicates)
+        runCurrent()
+        assertTrue(viewModel.state.value.isScanning)
+        assertEquals(2, viewModel.state.value.group(CleanerGroupType.Duplicates).candidates.size)
+
+        // The real scanner saves its new result; the old saved one must not come back.
+        fakeScanner.cachedResult = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.group(CleanerGroupType.Duplicates).candidates.isEmpty())
     }
 
     @Test

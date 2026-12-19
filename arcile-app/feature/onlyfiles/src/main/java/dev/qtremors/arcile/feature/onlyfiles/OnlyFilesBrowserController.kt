@@ -196,7 +196,7 @@ internal class OnlyFilesBrowserController(
                 val updated = renamed.updated
                 if (state.value.mountGeneration == mount) {
                     state.update { it.withUpdatedViewerNode(updated).copy(message = null,
-                        operationFeedback = operationSuccess(UiR.string.file_operation_renamed, mount).copy(
+                        operationFeedback = operationSuccess(UiR.string.file_operation_renamed, mount, listOf(updated.name)).copy(
                             undo = renamed.previousName?.takeIf { it != updated.name }?.let {
                                 OnlyFilesUndoAction.Renamed(listOf(VaultRenameUndoEntry(updated, it)))
                             }
@@ -223,7 +223,11 @@ internal class OnlyFilesBrowserController(
                     state.update { current ->
                         updated.fold(current) { next, node -> next.withUpdatedViewerNode(node) }
                             .copy(selectedNodeIds = emptySet(), message = null,
-                                operationFeedback = operationSuccess(UiR.string.file_operation_renamed, mount).copy(
+                                operationFeedback = OnlyFilesOperationFeedback(
+                                    dev.qtremors.arcile.core.presentation.UiText.PluralResource(UiR.plurals.file_operation_renamed_items, updated.size, listOf(updated.size)),
+                                    dev.qtremors.arcile.core.ui.ArcileFeedbackSeverity.Success,
+                                    mount
+                                ).copy(
                                     undo = OnlyFilesUndoAction.Renamed(undoEntries).takeIf { undoEntries.isNotEmpty() }
                                 ))
                     }

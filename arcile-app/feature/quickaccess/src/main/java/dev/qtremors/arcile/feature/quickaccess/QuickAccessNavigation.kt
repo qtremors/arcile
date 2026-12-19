@@ -5,12 +5,13 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import dev.qtremors.arcile.navigation.AppRoutes
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 sealed interface QuickAccessDestination {
     data class LocalPath(val path: String) : QuickAccessDestination
     data class ExternalFolder(val uri: String) : QuickAccessDestination
+    data class LocalFile(val path: String) : QuickAccessDestination
 }
 
 fun NavGraphBuilder.registerQuickAccessRoute(
@@ -21,7 +22,7 @@ fun NavGraphBuilder.registerQuickAccessRoute(
     onNavigateBack: () -> Unit,
     onDestination: (QuickAccessDestination) -> Unit
 ) {
-    composable<AppRoutes.QuickAccess>(
+    depthComposable<AppRoutes.QuickAccess>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,

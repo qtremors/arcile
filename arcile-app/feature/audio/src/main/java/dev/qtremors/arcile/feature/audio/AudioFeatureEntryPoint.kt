@@ -22,6 +22,7 @@ import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import dev.qtremors.arcile.core.storage.domain.AudioLibraryRepository
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.StorageNodeRef
+import dev.qtremors.arcile.core.ui.audio.topBarButtonEnabledState
 import kotlinx.coroutines.flow.MutableStateFlow
 
 object AudioFeatureEntryPoint {
@@ -48,6 +49,8 @@ object AudioFeatureEntryPoint {
         )
         playInApp(context, immediate, listOf(immediate), startPlayback = true)
         val dependencies = dependencies(context)
+        // Outside Audio there is no mini player, so a song opened from a folder shows the player.
+        dependencies.coordinator().expand()
         val indexed = dependencies.repository().getTracks().getOrNull().orEmpty()
             .associateBy { it.file.reference }
         val ordered = contextFiles.map { indexed[it.reference] ?: AudioTrack(
@@ -80,6 +83,20 @@ object AudioFeatureEntryPoint {
             dependencies.playback(),
             aboveNavigation = aboveNavigation
         )
+    }
+
+    /** The compact now-playing button for top bars outside Audio. */
+    @Composable
+    fun NowPlayingButton() {
+        val context = LocalContext.current
+        val requested = hostRequested.collectAsStateWithLifecycle().value
+        LaunchedEffect(context.applicationContext) {
+            if (!hostRequested.value && hasSavedAudioQueue(context)) hostRequested.value = true
+        }
+        val enabled by dev.qtremors.arcile.core.ui.audio.rememberAudioPlayerPreferences().topBarButtonEnabledState()
+        if (!requested || !enabled) return
+        val dependencies = remember(context.applicationContext) { dependencies(context) }
+        AudioNowPlayingButton(dependencies.coordinator(), dependencies.playback())
     }
 
     @OptIn(ExperimentalSharedTransitionApi::class)

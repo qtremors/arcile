@@ -1,7 +1,5 @@
 package dev.qtremors.arcile.core.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,17 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -39,22 +33,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.ConflictResolution
 import dev.qtremors.arcile.core.storage.domain.FileConflict
-import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
-import dev.qtremors.arcile.core.ui.rememberDateFormatter
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 
 private val ConflictDialogContentPadding = 24.dp
 private val ConflictDialogMaxWidth = ConflictWideLayoutMinWidth + ConflictDialogContentPadding * 2
@@ -74,7 +65,8 @@ private val ConflictDialogMaxWidth = ConflictWideLayoutMinWidth + ConflictDialog
 fun PasteConflictDialog(
     conflicts: List<FileConflict>,
     onResolve: (Map<String, ConflictResolution>) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    cancelLabel: Int = R.string.action_cancel_paste
 ) = FileConflictReviewDialog(
     conflicts = conflicts,
     actions = {
@@ -88,7 +80,8 @@ fun PasteConflictDialog(
         )
     },
     onResolve = onResolve,
-    onDismiss = onDismiss
+    onDismiss = onDismiss,
+    cancelLabel = cancelLabel
 )
 
 data class FileConflictReviewAction<D>(val decision: D, val label: Int, val secondary: Boolean = false)
@@ -105,7 +98,7 @@ fun <D : Any> FileConflictReviewDialog(
 ) {
     val haptics = rememberArcileHaptics()
     val resolutions = remember(conflicts) { mutableMapOf<String, D>() }
-    val formatter = rememberDateFormatter("MMM dd, yyyy · HH:mm")
+    val formatter = rememberDateTimeFormatter()
 
     var currentIndex by remember(conflicts) { mutableIntStateOf(0) }
     var applyToAll by remember(conflicts) { mutableStateOf(false) }
@@ -128,13 +121,13 @@ fun <D : Any> FileConflictReviewDialog(
                 .padding(horizontal = 20.dp, vertical = 24.dp),
             contentAlignment = Alignment.Center
         ) {
-            Card(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = ConflictDialogMaxWidth),
                 shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shadowElevation = 6.dp
             ) {
                 Column(
                     modifier = Modifier
@@ -164,7 +157,7 @@ fun <D : Any> FileConflictReviewDialog(
                         }
                         IconButton(
                             onClick = onDismissClick,
-                            modifier = Modifier.clip(CircleShape)
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
@@ -194,33 +187,13 @@ fun <D : Any> FileConflictReviewDialog(
 
                     // Fixed Footer
                     if (!isLastConflict || onApplyToFuture != null) {
-                        val toggleApplyToAllClick = {
-                            haptics.selectionChanged()
-                            applyToAll = !applyToAll
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.small)
-                                .bounceClickable(onClick = toggleApplyToAllClick)
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = applyToAll,
-                                onCheckedChange = {
-                                    haptics.selectionChanged()
-                                    applyToAll = it
-                                }
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                stringResource(R.string.action_apply_to_all),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        ArcileToggleRow(
+                            title = stringResource(R.string.action_apply_to_all),
+                            checked = applyToAll,
+                            onCheckedChange = { applyToAll = it },
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
 
                     // Action Buttons in fixed footer
@@ -261,7 +234,8 @@ fun <D : Any> FileConflictReviewDialog(
                     availableActions.filter { it.secondary }.forEach { action ->
                         TextButton(
                             onClick = { handleAction(action.decision) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Text(stringResource(action.label), color = MaterialTheme.colorScheme.error)
                         }
@@ -274,8 +248,8 @@ fun <D : Any> FileConflictReviewDialog(
                     TextButton(
                         onClick = onCancelPasteClick,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .bounceClickable(onClick = onCancelPasteClick)
+                            .fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes()
                     ) {
                         Text(stringResource(cancelLabel), color = MaterialTheme.colorScheme.error)
                     }
@@ -292,8 +266,8 @@ private fun ConflictDecisionButton(index: Int, label: Int, modifier: Modifier, o
         Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     when (index) {
-        0 -> Button(onClick, modifier, shape = ExpressiveShapes.medium, contentPadding = padding) { content() }
-        1 -> FilledTonalButton(onClick, modifier, shape = ExpressiveShapes.medium, contentPadding = padding) { content() }
-        else -> OutlinedButton(onClick, modifier, shape = ExpressiveShapes.medium, contentPadding = padding) { content() }
+        0 -> Button(onClick = onClick, modifier = modifier, shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium), contentPadding = padding) { content() }
+        1 -> FilledTonalButton(onClick = onClick, modifier = modifier, shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium), contentPadding = padding) { content() }
+        else -> OutlinedButton(onClick = onClick, modifier = modifier, shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium), contentPadding = padding) { content() }
     }
 }

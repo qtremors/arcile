@@ -1,5 +1,6 @@
 package dev.qtremors.arcile
 
+import androidx.activity.enableEdgeToEdge
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import android.content.Context
 import android.content.Intent
@@ -35,6 +36,7 @@ open class PdfViewerActivity : ComponentActivity() {
     private var loadError by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
             ArcileTheme(uiPreferences = UiPreferences()) {

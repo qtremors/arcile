@@ -1,21 +1,18 @@
 package dev.qtremors.arcile.core.ui.dialogs
 
-import androidx.compose.foundation.background
+import dev.qtremors.arcile.core.ui.TextButtonLabelInset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -26,7 +23,10 @@ import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import dev.qtremors.arcile.core.storage.domain.ClipboardState
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import dev.qtremors.arcile.core.presentation.formatFileSize
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,7 +38,6 @@ fun ClipboardContentsDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 6.dp,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
                 .fillMaxWidth(0.95f)
@@ -72,7 +71,7 @@ fun ClipboardContentsDialog(
                     Spacer(modifier = Modifier.weight(1f))
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.clip(CircleShape)
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close))
                     }
@@ -84,11 +83,12 @@ fun ClipboardContentsDialog(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                 ) {
-                    items(state.files, key = { it.reference }) { file ->
+                    itemsIndexed(state.files, key = { _, file -> file.reference }) { index, file ->
                         ClipboardFileItem(
                             file = file,
+                            shape = expressiveSegmentedShapes(index, state.files.size).shape,
                             onRemove = { onRemoveItem(file.reference) }
                         )
                     }
@@ -116,7 +116,8 @@ fun ClipboardContentsDialog(
 
                     TextButton(
                         onClick = onDismiss,
-                        shape = ExpressiveShapes.medium
+                        modifier = Modifier.offset(x = TextButtonLabelInset),
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.done))
                     }
@@ -129,10 +130,11 @@ fun ClipboardContentsDialog(
 @Composable
 private fun ClipboardFileItem(
     file: FileModel,
+    shape: androidx.compose.ui.graphics.Shape,
     onRemove: () -> Unit
 ) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -170,9 +172,8 @@ private fun ClipboardFileItem(
 
             IconButton(
                 onClick = onRemove,
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
+                modifier = Modifier.size(32.dp),
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,

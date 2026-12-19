@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -33,7 +34,7 @@ class BrowserQuickAccessViewModelTest {
     }
 
     @Test
-    fun `pinning browser folder adds enabled custom item`() = runTest(dispatcher) {
+    fun `pinning browser folder adds it to Quick Access but not Home`() = runTest(dispatcher) {
         val store = RecordingQuickAccessStore()
         val viewModel = BrowserQuickAccessViewModel(store)
 
@@ -45,20 +46,40 @@ class BrowserQuickAccessViewModelTest {
         assertEquals("Documents", item.label)
         assertEquals("/storage/Documents", item.targetReference)
         assertEquals(QuickAccessType.CUSTOM, item.type)
-        assertTrue(item.isPinned)
+        assertFalse(item.isPinned)
         assertTrue(item.isEnabled)
+    }
+
+    @Test
+    fun `a file pins as a file shortcut and a second toggle unpins it`() = runTest(dispatcher) {
+        val store = RecordingQuickAccessStore()
+        val viewModel = BrowserQuickAccessViewModel(store)
+
+        viewModel.togglePin("/storage/Documents/notes.txt", "notes.txt", isDirectory = false)
+        advanceUntilIdle()
+        val item = store.items.value.single()
+        assertEquals(QuickAccessType.FILE, item.type)
+        assertFalse(item.isPinned)
+
+        viewModel.togglePin("/storage/Documents/notes.txt", "notes.txt", isDirectory = false)
+        advanceUntilIdle()
+        assertTrue(store.items.value.isEmpty())
     }
 }
 
 private class RecordingQuickAccessStore : QuickAccessPreferencesStore {
-    override val quickAccessItems: Flow<List<QuickAccessItem>> = MutableStateFlow(emptyList())
+    val items = MutableStateFlow<List<QuickAccessItem>>(emptyList())
+    override val quickAccessItems: Flow<List<QuickAccessItem>> = items
     val added = mutableListOf<QuickAccessItem>()
 
     override suspend fun updateItems(items: List<QuickAccessItem>) = Unit
 
     override suspend fun addItem(item: QuickAccessItem) {
         added += item
+        items.value = items.value + item
     }
 
-    override suspend fun removeItem(id: String) = Unit
+    override suspend fun removeItem(id: String) {
+        items.value = items.value.filterNot { it.id == id }
+    }
 }

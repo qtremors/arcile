@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.videoplayer
 
+import androidx.compose.material3.Surface
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.activity.compose.PredictiveBackHandler
@@ -32,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -113,13 +113,25 @@ internal fun VideoPlayerItemView(
     playbackError: PlaybackException?,
     resizeMode: Int,
     onTap: () -> Unit,
+    resizeModeIndex: Int = 0,
+    controlsVisible: Boolean = false,
     onPlayPauseToggle: () -> Unit = {},
     onToggleMetadata: (Boolean) -> Unit = {},
     onDragDismiss: (Float) -> Unit = {},
     onDragDismissEnd: () -> Unit = {},
-    onZoomStateChanged: (Boolean) -> Unit = {}
+    onZoomStateChanged: (Boolean) -> Unit = {},
+    onOpenWith: (() -> Unit)? = null
 ) {
     var gestureFeedback by remember { mutableStateOf<GestureHudState?>(null) }
+    // A new fit mode is named in the player itself, like a gesture's feedback.
+    val resizeLabel = videoResizeModeLabel(resizeModeIndex)
+    var shownResizeIndex by remember { mutableIntStateOf(resizeModeIndex) }
+    LaunchedEffect(resizeModeIndex) {
+        if (resizeModeIndex != shownResizeIndex) {
+            shownResizeIndex = resizeModeIndex
+            gestureFeedback = GestureHudState.Resize(resizeLabel, videoResizeModeIcon(resizeModeIndex))
+        }
+    }
     val seekForwardFeedback = stringResource(R.string.video_player_seek_forward)
     val seekBackwardFeedback = stringResource(R.string.video_player_seek_backward)
     val playerDescription = stringResource(R.string.video_player_content_description, file.name)
@@ -362,6 +374,8 @@ internal fun VideoPlayerItemView(
                             PlayerView(viewContext).apply {
                                 this.player = player
                                 useController = false
+                                // Subtitles are drawn by VideoSubtitleOverlay, outside the zoomed frame.
+                                subtitleView?.visibility = android.view.View.GONE
                                 setKeepContentOnPlayerReset(true)
                                 setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                                 this.resizeMode = resizeMode
@@ -393,37 +407,31 @@ internal fun VideoPlayerItemView(
                 }
             }
 
+            if (attachPlayerSurface) {
+                VideoSubtitleOverlay(
+                    player = player,
+                    resizeMode = resizeMode,
+                    zoomScale = zoomScale,
+                    zoomOffsetX = zoomOffsetX,
+                    zoomOffsetY = zoomOffsetY,
+                    controlsVisible = controlsVisible
+                )
+            }
+
             if (shouldShowVideoLoadingIndicator(isBuffering, showPlaceholder, showDelayedLoading)) {
                 LoadingIndicator(color = Color.White)
             }
 
-            playbackError?.let { error ->
-                Row(
-                    modifier = Modifier
-                        .background(Color.Black.copy(alpha = 0.8f))
-                        .padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        error.localizedMessage ?: playbackFailed,
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    TextButton(
-                        onClick = {
-                            player.prepare()
-                            player.play()
-                        }
-                    ) {
-                        Icon(Icons.Default.Replay, contentDescription = null, tint = Color.White)
-                        Text(
-                            stringResource(R.string.video_player_retry),
-                            color = Color.White,
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
+            // ExoPlayer messages are internal codes ("Source error"); people get one plain title.
+            if (playbackError != null) {
+                dev.qtremors.arcile.core.ui.viewer.ViewerFailure(
+                    title = playbackFailed,
+                    onOpenWith = onOpenWith,
+                    onRetry = {
+                        player.prepare()
+                        player.play()
                     }
-                }
+                )
             }
 
             gestureFeedback?.let { feedback ->

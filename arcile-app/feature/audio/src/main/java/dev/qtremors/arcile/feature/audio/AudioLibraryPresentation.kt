@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.category.markSharedNames
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import dev.qtremors.arcile.core.storage.domain.FileSortOption
 import dev.qtremors.arcile.core.ui.category.matchesCategorySearchFilters
@@ -212,6 +213,7 @@ private fun buildCollections(
                     isPinned = path in state.pinnedFolderPaths
                 )
             }
+            .markSharedNames(AudioCollection::title) { it.copy(location = File(it.key).parent) }
         AudioCollectionKind.ARTISTS -> grouped(AudioCollectionType.Artist, AudioTrack::artist)
         AudioCollectionKind.ALBUMS -> tracks.groupBy { track ->
             (track.albumArtist ?: track.artist).orEmpty().trim() to

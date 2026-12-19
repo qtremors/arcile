@@ -95,14 +95,9 @@ internal abstract class VaultLegacyLayer(
         try {
             val normalizedName = normalizeMutationName(newName)
             ensureNameAvailable(snapshot, normalizedName, except = resolved.entry.nodeId)
-            val now = System.currentTimeMillis()
             val entries = snapshot.entries.map { entry ->
                 if (entry.nodeId == resolved.entry.nodeId) {
-                    entry.copy(
-                        name = normalizedName,
-                        modifiedAtMillis = now,
-                        protectedKey = entry.protectedKey.copyOf()
-                    )
+                    entry.copy(name = normalizedName, protectedKey = entry.protectedKey.copyOf())
                 } else entry
             }
             val prepared = directoryCodec.prepare(

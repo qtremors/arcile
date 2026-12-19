@@ -1,19 +1,16 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
-import dev.qtremors.arcile.core.ui.ExpressiveSwitch
-import androidx.compose.foundation.layout.Arrangement
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -32,19 +29,17 @@ import androidx.compose.material.icons.filled.ScreenLockPortrait
 import androidx.compose.material.icons.filled.Screenshot
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +68,10 @@ import dev.qtremors.arcile.core.vault.domain.VaultHealthMode
 import dev.qtremors.arcile.core.vault.domain.VaultLocationKind
 import dev.qtremors.arcile.core.vault.domain.VaultSummary
 import dev.qtremors.arcile.core.ui.R as CoreR
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileAdaptiveFeed
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 
 /**
  * Full-screen OnlyFiles settings. Stands in for the vault browser while open, so it also draws
@@ -112,7 +111,10 @@ internal fun OnlyFilesSettingsHost(
         VaultSettingsDialogs(vault, state, viewModel, vaultDialog) { vaultDialog = it }
     }
     state.healthReport?.let {
-        HealthDialog(it, state.busy, viewModel::dismissHealthReport, viewModel::recoverVaultTransactions)
+        HealthDialog(
+            it, state.busy, viewModel::dismissHealthReport, viewModel::recoverVaultTransactions,
+            viewModel::cleanUpHealthLeftovers
+        )
     }
     OnlyFilesBackupDialogs(state, viewModel)
     if (state.showSecurityDisclosure) OnlyFilesSecurityDisclosureDialog(onDismiss = viewModel::closeSecurityDisclosure)
@@ -127,47 +129,42 @@ private fun OnlyFilesSettingsScaffold(
     snackbarHost: SnackbarHostState,
     severity: () -> ArcileFeedbackSeverity,
     modifier: Modifier,
-    content: LazyListScope.() -> Unit
+    content: LazyStaggeredGridScope.() -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     ArcileScreenScaffold(
         modifier = modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         snackbarHost = { ArcileSnackbarHost(snackbarHost, severityFor = { severity() }) },
         topBar = {
-            LargeTopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = withTapHaptic(onBack), shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(CoreR.string.back))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = padding.calculateTopPadding())
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(
-                top = 16.dp,
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-                    MaterialTheme.spacing.screenGutter
-            ),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-            content = content
-        )
+        ArcileAdaptiveFeed(
+            modifier = Modifier.padding(top = padding.calculateTopPadding()),
+            minHorizontalPadding = 16.dp,
+            topPadding = 16.dp,
+            bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                MaterialTheme.spacing.screenGutter,
+            verticalSpacing = 24.dp
+        ) { content() }
     }
 }
 
-private fun LazyListScope.appSettingsItems(state: OnlyFilesUiState, viewModel: OnlyFilesViewModel) {
+private fun LazyStaggeredGridScope.appSettingsItems(state: OnlyFilesUiState, viewModel: OnlyFilesViewModel) {
     item(key = "locking") {
         SettingsSection(stringResource(R.string.onlyfiles_settings_locking)) {
             BackgroundLockDelaySelector(state.backgroundLockDelay, viewModel::setBackgroundLockDelay)
             SettingsToggleRow(
                 0, 1, stringResource(R.string.onlyfiles_lock_screen_off),
-                stringResource(R.string.onlyfiles_lock_screen_off_description), Icons.Default.ScreenLockPortrait,
+                null, Icons.Default.ScreenLockPortrait,
                 state.lockOnScreenOff, viewModel::setLockOnScreenOff
             )
         }
@@ -198,8 +195,9 @@ private fun LazyListScope.appSettingsItems(state: OnlyFilesUiState, viewModel: O
                 enabled = state.activeExternalGrants > 0,
                 trailing = {
                     FilledTonalButton(
-                        onClick = viewModel::revokeAllVaultExternalAccess,
-                        enabled = state.activeExternalGrants > 0
+                        onClick = withTapHaptic(viewModel::revokeAllVaultExternalAccess),
+                        enabled = state.activeExternalGrants > 0,
+                        shapes = ButtonDefaults.shapes()
                     ) { Text(stringResource(CoreR.string.onlyfiles_revoke_all)) }
                 },
                 onClick = viewModel::revokeAllVaultExternalAccess
@@ -223,7 +221,7 @@ private fun LazyListScope.appSettingsItems(state: OnlyFilesUiState, viewModel: O
                 Icons.Default.Image,
                 enabled = !state.isSettingsBusy,
                 trailing = {
-                    FilledTonalButton(onClick = viewModel::clearVaultThumbnails, enabled = !state.isSettingsBusy) {
+                    FilledTonalButton(onClick = withTapHaptic(viewModel::clearVaultThumbnails), enabled = !state.isSettingsBusy, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(CoreR.string.settings_clear_thumbnail_cache))
                     }
                 },
@@ -233,7 +231,7 @@ private fun LazyListScope.appSettingsItems(state: OnlyFilesUiState, viewModel: O
     }
 }
 
-private fun LazyListScope.vaultSettingsItems(
+private fun LazyStaggeredGridScope.vaultSettingsItems(
     vault: VaultSummary,
     state: OnlyFilesUiState,
     viewModel: OnlyFilesViewModel,
@@ -243,14 +241,12 @@ private fun LazyListScope.vaultSettingsItems(
         val enrolled = vault.id in state.biometricVaultIds
         SettingsSection(stringResource(R.string.onlyfiles_settings_security)) {
             SettingsActionRow(
-                0, 2, stringResource(R.string.onlyfiles_change_password),
-                stringResource(R.string.onlyfiles_change_password_description), Icons.Default.Key
+                0, 2, stringResource(R.string.onlyfiles_change_password), null, Icons.Default.Key
             ) { showDialog(VaultSettingDialog.CHANGE_PASSWORD) }
             SettingsToggleRow(
                 1, 2, stringResource(R.string.onlyfiles_fingerprint_unlock),
-                stringResource(
-                    if (enrolled) R.string.onlyfiles_fingerprint_unlock_on else R.string.onlyfiles_fingerprint_unlock_off
-                ),
+                // The switch shows the state; only the fact that the password still works needs saying.
+                if (enrolled) stringResource(R.string.onlyfiles_fingerprint_unlock_on) else null,
                 Icons.Default.Fingerprint, enrolled
             ) { enable ->
                 showDialog(
@@ -363,11 +359,12 @@ private fun VaultSettingsDialogs(
             title = { Text(stringResource(R.string.onlyfiles_reset_vault_folder_views)) },
             text = { Text(stringResource(R.string.onlyfiles_reset_vault_folder_views_message)) },
             confirmButton = {
-                Button(onClick = { close(); viewModel.resetVaultFolderViews() }) {
-                    Text(stringResource(R.string.onlyfiles_reset_vault_folder_views))
-                }
+                DialogConfirmButton(
+                    text = stringResource(R.string.onlyfiles_reset_vault_folder_views),
+                    onClick = { close(); viewModel.resetVaultFolderViews() }
+                )
             },
-            dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.onlyfiles_cancel)) } }
+            dismissButton = { DialogDismissButton(onClick = close, text = stringResource(R.string.onlyfiles_cancel)) }
         )
         VaultSettingDialog.REMOVE_REGISTRATION -> ConfirmationDialog(
             stringResource(R.string.onlyfiles_remove_registration),
@@ -393,7 +390,7 @@ private fun SettingsActionRow(
 ) {
     val accent = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     SegmentedListItem(
-        onClick = onClick,
+        onClick = withTapHaptic(onClick),
         enabled = enabled,
         shapes = expressiveSegmentedShapes(index = index, count = count),
         leadingContent = { CenteredIcon(icon, accent) },
@@ -402,7 +399,11 @@ private fun SettingsActionRow(
         },
         supportingContent = description?.let { { Text(it) } },
         trailingContent = trailing?.let { { Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) { it() } } },
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        // A disabled row keeps its surface so the connected group stays whole.
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
         modifier = Modifier.height(IntrinsicSize.Min)
     )
 }
@@ -418,20 +419,14 @@ private fun SettingsToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    SegmentedListItem(
+    dev.qtremors.arcile.core.ui.ArcileToggleRow(
+        title = title,
         checked = checked,
         onCheckedChange = onCheckedChange,
-        shapes = expressiveSegmentedShapes(index = index, count = count),
-        leadingContent = { CenteredIcon(icon, MaterialTheme.colorScheme.primary) },
-        content = { Text(title) },
-        supportingContent = description?.let { { Text(it) } },
-        trailingContent = {
-            Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-                ExpressiveSwitch(checked = checked, onCheckedChange = onCheckedChange)
-            }
-        },
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        modifier = Modifier.height(IntrinsicSize.Min)
+        description = description,
+        icon = icon,
+        index = index,
+        count = count
     )
 }
 

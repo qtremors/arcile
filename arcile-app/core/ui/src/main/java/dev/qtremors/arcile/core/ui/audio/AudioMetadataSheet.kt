@@ -23,7 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,11 +45,12 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import dev.qtremors.arcile.core.ui.primaryLocale
-import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
 import dev.qtremors.arcile.core.ui.R
+import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 data class AudioFileDetails(val bitrate: Int?, val sampleRate: Int?, val channels: Int?)
 data class AudioListeningInfo(val playCount: Long, val lastPlayedAt: Long?)
 
@@ -67,7 +67,7 @@ fun AudioMetadataSheet(
     location: String = track.file.reference
 ) {
     val context = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onDismiss,
+    ArcileModalSheet(onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -113,7 +113,7 @@ fun AudioMetadataSheet(
             if (listening != null) AudioMetadataCard(stringResource(R.string.audio_play_info)) {
                 AudioMetadataRow(stringResource(R.string.audio_play_count), (listening.playCount).toString())
                 AudioMetadataRow(stringResource(R.string.audio_last_played),
-                    listening.lastPlayedAt?.takeIf { it > 0L }?.let { DateFormat.getDateTimeInstance().format(Date(it)) }
+                    listening.lastPlayedAt?.takeIf { it > 0L }?.let { dev.qtremors.arcile.core.ui.rememberDateTimeFormatter().format(Date(it)) }
                         ?: stringResource(R.string.audio_never_played))
             }
             AudioMetadataCard(stringResource(R.string.audio_file_info)) {
@@ -128,7 +128,7 @@ fun AudioMetadataSheet(
                 AudioMetadataRow(stringResource(R.string.audio_metadata_size), formatFileSize(context, track.file.size))
                 AudioMetadataRow(stringResource(R.string.audio_metadata_path), location)
                 AudioMetadataRow(stringResource(R.string.audio_metadata_modified),
-                    DateFormat.getDateTimeInstance().format(Date(track.file.lastModified)))
+                    dev.qtremors.arcile.core.ui.rememberDateTimeFormatter().format(Date(track.file.lastModified)))
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -138,7 +138,8 @@ fun AudioMetadataSheet(
 @Composable
 private fun AudioMetadataEditButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) {
     FilledTonalButton(onClick = onClick, modifier = modifier.height(56.dp),
-        shape = ExpressiveShapes.medium, contentPadding = PaddingValues(horizontal = 12.dp)) {
+        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium), contentPadding = PaddingValues(horizontal = 12.dp)
+    ) {
         Icon(icon, null, Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -157,11 +158,13 @@ private fun AudioMetadataCard(title: String, content: @Composable ColumnScope.()
 
 @Composable
 private fun AudioMetadataRow(label: String, value: String?) {
+    // A missing tag says nothing, so its row is left out rather than reading "Unknown".
+    if (value.isNullOrBlank()) return
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(label, Modifier.weight(0.4f), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         SelectionContainer(Modifier.weight(0.6f)) {
-            Text(value?.takeIf(String::isNotBlank) ?: stringResource(R.string.audio_metadata_unknown),
+            Text(value,
                 Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
         }
     }

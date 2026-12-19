@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,8 +34,8 @@ internal fun AudioRelatedAlbums(
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(albums, key = AudioCollection::key) { album ->
-                Surface(onClick = { onOpenAlbum(album) }, shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Surface(onClick = withTapHaptic { onOpenAlbum(album) }, shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.width(156.dp).padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         album.coverTrack?.let {

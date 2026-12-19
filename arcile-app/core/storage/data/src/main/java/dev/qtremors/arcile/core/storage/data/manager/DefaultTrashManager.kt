@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.core.storage.data.manager
 
+import dev.qtremors.arcile.core.storage.data.source.FileConflictNameGenerator
 import dev.qtremors.arcile.core.storage.data.rethrowIfCancellation
 import dev.qtremors.arcile.core.storage.data.runCatchingPreservingCancellation
 import android.content.Context
@@ -95,7 +96,7 @@ class DefaultTrashManager(
                     metadataStore.write(stagedMetadata, TrashMetadataEntity(
                         id = id, originalPath = "", displayName = displayName,
                         deletionTime = System.currentTimeMillis(), sourceVolumeId = volume.id,
-                        sourceStorageKind = volume.kind.name
+                        sourceStorageKind = volume.kind.name, sizeBytes = trashTreeBytes(stagedPayload)
                     ))
                     FileOutputStream(stagedMetadata, true).use { it.fd.sync() }
                     Files.move(stagedPayload.toPath(), publishedPayload.toPath())
@@ -236,7 +237,8 @@ class DefaultTrashManager(
                     originalPath = file.absolutePath,
                     deletionTime = System.currentTimeMillis(),
                     sourceVolumeId = sourceVolume.id,
-                    sourceStorageKind = sourceVolume.kind.name
+                    sourceStorageKind = sourceVolume.kind.name,
+                    sizeBytes = trashTreeBytes(file)
                 )
                 val destFile = File(trashMetadataDir, "$trashId.json")
                 try {
@@ -367,10 +369,8 @@ class DefaultTrashManager(
 
                 val renamedForConflict = targetFile.exists()
                 if (renamedForConflict) {
-                    val timestamp = System.currentTimeMillis()
-                    val conflictName = "${targetFile.nameWithoutExtension}.restore-conflict-$timestamp-${UUID.randomUUID()}" +
-                        (if (targetFile.extension.isNotEmpty()) ".${targetFile.extension}" else "")
-                    targetFile = File(targetFile.parentFile, conflictName)
+                    // Same "name (1)" numbering as pasting with Keep both.
+                    targetFile = FileConflictNameGenerator.generateKeepBothTarget(requireNotNull(targetFile.parentFile), targetFile)
                 }
 
                 targetFile.parentFile?.mkdirs()
@@ -500,7 +500,9 @@ class DefaultTrashManager(
                                     val spoofedModel = FileModel(
                                         name = originalFileContext.name,
                                         reference = trashedFile.absolutePath,
-                                        size = if (trashedFile.isFile) trashedFile.length() else 0L,
+                                        // A folder's size was recorded when it was trashed; older entries are measured.
+                                        size = if (trashedFile.isFile) trashedFile.length()
+                                        else entity.sizeBytes ?: trashTreeBytes(trashedFile),
                                         lastModified = trashedFile.lastModified(),
                                         isDirectory = trashedFile.isDirectory,
                                         extension = originalFileContext.extension,

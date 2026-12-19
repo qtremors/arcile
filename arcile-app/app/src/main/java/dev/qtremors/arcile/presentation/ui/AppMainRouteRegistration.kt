@@ -1,8 +1,8 @@
 package dev.qtremors.arcile.presentation.ui
 
+import dev.qtremors.arcile.core.ui.theme.SecondPaneStart
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.qtremors.arcile.core.storage.domain.FileCategories
 import dev.qtremors.arcile.core.storage.domain.AppStartPage
@@ -11,6 +11,7 @@ import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.feature.browser.BrowserDestination
 import dev.qtremors.arcile.feature.home.HomeDestination
 import dev.qtremors.arcile.navigation.AppRoutes
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 internal fun NavGraphBuilder.registerMainRoute(
     navController: NavHostController,
@@ -18,10 +19,12 @@ internal fun NavGraphBuilder.registerMainRoute(
     appStartPage: AppStartPage,
     onAppStartPageChange: (AppStartPage) -> Unit,
     landscapeDualPaneEnabled: Boolean,
+    secondPaneStart: SecondPaneStart,
+    secondPaneFolder: String?,
     onRecordPageVisited: (ActivityLogPage, String?) -> Unit,
     onFeedback: (ArcileFeedbackEvent) -> Unit
 ) {
-    composable<AppRoutes.Main> { backStackEntry ->
+    depthComposable<AppRoutes.Main> { backStackEntry ->
         MainRoute(
             backStackEntry = backStackEntry,
             mainArgs = backStackEntry.toRoute(),
@@ -46,6 +49,8 @@ internal fun NavGraphBuilder.registerMainRoute(
             appStartPage = appStartPage,
             onAppStartPageChange = onAppStartPageChange,
             landscapeDualPaneEnabled = landscapeDualPaneEnabled,
+            secondPaneStart = secondPaneStart,
+            secondPaneFolder = secondPaneFolder,
             onRecordPageVisited = onRecordPageVisited,
             onFeedback = onFeedback
         )

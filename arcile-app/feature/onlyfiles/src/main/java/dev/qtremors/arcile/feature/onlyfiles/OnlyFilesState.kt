@@ -165,6 +165,10 @@ internal data class OnlyFilesUiState(
         return copy(viewer = refreshed ?: node, viewerQueue = if (refreshed != null) queue else listOf(node) + queue)
     }
 
+    /** The open folder as a path whose root is the vault's name; the root folder itself has none. */
+    fun folderDisplayPath(separator: String = "/"): String =
+        (listOf(selectedVault?.name.orEmpty()) + directoryStack.drop(1).map(VaultDirectoryCrumb::name)).joinToString(separator)
+
     fun propertiesLocation(items: List<VaultNodeMetadata>): String {
         val vaultName = selectedVault?.name.orEmpty()
         val first = items.firstOrNull() ?: return vaultName

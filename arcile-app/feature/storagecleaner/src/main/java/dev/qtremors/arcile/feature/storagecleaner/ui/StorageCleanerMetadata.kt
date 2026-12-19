@@ -1,7 +1,8 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FactCheck
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.CopyAll
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -62,10 +63,10 @@ internal fun cleanerIcon(type: CleanerGroupType): ImageVector = when (type) {
     CleanerGroupType.LargeFiles -> Icons.Default.Storage
     CleanerGroupType.OldDownloads -> Icons.Default.Download
     CleanerGroupType.Duplicates -> Icons.Default.CopyAll
-    CleanerGroupType.FilenameVersions -> Icons.AutoMirrored.Filled.FactCheck
+    CleanerGroupType.FilenameVersions -> Icons.Default.History
     CleanerGroupType.Apks -> Icons.Default.Android
     CleanerGroupType.Videos -> Icons.Default.VideoFile
-    CleanerGroupType.MarkerFiles -> Icons.AutoMirrored.Filled.FactCheck
+    CleanerGroupType.MarkerFiles -> Icons.Default.Flag
     CleanerGroupType.EmptyFolders -> Icons.Default.FolderOpen
     CleanerGroupType.Junk -> Icons.Default.DeleteSweep
 }
@@ -88,6 +89,7 @@ internal fun cleanerRiskReason(reason: CleanerRiskReason): String = when (reason
     CleanerRiskReason.AppLikeFolder -> stringResource(R.string.cleaner_reason_app_like)
     CleanerRiskReason.ArcileInternal -> stringResource(R.string.cleaner_reason_arcile_internal)
     CleanerRiskReason.SystemOwnedPath -> stringResource(R.string.cleaner_reason_system_owned)
+    CleanerRiskReason.HidesMedia -> stringResource(R.string.cleaner_reason_hides_media)
 }
 
 @Composable

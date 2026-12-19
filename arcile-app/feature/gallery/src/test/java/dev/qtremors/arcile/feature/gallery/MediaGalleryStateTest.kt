@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.gallery
 
+import dev.qtremors.arcile.core.ui.metadata.formatViewerDateTime
 import dev.qtremors.arcile.core.ui.viewer.ViewerThumbnailScrollAction
 import dev.qtremors.arcile.core.ui.viewer.viewerThumbnailScrollAction
 import dev.qtremors.arcile.core.ui.viewer.viewerFittedContentSize
@@ -563,10 +564,19 @@ class MediaGalleryStateTest {
     fun `viewer date time uses compact display format`() {
         val timestamp = 1_781_086_440_000L
 
-        assertEquals(
-            "Jun 10, 2026 • 10:14 AM",
-            formatViewerDateTime(timestamp, Locale.US, TimeZone.getTimeZone("UTC"))
-        )
+        // The space before AM differs between JDK versions, so only the stable part is checked.
+        val text = formatViewerDateTime(timestamp, Locale.US, TimeZone.getTimeZone("UTC")).orEmpty()
+        assertTrue(text, text.startsWith("Jun 10, 2026 • 10:14"))
+    }
+
+    @Test
+    fun `exif dates use the viewer date format`() {
+        val utc = TimeZone.getTimeZone("UTC")
+        val text = formatExifDateTime("2008:09:03 16:52:15", Locale.US, utc).orEmpty()
+        assertTrue(text, text.startsWith("Sep 3, 2008 • 4:52"))
+        assertEquals("sometime", formatExifDateTime(" sometime ", Locale.US, utc))
+        assertNull(formatExifDateTime("0000:00:00 00:00:00", Locale.US, utc))
+        assertNull(formatExifDateTime("19040101T000000.000Z", Locale.US, utc))
     }
 
     @Test
@@ -616,11 +626,12 @@ class MediaGalleryStateTest {
         )
 
         assertEquals("photo.jpg", rows.valueFor("Title"))
-        assertEquals("Jun 10, 2026 • 10:14 AM", rows.valueFor("Date"))
+        assertTrue(rows.valueFor("Date").orEmpty().startsWith("Jun 10, 2026 • 10:14"))
         assertEquals("2026:06:10 10:14:00", rows.valueFor("Date taken"))
-        assertEquals("1053 x 317", rows.valueFor("Resolution"))
+        assertEquals("1053 × 317", rows.valueFor("Resolution"))
         assertEquals("30 kB", rows.valueFor("Size"))
-        assertEquals("content://media/external/images/media/42", rows.valueFor("URI"))
+        // The MediaStore address adds nothing next to the path.
+        assertNull(rows.valueFor("URI"))
         assertEquals("/storage/emulated/0/DCIM/photo.jpg", rows.valueFor("Path"))
         assertEquals("image/jpeg", rows.valueFor("MIME type"))
         assertEquals("JPG", rows.valueFor("Extension"))
@@ -689,6 +700,7 @@ class MediaGalleryStateTest {
         uri = "URI",
         path = "Path",
         mimeType = "MIME type",
-        extension = "Extension"
+        extension = "Extension",
+        aspectRatio = "Aspect ratio"
     )
 }

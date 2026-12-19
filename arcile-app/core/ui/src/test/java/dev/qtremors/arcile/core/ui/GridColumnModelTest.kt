@@ -49,6 +49,16 @@ class GridColumnModelTest {
     }
 
     @Test
+    fun `phones of common widths get more than one column choice`() {
+        // Browse passes 16 dp padding; a 432 dp phone used to be fixed at 3 columns.
+        listOf(360f, 393f, 411f, 432f).forEach { width ->
+            val options = GridColumnModel.options(contentWidthDp = width, horizontalPaddingDp = 16f, itemSpacingDp = 16f)
+            assertTrue("$width dp offers $options", options.size >= 2)
+        }
+        assertEquals(listOf(2, 3, 4), GridColumnModel.options(contentWidthDp = 432f, horizontalPaddingDp = 16f, itemSpacingDp = 16f))
+    }
+
+    @Test
     fun `grid controls prefer the listing width over the modal sheet width`() {
         assertEquals(400f, resolveGridControlWidthDp(sheetWidthDp = 800f, gridContentWidthDp = 400f))
         assertEquals(800f, resolveGridControlWidthDp(sheetWidthDp = 800f, gridContentWidthDp = null))

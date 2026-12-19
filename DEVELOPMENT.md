@@ -2,7 +2,7 @@
 
 How Arcile is built, the rules the code follows, and how to verify and release it.
 
-**Version:** 2.5.0 | **Last Updated:** 2026-11-08
+**Version:** 2.6.0 | **Last Updated:** 2026-12-19
 
 ---
 
@@ -245,12 +245,15 @@ The plugin's version comes from `PackageInfo.versionName` and `longVersionCode`;
 
 Material 3 Expressive with Arcile's own theme layer in `core:ui`.
 
-- **Themes:** Light, Dark, System, and OLED (pure black surfaces), plus Dracula and Tokyo Night presets and a Custom mode with user colors. Accents come from the wallpaper (Android 12+), monochrome, or preset seeds; optional harmonization blends category colors into the scheme.
+- **Themes:** System, Light, Dark, and OLED mode tiles, with Pure black for any theme. Named themes live in `ThemeCatalog.kt`, each with official light and dark flavors, its own accents, and dark styles. Saved custom themes start from the current colors, a photo, or scratch, and follow Light and Dark. The Default theme's accent comes from the wallpaper (Android 12+), monochrome, a preset seed, or a custom color; custom themes and the custom accent share `HsvColorPicker`. Optional harmonization colors categories from the theme's palette.
+- **Settings search:** `SettingsSearchIndex` lists every searchable setting with its anchor, and `SettingsSearchTest` checks each anchor exists. Adding a setting means adding it to the index.
+- **Quick Access:** folders and files pinned from Browse land on the Quick Access page with Show on Home off; Home shows only what the user switches on there.
 - **Composition locals:** `LocalCategoryColors`, `LocalSemanticColors`, `LocalSpacing`, `LocalHapticsEnabled`, `LocalReducedMotionEnabled`, and the filename display locals.
 - **Motion:** springs are slightly under-damped (`dampingRatio = 0.75f`). Animated sizes and paddings are clamped to zero or more so overshoot can't produce negative layout values. Every animation honours Reduce Motion.
 - **Switches:** always `ExpressiveSwitch`, never the plain Material `Switch` (an architecture test enforces this). In a toggle row, pass `onCheckedChange = null` and make the row toggleable.
 - **Typography:** use the semantic styles in `Type.kt` (`filename`, `fileMetadata`, `pathBreadcrumb`, `storageMetric`, `sectionHeader`, `dangerLabel`, and the bold helpers) instead of raw sizes.
 - **Shared building blocks:** `ArcileScreenScaffold`, shared top and search bars, file rows and grids, `SplitButtonGroup` for selection actions, `ExpandableFabMenu`, the floating navigation bar, and fast scrollbars with date pills. A new screen, including a secure one, uses these before inventing its own.
+- **Large screens:** at 840 dp and wider, pages use the shared layouts in `ArcileLargeScreenLayouts.kt` and `ArcileAdaptiveLayout.kt` instead of stretching: `ArcileListDetailLayout` (Settings, the cleaner), `ArcileSupportingPaneLayout` (the storage map), `ArcileAdaptiveFeed` (Home, OnlyFiles settings), and `ReadableLazyColumn` or `readableHorizontalInset` for single-column pages. `ArcileModalSheet` is a bottom sheet on phones and a dialog on large screens; use it instead of `ModalBottomSheet`.
 - **Hidden files** (leading dot) render dimmed and italic. Scroll positions survive returning from viewers.
 - **Utilities:** `ArcileUtilityCatalog` is the single list behind Tools and Home shortcuts, and only finished features belong in it. `HomeAndUtilityPreferencesStore` keeps the user's order, drops unknown IDs, and appends new sections without reordering existing ones. Adding a utility means its route, catalog entry, strings, and tests in the same change.
 - **Text editor:** documents and drafts are capped at 4 MiB, undo history at 8 MiB and 50 entries, all kept out of saved-state bundles. Local saves stage, sync, and atomically replace the file without reading it back. Provider saves write a recovery draft first and read the result back once.
@@ -289,7 +292,7 @@ Material 3 Expressive with Arcile's own theme layer in `core:ui`.
 ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 
 # Instrumented tests (needs a device or emulator)
-./gradlew :app:connectedDebugAndroidTest :feature:quickaccess:connectedDebugAndroidTest
+./gradlew :core:ui:connectedDebugAndroidTest :feature:home:connectedDebugAndroidTest :feature:quickaccess:connectedDebugAndroidTest
 ```
 
 Run affected modules while working and the full suite at release milestones. Robolectric tests target SDK 34 or 35, below compile SDK 37. Vault changes need golden vectors, recovery, deep-tree, cancellation, and large-manifest tests. Player changes need source-adapter, session-lifecycle, and queue tests. Always test cancellation and removable-storage loss, not just success.
@@ -299,8 +302,8 @@ Run affected modules while working and the full suite at release milestones. Rob
 Run from `arcile-app/` with JDK 21 and Android SDK 37 (`gradlew.bat` on Windows). Builds run in parallel with the build cache and configuration cache on (`gradle.properties`).
 
 ```bash
-./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/Arcile-2.5.0-debug.apk
-./gradlew :app:assembleRelease   # app/build/outputs/apk/release/Arcile-2.5.0.apk
+./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/Arcile-2.6.0-debug.apk
+./gradlew :app:assembleRelease   # app/build/outputs/apk/release/Arcile-2.6.0.apk
 ```
 
 **Signing** reads `signing.properties`, falling back to `local.properties`. Never commit either file or a keystore.
@@ -315,14 +318,14 @@ signing.keyPassword=...
 **Google Play internal testing** builds a separate bundle with application ID `play.qtremors.arcile`:
 
 ```bash
-./gradlew :app:bundleRelease -Parcile.play=true   # app/build/outputs/bundle/release/Arcile-2.5.0.aab
+./gradlew :app:bundleRelease -Parcile.play=true   # app/build/outputs/bundle/release/Arcile-2.6.0.aab
 ```
 
 **Shrinking.** Release builds use R8 with resource shrinking. `app/proguard-rules.pro` holds only `-dontwarn` lines and line-number attributes; kotlinx.serialization, Hilt, and Navigation bring their own rules. Add a keep rule only for code reached by reflection, and smoke-test a release build after changing rules.
 
 **Compose reports** are off by default. Add `-Parcile.composeReports=true` to write stability reports under each module's `build/compose_compiler/`.
 
-**Permissions.** `MANAGE_EXTERNAL_STORAGE` (a file manager), `POST_NOTIFICATIONS`, foreground service (data sync and media playback), `REQUEST_INSTALL_PACKAGES` (APK installer), `QUERY_ALL_PACKAGES` (installed versions for any APK and app icons for `Android/data` folders), and `USE_BIOMETRIC` from OnlyFiles. Legacy storage permissions apply only to API 29 and below. There is no `INTERNET` permission.
+**Permissions.** `MANAGE_EXTERNAL_STORAGE` (a file manager), `POST_NOTIFICATIONS`, foreground service (data sync and media playback), `REQUEST_INSTALL_PACKAGES` (APK installer), `QUERY_ALL_PACKAGES` (installed versions for any APK and app icons for `Android/data` folders), `USE_BIOMETRIC` from OnlyFiles, `MODIFY_AUDIO_SETTINGS` (the audio player's spectrum), and `WAKE_LOCK` (added by Media3 ExoPlayer for playback). Legacy storage permissions apply only to API 29 and below. There is no `INTERNET` permission.
 
 **Backups.** `backup_rules.xml` (Android 11) and `data_extraction_rules.xml` (Android 12+) exclude keys, journals, staging, the Room cache, and all DataStore files, and must list the same paths (`BackupRulesTest` checks this). Settings move between devices through Arcile's own preferences backup.
 
@@ -342,7 +345,7 @@ signing.keyPassword=...
 ## Maintenance
 
 - Every user-visible change gets a line in `CHANGELOG.md` under the current version. Leave out intermediate refactors.
-- Bump versions only when asked. `versionCode` is the version without dots (`2.5.0` → `250`).
+- Bump versions only when asked. `versionCode` is the version without dots (`2.5.1` → `251`).
 - Changing the vault format means updating the format specification and compatibility tests together. Never reuse an authenticated-data domain or reinterpret an existing version.
 - Copy portable vaults only while locked; a live multi-file copy isn't an atomic snapshot.
 - Treat the architecture rules as guardrails, not a reason for speculative abstraction.

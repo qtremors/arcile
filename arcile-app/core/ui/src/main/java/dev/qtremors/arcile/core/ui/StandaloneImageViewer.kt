@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.basicMarquee
@@ -27,16 +26,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -78,11 +73,14 @@ import kotlinx.coroutines.withContext
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.StorageNodeCapabilities
 import dev.qtremors.arcile.core.storage.domain.StorageNodeRef
+import dev.qtremors.arcile.core.ui.viewer.ImageRenderFailure
 import dev.qtremors.arcile.core.ui.viewer.ViewerActionHost
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
 import dev.qtremors.arcile.core.ui.viewer.ViewerSourceScope
 import dev.qtremors.arcile.core.ui.viewer.rememberViewerActionController
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 fun StandaloneImageViewer(
@@ -183,51 +181,32 @@ fun StandaloneImageViewer(
             )
 
             if (renderFailed && !metadataVisible) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(24.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color.Black.copy(alpha = 0.7f))
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = stringResource(R.string.cannot_render_image),
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = onOpenWith) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.viewer_open_with))
-                    }
-                }
+                ImageRenderFailure(onOpenWith = onOpenWith, modifier = Modifier.align(Alignment.Center))
             }
 
+            dev.qtremors.arcile.core.ui.viewer.ViewerSystemBars(chromeVisible = uiVisible || metadataVisible)
             AnimatedVisibility(
                 visible = uiVisible && !metadataVisible,
-                enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-                exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)),
+                enter = fadeIn(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+                exit = fadeOut(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
             ) {
+                // Back sits inside the header pill, as in the in-app image viewer.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .padding(start = 4.dp, end = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.5f))
-                            .size(48.dp)
+                        onClick = withTapHaptic(onNavigateBack),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -235,14 +214,7 @@ fun StandaloneImageViewer(
                             tint = Color.White
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Color.Black.copy(alpha = 0.5f))
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = title.ifBlank { reference.substringAfterLast('/') },
                             color = Color.White,
@@ -271,8 +243,8 @@ fun StandaloneImageViewer(
 
             AnimatedVisibility(
                 visible = uiVisible && !metadataVisible,
-                enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-                exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)),
+                enter = fadeIn(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+                exit = fadeOut(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
@@ -364,8 +336,8 @@ private fun StandaloneImageMetadata(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.clip(CircleShape)
+                    onClick = withTapHaptic(onDismiss),
+                    shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
@@ -394,7 +366,8 @@ private fun StandaloneImageMetadata(
                         uri = stringResource(R.string.viewer_metadata_label_uri),
                         path = stringResource(R.string.viewer_metadata_label_path),
                         mimeType = stringResource(R.string.viewer_metadata_label_mime_type),
-                        extension = stringResource(R.string.viewer_metadata_label_extension)
+                        extension = stringResource(R.string.viewer_metadata_label_extension),
+                        aspectRatio = stringResource(R.string.viewer_metadata_label_aspect_ratio)
                     )
                     MediaMetadataSections(
                         fileRows = buildMediaMetadataDetailRows(

@@ -5,7 +5,8 @@ import dev.qtremors.arcile.navigation.AppRoutes
 
 internal class QuickAccessDestinationMapper(
     private val navigateToBrowser: (AppRoutes.Main) -> Unit,
-    private val openExternalFolder: (String) -> Unit
+    private val openExternalFolder: (String) -> Unit,
+    private val openFile: (String) -> Unit
 ) {
     fun map(destination: QuickAccessDestination) {
         when (destination) {
@@ -17,6 +18,8 @@ internal class QuickAccessDestinationMapper(
                 )
             )
             is QuickAccessDestination.ExternalFolder -> openExternalFolder(destination.uri)
+            // A moved or deleted file fails in the opener, which says so.
+            is QuickAccessDestination.LocalFile -> openFile(destination.path)
         }
     }
 }

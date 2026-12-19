@@ -40,7 +40,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 
 /** Compact app-wide search chrome based on the same expressive pill used by Arcile viewers. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,25 +61,21 @@ fun SearchTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(TopAppBarDefaults.windowInsets)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                // 64 dp tall like the collapsed top bar, so its buttons sit where the bar's actions were.
+                .padding(horizontal = 12.dp, vertical = 4.dp)
                 .height(56.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(48.dp)
-                    .bounceClickable(onClick = onClose)
+            FilledTonalIconButton(
+                onClick = withTapHaptic(onClose),
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                modifier = Modifier.size(48.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = stringResource(R.string.action_close_search),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close_search))
             }
             Spacer(Modifier.width(8.dp))
             Surface(
@@ -110,29 +107,24 @@ fun SearchTopBar(
             }
             onFilterClick?.let { filterClick ->
                 Spacer(Modifier.width(8.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = if (filtersActive) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
-                    contentColor = if (filtersActive) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .bounceClickable(onClick = filterClick)
+                FilledTonalIconButton(
+                    onClick = withTapHaptic(filterClick),
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = if (filtersActive) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        contentColor = if (filtersActive) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    ),
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Default.FilterList,
-                            contentDescription = stringResource(R.string.action_filters),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                    Icon(Icons.Default.FilterList, contentDescription = stringResource(R.string.action_filters))
                 }
             }
         }
@@ -190,7 +182,7 @@ internal fun SearchPillTextField(
                     innerTextField()
                 }
                 if (value.isNotEmpty()) {
-                    IconButton(onClick = { onValueChange("") }) {
+                    IconButton(onClick = { onValueChange("") }, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Default.Clear, stringResource(R.string.action_clear))
                     }
                 }

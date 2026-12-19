@@ -2,7 +2,6 @@ package dev.qtremors.arcile
 
 import android.os.Build
 import android.os.Bundle
-import android.os.Process
 import android.os.StrictMode
 import android.os.Trace
 import dev.qtremors.arcile.core.ui.security.VaultPrivacyCurtain
@@ -39,7 +38,6 @@ import javax.inject.Inject
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.system.exitProcess
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -80,6 +78,9 @@ class MainActivity : ComponentActivity() {
         }
         splashScreen.setKeepOnScreenCondition { keepSplashScreen }
         
+        // Known before the first frame, so onboarding can tell an update from a new install.
+        viewModel.updatePermission(checkStoragePermission())
+
         traceStartupSection("Arcile.setContent") {
             setContent {
                 val vaultLockController = (application as ArcileApp).vaultAutoLockController
@@ -223,28 +224,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun restartApp() {
-        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
-            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        }
-        if (launchIntent != null) {
-            val pendingIntent = android.app.PendingIntent.getActivity(
-                this,
-                0,
-                launchIntent,
-                android.app.PendingIntent.FLAG_CANCEL_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
-            )
-            val alarmManager = getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager
-            alarmManager.set(
-                android.app.AlarmManager.RTC,
-                System.currentTimeMillis() + 250L,
-                pendingIntent
-            )
-            finishAffinity()
-            Process.killProcess(Process.myPid())
-            exitProcess(0)
-        } else {
+        val component = packageManager.getLaunchIntentForPackage(packageName)?.component
+        if (component == null) {
             recreate()
+            return
         }
+        // Started while still in the foreground, then the process exits and the system brings the
+        // task back in a fresh one. An AlarmManager relaunch is a background activity start, which
+        // Android 10 and later block, so the app just closed.
+        startActivity(android.content.Intent.makeRestartActivityTask(component))
+        Runtime.getRuntime().exit(0)
     }
 
     private fun installDebugStrictMode() {

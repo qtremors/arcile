@@ -1,96 +1,27 @@
 package dev.qtremors.arcile.feature.onboarding.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ColorLens
-import androidx.compose.material.icons.filled.Source
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import androidx.compose.material3.FilledTonalButton
-import coil3.compose.AsyncImage
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.theme.UiPreferences
+import dev.qtremors.arcile.feature.onboarding.OnboardingRestoreState
 import dev.qtremors.arcile.feature.onboarding.OnboardingStep
 import dev.qtremors.arcile.feature.onboarding.OnboardingUiState
-import dev.qtremors.arcile.feature.onboarding.OnboardingRestoreState
-import dev.qtremors.arcile.core.ui.settings.AccentColorPickerSheet
-import dev.qtremors.arcile.core.ui.settings.accentLabelRes
-import dev.qtremors.arcile.core.ui.settings.ThemeModeSelector
-import androidx.activity.compose.PredictiveBackHandler
-import dev.qtremors.arcile.core.ui.theme.UiPreferences
-import dev.qtremors.arcile.core.ui.theme.spacing
 import kotlin.math.absoluteValue
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -104,7 +35,6 @@ internal fun OnboardingScreen(
     onStepSelected: (OnboardingStep) -> Unit,
     onOpenStoragePermissionSettings: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
-    showOlderAndroidWarning: Boolean = false,
     restoreState: OnboardingRestoreState = OnboardingRestoreState.Idle,
     onChooseRestoreBackup: () -> Unit = {},
     onApplyRestoreBackup: () -> Unit = {},
@@ -139,7 +69,7 @@ internal fun OnboardingScreen(
         if (pagerState.currentPage != targetPage) {
             pagerState.animateScrollToPage(
                 page = targetPage,
-                animationSpec = tween(durationMillis = 420)
+                animationSpec = ArcileMotion.tween(durationMillis = 420)
             )
         }
     }
@@ -179,7 +109,8 @@ internal fun OnboardingScreen(
         bottomBar = {
             OnboardingBottomBar(
                 state = state,
-                onNext = onNext
+                onNext = onNext,
+                onAllowStorage = onOpenStoragePermissionSettings
             )
         }
     ) { padding ->
@@ -213,8 +144,7 @@ internal fun OnboardingScreen(
                         restoreState = restoreState,
                         onChooseRestoreBackup = onChooseRestoreBackup,
                         onOpenStoragePermissionSettings = onOpenStoragePermissionSettings,
-                        onRequestNotificationPermission = onRequestNotificationPermission,
-                        showOlderAndroidWarning = showOlderAndroidWarning
+                        onRequestNotificationPermission = onRequestNotificationPermission
                     )
                     OnboardingStep.Done -> Unit
                 }

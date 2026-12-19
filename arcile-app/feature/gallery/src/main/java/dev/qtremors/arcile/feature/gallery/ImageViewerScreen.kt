@@ -1,29 +1,28 @@
 package dev.qtremors.arcile.feature.gallery
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+import dev.qtremors.arcile.core.ui.metadata.formatViewerDateTime
+import dev.qtremors.arcile.core.ui.isExpandedWindow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.AnimatedVisibility
 import dev.qtremors.arcile.core.ui.viewer.ZoomableImageViewer
 import dev.qtremors.arcile.core.ui.viewer.ImageViewerBottomChrome
 import dev.qtremors.arcile.core.ui.viewer.ImageViewerChromeActions
 import dev.qtremors.arcile.core.ui.viewer.ImageViewerTopChrome
 
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -32,8 +31,6 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,36 +49,31 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.dialogs.DeleteConfirmationDialog
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.LocalMarqueeFilenames
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.viewer.ViewerActionHost
 import dev.qtremors.arcile.core.ui.viewer.ViewerSourceScope
 import dev.qtremors.arcile.core.ui.viewer.rememberViewerActionController
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.image.ArchiveEntryThumbnailData
-import kotlin.math.abs
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 internal enum class ViewerBackAction {
     DismissDelete,
     DismissMetadata,
     ExitViewer
 }
+
+/** Image details beside the photo on large screens: wide enough for two-column camera rows. */
+private val ViewerDetailsPaneWidth = 400.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -109,6 +101,8 @@ internal fun ImageViewerScreen(
     val haptics = rememberArcileHaptics()
     val isDeleteDialogVisible = state.showTrashConfirmation || state.showPermanentDeleteConfirmation || state.showMixedDeleteExplanation
     val showMetadataSheet = !readOnly && state.viewerMetadataPath != null
+    // Large screens show details beside the image rather than as a page swiped up over it.
+    val detailsBeside = !readOnly && isExpandedWindow()
 
     var backProgress by remember { mutableFloatStateOf(0f) }
     var isBackPredicting by remember { mutableStateOf(false) }
@@ -292,8 +286,8 @@ internal fun ImageViewerScreen(
                     val showEraseDialog = state.viewerEraseDialogPath == file.reference
 
                     val verticalPagerState = rememberPagerState(
-                        initialPage = if (!readOnly && state.viewerMetadataPath == file.reference) 1 else 0,
-                        pageCount = { if (readOnly) 1 else 2 }
+                        initialPage = if (!readOnly && !detailsBeside && state.viewerMetadataPath == file.reference) 1 else 0,
+                        pageCount = { if (readOnly || detailsBeside) 1 else 2 }
                     )
 
                     val isCurrentPage = pagerState.currentPage == page
@@ -321,19 +315,19 @@ internal fun ImageViewerScreen(
                         }
                     }
 
-                    LaunchedEffect(showMetadataSheet, isCurrentPage) {
-                        if (isCurrentPage) {
+                    LaunchedEffect(showMetadataSheet, isCurrentPage, detailsBeside) {
+                        if (isCurrentPage && !detailsBeside) {
                             val shouldShowMetadata = state.viewerMetadataPath == file.reference
                             if (shouldShowMetadata && verticalPagerState.currentPage == 0) {
-                                verticalPagerState.animateScrollToPage(1, animationSpec = spring(stiffness = Spring.StiffnessLow))
+                                verticalPagerState.animateScrollToPage(1, animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow))
                             } else if (!shouldShowMetadata && verticalPagerState.currentPage == 1) {
-                                verticalPagerState.animateScrollToPage(0, animationSpec = spring(stiffness = Spring.StiffnessLow))
+                                verticalPagerState.animateScrollToPage(0, animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow))
                             }
                         }
                     }
 
-                    LaunchedEffect(verticalPagerState.currentPage, isCurrentPage) {
-                        if (isCurrentPage) {
+                    LaunchedEffect(verticalPagerState.currentPage, isCurrentPage, detailsBeside) {
+                        if (isCurrentPage && !detailsBeside) {
                             viewModel.setViewerMetadataVisible(
                                 path = file.reference,
                                 visible = verticalPagerState.currentPage == 1
@@ -341,9 +335,25 @@ internal fun ImageViewerScreen(
                         }
                     }
 
+                    val metadataPanel: @Composable () -> Unit = {
+                        MetadataSheet(
+                            file = file,
+                            metadata = metadata,
+                            isSaving = state.viewerMetadataSavingPath == file.reference,
+                            metadataRevision = state.viewerMetadataRevision,
+                            onSaveMetadata = { update ->
+                                viewModel.updateMetadata(file.reference, update)
+                            },
+                            onEraseMetadata = { viewModel.setViewerEraseDialogPath(file.reference) },
+                            onDismiss = { viewModel.setViewerMetadataVisible(null, visible = false) }
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxSize()) {
                     VerticalPager(
                         state = verticalPagerState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                         userScrollEnabled = (verticalPagerState.currentPage == 1) || (currentScale <= 1.05f),
                         beyondViewportPageCount = 1,
                         flingBehavior = PagerDefaults.flingBehavior(
@@ -380,19 +390,21 @@ internal fun ImageViewerScreen(
                                         }
                                     }
                             ) {
-                                MetadataSheet(
-                                    file = file,
-                                    metadata = metadata,
-                                    isSaving = state.viewerMetadataSavingPath == file.reference,
-                                    metadataRevision = state.viewerMetadataRevision,
-                                    onSaveMetadata = { update ->
-                                        viewModel.updateMetadata(file.reference, update)
-                                    },
-                                    onEraseMetadata = { viewModel.setViewerEraseDialogPath(file.reference) },
-                                    onDismiss = { viewModel.setViewerMetadataVisible(null, visible = false) }
-                                )
+                                metadataPanel()
                             }
                         }
+                    }
+                    AnimatedVisibility(
+                        visible = detailsBeside && state.viewerMetadataPath == file.reference,
+                        enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
+                        exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(ViewerDetailsPaneWidth)
+                                .fillMaxHeight()
+                        ) { metadataPanel() }
+                    }
                     }
 
                     if (!readOnly && showEraseDialog) {
@@ -409,36 +421,19 @@ internal fun ImageViewerScreen(
                             title = { Text(stringResource(R.string.image_gallery_metadata_erase_dialog_title)) },
                             text = { Text(stringResource(R.string.image_gallery_metadata_erase_dialog_message)) },
                             confirmButton = {
-                                Button(
+                                DialogConfirmButton(
+                                    text = stringResource(R.string.image_gallery_metadata_erase_confirm),
                                     onClick = confirmClick,
-                                    shape = ExpressiveShapes.medium,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.error,
-                                        contentColor = MaterialTheme.colorScheme.onError
-                                    )
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(stringResource(R.string.settings_clear_thumbnail_cache))
-                                }
+                                    destructive = true
+                                )
                             },
-                            dismissButton = {
-                                androidx.compose.material3.TextButton(
-                                    onClick = cancelClick,
-                                    shape = ExpressiveShapes.medium
-                                ) {
-                                    Text(stringResource(R.string.cancel))
-                                }
-                            }
+                            dismissButton = { DialogDismissButton(onClick = cancelClick) }
                         )
                     }
                 }
             }
 
+            dev.qtremors.arcile.core.ui.viewer.ViewerSystemBars(chromeVisible = state.viewerUiVisible || showMetadataSheet)
             ImageViewerTopChrome(
                 visible = state.viewerUiVisible && !showMetadataSheet,
                 currentFile = currentFile,
@@ -447,7 +442,8 @@ internal fun ImageViewerScreen(
                 resolutionText = currentResolution,
                 sizeText = currentSizeText,
                 marqueeEnabled = marqueeEnabled,
-                modifier = Modifier.align(Alignment.TopCenter)
+                modifier = Modifier.align(Alignment.TopCenter),
+                onBack = onNavigateBack
             )
 
             val chromeActions = remember(viewModel, pagerState) {

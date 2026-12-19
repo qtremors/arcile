@@ -15,10 +15,8 @@ import dev.qtremors.arcile.core.storage.domain.FileMutationRepository
 import dev.qtremors.arcile.core.storage.domain.VolumeRepository
 import dev.qtremors.arcile.core.ui.R as UiR
 import dev.qtremors.arcile.feature.browser.BrowserUndoAction
-import dev.qtremors.arcile.feature.browser.RenameUndoEntry
 import dev.qtremors.arcile.core.presentation.delegate.DeleteFlowDelegate
 import dev.qtremors.arcile.core.presentation.delegate.DeleteStateCallbacks
-import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -171,7 +169,7 @@ internal class BrowserMutationController(
                 recordOperation(operationId, "RENAME", 1, renamed.reference)
                 clearSelection()
                 onMutationCompleted(
-                    UiText.StringResource(UiR.string.file_operation_renamed),
+                    UiText.StringResource(UiR.string.file_operation_renamed, listOf(renamed.name)),
                     BrowserUndoAction.Rename(path, renamed.reference)
                 )
             }.onFailure { error ->
@@ -192,30 +190,20 @@ internal class BrowserMutationController(
 
     fun batchRename(renames: List<Pair<FileModel, String>>) {
         if (contextProvider().isArchive || renames.isEmpty()) return
-        scope.launch {
-            val operationId = UUID.randomUUID().toString()
-            val targets = renames.map { it.first.reference to it.second }
-            fileMutationRepository.batchRenameFiles(targets).onSuccess { completed ->
-                recordOperation(operationId, "BATCH_RENAME", completed.size)
-                clearSelection()
-                val undoEntries = completed.map { RenameUndoEntry(it.first, it.second) }.toPersistentList()
-                onMutationCompleted(
-                    UiText.StringResource(UiR.string.file_operation_renamed),
-                    BrowserUndoAction.BatchRename(undoEntries)
-                )
-            }.onFailure { error ->
-                recordOperation(
-                    operationId,
-                    "BATCH_RENAME",
-                    renames.size,
-                    status = ActivityLogOperationStatus.FAILED,
-                    errorMessage = error.message
-                )
-                onError(
-                    error.message?.let(UiText::Dynamic)
-                        ?: UiText.StringResource(UiR.string.error_rename_file_failed)
-                )
-            }
+        // Runs in the operation service like every other bulk change, so it shows in the progress
+        // pill; the service logs it, and the operation controller reports it and offers Undo.
+        val started = operationCoordinator.startOperation(
+            type = BulkFileOperationType.BATCH_RENAME,
+            sourcePaths = renames.map { it.first.reference },
+            destinationPath = null,
+            resolutions = emptyMap<String, ConflictResolution>(),
+            presentationOwnerId = operationOwnerId,
+            renames = renames.associate { it.first.reference to it.second }
+        )
+        if (started) {
+            clearSelection()
+        } else {
+            onError(UiText.StringResource(RuntimeR.string.error_operation_already_running))
         }
     }
 

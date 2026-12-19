@@ -1,13 +1,13 @@
 package dev.qtremors.arcile.feature.gallery
 
-import androidx.compose.foundation.background
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+import androidx.compose.material3.TimePickerDialog
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,7 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -46,12 +45,14 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.metadata.ImageMetadataUpdate
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MetadataEditor(
     metadata: GalleryFileMetadata?,
@@ -110,7 +111,7 @@ internal fun MetadataEditor(
                 value = description,
                 onValueChange = { description = it },
                 label = { Text(stringResource(R.string.image_gallery_metadata_description)) },
-                shape = ExpressiveShapes.medium,
+                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isSaving
             )
@@ -120,7 +121,7 @@ internal fun MetadataEditor(
                 value = comment,
                 onValueChange = { comment = it },
                 label = { Text(stringResource(R.string.image_gallery_metadata_comment)) },
-                shape = ExpressiveShapes.medium,
+                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isSaving
             )
@@ -130,7 +131,7 @@ internal fun MetadataEditor(
                 value = artist,
                 onValueChange = { artist = it },
                 label = { Text(stringResource(R.string.image_gallery_metadata_artist)) },
-                shape = ExpressiveShapes.medium,
+                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isSaving
             )
@@ -140,7 +141,7 @@ internal fun MetadataEditor(
                 value = copyright,
                 onValueChange = { copyright = it },
                 label = { Text(stringResource(R.string.image_gallery_metadata_copyright)) },
-                shape = ExpressiveShapes.medium,
+                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isSaving
             )
@@ -151,7 +152,7 @@ internal fun MetadataEditor(
                     value = cameraMake,
                     onValueChange = { cameraMake = it },
                     label = { Text(stringResource(R.string.image_gallery_metadata_camera_make)) },
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f),
                     enabled = !isSaving
                 )
@@ -159,7 +160,7 @@ internal fun MetadataEditor(
                     value = cameraModel,
                     onValueChange = { cameraModel = it },
                     label = { Text(stringResource(R.string.image_gallery_metadata_camera_model)) },
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f),
                     enabled = !isSaving
                 )
@@ -176,12 +177,11 @@ internal fun MetadataEditor(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(
-                        onClick = { showDatePicker = true },
+                        onClick = withTapHaptic { showDatePicker = true },
                         enabled = !isSaving,
-                        shape = ExpressiveShapes.medium,
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
                         modifier = Modifier
                             .weight(1f)
-                            .bounceClickable(enabled = !isSaving, onClick = { showDatePicker = true })
                     ) {
                         Text(
                             text = dateDisplay,
@@ -190,12 +190,11 @@ internal fun MetadataEditor(
                         )
                     }
                     OutlinedButton(
-                        onClick = { showTimePicker = true },
+                        onClick = withTapHaptic { showTimePicker = true },
                         enabled = !isSaving,
-                        shape = ExpressiveShapes.medium,
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
                         modifier = Modifier
                             .weight(1f)
-                            .bounceClickable(enabled = !isSaving, onClick = { showTimePicker = true })
                     ) {
                         Text(
                             text = timeDisplay,
@@ -209,9 +208,9 @@ internal fun MetadataEditor(
                             timePart = ""
                         }
                         IconButton(
-                            onClick = onClearDateClick,
+                            onClick = withTapHaptic(onClearDateClick),
                             enabled = !isSaving,
-                            modifier = Modifier.bounceClickable(enabled = !isSaving, onClick = onClearDateClick)
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
@@ -231,7 +230,7 @@ internal fun MetadataEditor(
                     label = { Text(stringResource(R.string.image_gallery_metadata_latitude)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = !coordinatesValid,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f),
                     enabled = !isSaving
                 )
@@ -241,7 +240,7 @@ internal fun MetadataEditor(
                     label = { Text(stringResource(R.string.image_gallery_metadata_longitude)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = !coordinatesValid,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f),
                     enabled = !isSaving
                 )
@@ -264,11 +263,10 @@ internal fun MetadataEditor(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
-                    onClick = onCancel,
+                TextButton(
+                    onClick = withTapHaptic(onCancel),
                     enabled = !isSaving,
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.bounceClickable(enabled = !isSaving, onClick = onCancel)
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
@@ -295,13 +293,9 @@ internal fun MetadataEditor(
                     )
                 }
                 Button(
-                    onClick = onSaveClick,
+                    onClick = withTapHaptic(onSaveClick),
                     enabled = coordinatesValid && !isSaving,
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.bounceClickable(
-                        enabled = coordinatesValid && !isSaving,
-                        onClick = onSaveClick
-                    )
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     if (isSaving) {
                         LoadingIndicator(
@@ -334,7 +328,7 @@ internal fun MetadataEditor(
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
-                TextButton(
+                DialogDismissButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
                             val cal = Calendar.getInstance().apply { timeInMillis = millis }
@@ -343,19 +337,10 @@ internal fun MetadataEditor(
                         }
                         showDatePicker = false
                     },
-                    shape = ExpressiveShapes.medium
-                ) {
-                    Text(stringResource(android.R.string.ok))
-                }
+                    text = stringResource(android.R.string.ok)
+                )
             },
-            dismissButton = {
-                TextButton(
-                    onClick = { showDatePicker = false },
-                    shape = ExpressiveShapes.medium
-                ) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { showDatePicker = false }) }
         ) {
             DatePicker(state = datePickerState)
         }
@@ -377,10 +362,10 @@ internal fun MetadataEditor(
             is24Hour = true
         )
         TimePickerDialog(
-            title = stringResource(R.string.image_gallery_metadata_set_time),
+            title = { Text(stringResource(R.string.image_gallery_metadata_set_time)) },
             onDismissRequest = { showTimePicker = false },
             confirmButton = {
-                TextButton(
+                DialogDismissButton(
                     onClick = {
                         val formattedTime = String.format(
                             Locale.US,
@@ -391,72 +376,12 @@ internal fun MetadataEditor(
                         timePart = formattedTime
                         showTimePicker = false
                     },
-                    shape = ExpressiveShapes.medium
-                ) {
-                    Text(stringResource(android.R.string.ok))
-                }
+                    text = stringResource(android.R.string.ok)
+                )
             },
-            dismissButton = {
-                TextButton(
-                    onClick = { showTimePicker = false },
-                    shape = ExpressiveShapes.medium
-                ) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { showTimePicker = false }) }
         ) {
             TimePicker(state = timePickerState)
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimePickerDialog(
-    title: String,
-    onDismissRequest: () -> Unit,
-    confirmButton: @Composable () -> Unit,
-    dismissButton: @Composable () -> Unit,
-    content: @Composable () -> Unit
-) {
-    dev.qtremors.arcile.core.ui.dialogs.Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 6.dp,
-            modifier = Modifier
-                .width(androidx.compose.foundation.layout.IntrinsicSize.Min)
-                .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
-                .background(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = MaterialTheme.shapes.extraLarge
-                ),
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 20.dp),
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium
-                )
-                content()
-                Row(
-                    modifier = Modifier
-                        .height(40.dp)
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    dismissButton()
-                    Spacer(modifier = Modifier.width(8.dp))
-                    confirmButton()
-                }
-            }
         }
     }
 }

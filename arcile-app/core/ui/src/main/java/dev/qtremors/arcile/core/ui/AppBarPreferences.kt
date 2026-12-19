@@ -27,9 +27,9 @@ fun arcileTopAppBarScrollBehavior(
 ): TopAppBarScrollBehavior? {
     if (!forceCompact && !LocalKeepAppBarsCollapsed.current) return scrollBehavior
 
-    // Keep the two-row bar's real collapse range so its compact title is fully visible.
+    // Keep the flexible bar's real collapse range so its compact title is fully visible.
     val collapsedOffset = with(LocalDensity.current) {
-        -(TopAppBarDefaults.LargeAppBarExpandedHeight - TopAppBarDefaults.TopAppBarExpandedHeight).toPx()
+        -(TopAppBarDefaults.LargeFlexibleAppBarWithoutSubtitleExpandedHeight - TopAppBarDefaults.LargeAppBarCollapsedHeight).toPx()
     }
     val state = remember(collapsedOffset) {
         TopAppBarState(collapsedOffset, collapsedOffset, 0f)

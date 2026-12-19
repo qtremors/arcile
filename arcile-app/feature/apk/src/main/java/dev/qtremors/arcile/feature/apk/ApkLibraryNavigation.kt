@@ -6,7 +6,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.core.ui.clipboardStoredFeedback
@@ -14,15 +13,18 @@ import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import dev.qtremors.arcile.navigation.AppRoutes
 import dev.qtremors.arcile.core.ui.category.CategoryLibraryFileActionCallbacks
 import kotlinx.coroutines.launch
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 fun NavGraphBuilder.registerApkLibraryRoute(
     onNavigateBack: () -> Unit,
     onInstall: (FileModel) -> Unit,
     onOpenWith: (FileModel) -> Unit,
+    onOpenAs: (FileModel, dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit = { _, _ -> },
+    onSendToOnlyFiles: (List<String>) -> Unit = {},
     onShare: suspend (List<FileModel>) -> Boolean,
     onFeedback: (ArcileFeedbackEvent) -> Unit
 ) {
-    composable<AppRoutes.ApkLibrary> {
+    depthComposable<AppRoutes.ApkLibrary> {
         val viewModel = hiltViewModel<ApkLibraryViewModel>()
         val state by viewModel.state.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
@@ -57,6 +59,10 @@ fun NavGraphBuilder.registerApkLibraryRoute(
             onOpenSelectionWith = {
                 state.allFiles.singleOrNull { it.reference in state.selectedPaths }?.let(onOpenWith)
             },
+            onOpenSelectionAs = { type ->
+                state.allFiles.singleOrNull { it.reference in state.selectedPaths }?.let { onOpenAs(it, type) }
+            },
+            onSendSelectionToOnlyFiles = { onSendToOnlyFiles(state.selectedPaths.toList()) },
             onClearError = viewModel::clearError,
             onFeedback = onFeedback,
             fileActions = CategoryLibraryFileActionCallbacks(

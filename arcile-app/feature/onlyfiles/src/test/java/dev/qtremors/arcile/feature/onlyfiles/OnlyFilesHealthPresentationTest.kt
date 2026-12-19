@@ -31,6 +31,25 @@ class OnlyFilesHealthPresentationTest {
     }
 
     @Test
+    fun `a damaged or missing file is named so it can be found`() {
+        listOf("object_damage", "missing_object").forEach { code ->
+            val issue = VaultHealthIssue(VaultHealthSeverity.ERROR, code, "secret-object", "secret diagnosis", itemName = "notes.txt")
+            val text = vaultHealthIssueText(issue, 0).asString(context)
+            assertTrue(text.contains("notes.txt"))
+            assertFalse(text.contains("secret"))
+        }
+    }
+
+    @Test
+    fun `a long name is shortened in the middle and keeps its extension`() {
+        val long = "a".repeat(180) + ".txt"
+        val short = shortName(long)
+        assertEquals(48, short.length)
+        assertTrue(short.endsWith("aaaa.txt"))
+        assertEquals("notes.txt", shortName("notes.txt"))
+    }
+
+    @Test
     fun `orphan counts preserve singular and plural quantities`() {
         val issue = VaultHealthIssue(VaultHealthSeverity.WARNING, "orphan_objects", message = "backend detail")
         assertEquals(context.resources.getQuantityString(R.plurals.onlyfiles_health_orphans, 1, 1), vaultHealthIssueText(issue, 1).asString(context))

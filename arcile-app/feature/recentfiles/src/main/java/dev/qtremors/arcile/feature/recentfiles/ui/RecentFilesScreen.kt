@@ -10,10 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import dev.qtremors.arcile.core.ui.theme.spacing
-import dev.qtremors.arcile.core.ui.theme.menuGroupFirst
-import dev.qtremors.arcile.core.ui.theme.menuGroupLast
-import dev.qtremors.arcile.core.ui.theme.menuGroupMiddle
-import dev.qtremors.arcile.core.ui.theme.menuGroupSingle
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,7 +23,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ViewModule
@@ -40,7 +36,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -55,7 +50,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
@@ -72,7 +66,7 @@ import dev.qtremors.arcile.core.ui.EmptyStateVariant
 import dev.qtremors.arcile.core.ui.SearchFiltersSheet
 import dev.qtremors.arcile.core.ui.SearchTopBar
 import dev.qtremors.arcile.core.ui.FileViewOptionsSheet
-import dev.qtremors.arcile.core.ui.SplitButtonGroup
+import dev.qtremors.arcile.core.ui.TopBarActionGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.dialogs.DeleteConfirmationDialog
 import dev.qtremors.arcile.core.ui.dialogs.PropertiesDialog
@@ -80,9 +74,12 @@ import dev.qtremors.arcile.core.ui.lists.ActiveFiltersRow
 import dev.qtremors.arcile.core.ui.lists.FileGrid
 import dev.qtremors.arcile.core.ui.lists.FileItemRow
 import dev.qtremors.arcile.core.ui.lists.FileList
-import dev.qtremors.arcile.core.ui.rememberDateFormatter
 import kotlinx.coroutines.delay
 import java.util.Date
+import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
+import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -119,9 +116,9 @@ internal fun RecentFilesScreen(
     val onClearError = contentActions.clearError
     val onFeedback = contentActions.feedback
     val haptics = rememberArcileHaptics()
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val isSelectionMode = state.selectedFiles.isNotEmpty()
-    val formatter = rememberDateFormatter("MMM dd, yyyy  h:mm a")
+    val formatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
     val todayLabel = stringResource(R.string.today)
     val yesterdayLabel = stringResource(R.string.yesterday)
 
@@ -165,6 +162,7 @@ internal fun RecentFilesScreen(
     val searchActive = state.searchQuery.isNotBlank() || state.activeSearchFilters.hasActiveFilters
     val filesToDisplay = if (showSearchBar && searchActive) state.searchResults else state.displayedRecentFiles
     Scaffold(
+        modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {},
         topBar = {
@@ -202,18 +200,19 @@ internal fun RecentFilesScreen(
                         )
                     }
                     else -> Column {
-                        TopAppBar(
+                        ArcileLargeTopAppBar(
                             title = { Text(stringResource(R.string.recent_files_title)) },
                             navigationIcon = {
                                 IconButton(
-                                    onClick = onNavigateBack,
-                                    modifier = Modifier.clip(CircleShape)
+                                    onClick = withTapHaptic(onNavigateBack),
+                                    shapes = IconButtonDefaults.shapes()
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                                 }
                             },
                             actions = {
-                                SplitButtonGroup(
+                                TopBarActionGroup(
+                                    showNowPlaying = true,
                                     actions = listOf(
                                         ToolbarAction(
                                             icon = Icons.Default.Search,
@@ -228,7 +227,7 @@ internal fun RecentFilesScreen(
                                     )
                                 )
                             },
-                            scrollBehavior = scrollBehavior
+                            scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior)
                         )
                     }
                 }
@@ -371,7 +370,6 @@ internal fun RecentFilesScreen(
             isLoading = state.isPropertiesLoading,
             onDismiss = {
                 onDismissProperties()
-                onClearSelection()
             }
         )
     }

@@ -1,70 +1,43 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.feature.audio
 
-import android.graphics.BitmapFactory
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+import dev.qtremors.arcile.core.ui.TopBarActionGroup
+import dev.qtremors.arcile.core.ui.ToolbarAction
+import androidx.compose.runtime.key
+import androidx.compose.material3.ListItemDefaults
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Loop
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.AlertDialog
+import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,31 +45,23 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.io.File
-import kotlin.math.ceil
-import kotlin.math.max
 import kotlin.math.roundToLong
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -139,18 +104,21 @@ internal fun AudioEditorScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showExportInfo = false }) {
-                    Text(stringResource(android.R.string.ok))
-                }
+                DialogDismissButton(
+                    onClick = { showExportInfo = false },
+                    text = stringResource(dev.qtremors.arcile.core.ui.R.string.ok)
+                )
             }
         )
     }
+    val topBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
+        modifier = Modifier.arcileTopAppBarNestedScroll(topBarScrollBehavior),
         topBar = {
-            TopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(stringResource(R.string.audio_editor_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = withTapHaptic(onBack), shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.audio_editor_back)
@@ -158,29 +126,24 @@ internal fun AudioEditorScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = { addAudioLauncher.launch(arrayOf("audio/*")) },
-                        enabled = !state.isExporting && !state.isAddingSources
-                    ) {
-                        if (state.isAddingSources) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.dp
+                    TopBarActionGroup(
+                        actions = listOf(
+                            ToolbarAction(
+                                icon = Icons.Default.LibraryAdd,
+                                contentDescription = stringResource(R.string.audio_editor_add_audio),
+                                enabled = !state.isExporting,
+                                loading = state.isAddingSources,
+                                onClick = { addAudioLauncher.launch(arrayOf("audio/*")) }
+                            ),
+                            ToolbarAction(
+                                icon = Icons.Default.Info,
+                                contentDescription = stringResource(R.string.audio_editor_export_details),
+                                onClick = { showExportInfo = true }
                             )
-                        } else {
-                            Icon(
-                                Icons.Default.LibraryAdd,
-                                contentDescription = stringResource(R.string.audio_editor_add_audio)
-                            )
-                        }
-                    }
-                    IconButton(onClick = { showExportInfo = true }) {
-                        Icon(
-                            Icons.Default.Info,
-                            contentDescription = stringResource(R.string.audio_editor_export_details)
                         )
-                    }
-                }
+                    )
+                },
+                scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior)
             )
         }
     ) { contentPadding ->
@@ -190,7 +153,7 @@ internal fun AudioEditorScreen(
                     .fillMaxSize()
                     .padding(contentPadding),
                 contentAlignment = Alignment.Center
-            ) { CircularProgressIndicator() }
+            ) { LoadingIndicator() }
             state.sources.isEmpty() -> AudioEditorMessage(
                 title = stringResource(R.string.audio_editor_unavailable),
                 message = state.error ?: stringResource(R.string.audio_editor_no_files),
@@ -305,20 +268,16 @@ private fun AudioEditorContent(
                 AudioMetadataSummary(source = source)
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FilterChip(
-                        selected = mode == AudioEditMode.EXTRACT,
-                        onClick = { modeName = AudioEditMode.EXTRACT.name },
-                        label = { Text(stringResource(R.string.audio_editor_extract)) },
-                        leadingIcon = { Icon(Icons.Default.Save, null, Modifier.size(18.dp)) }
-                    )
-                    FilterChip(
-                        selected = mode == AudioEditMode.REMOVE,
-                        onClick = { modeName = AudioEditMode.REMOVE.name },
-                        label = { Text(stringResource(R.string.audio_editor_remove)) },
-                        leadingIcon = { Icon(Icons.Default.ContentCut, null, Modifier.size(18.dp)) }
-                    )
-                }
+                val modes = listOf(AudioEditMode.EXTRACT, AudioEditMode.REMOVE)
+                ConnectedChoiceRow(
+                    options = listOf(
+                        stringResource(R.string.audio_editor_extract),
+                        stringResource(R.string.audio_editor_remove)
+                    ),
+                    selectedIndex = modes.indexOf(mode),
+                    onSelect = { modeName = modes[it].name },
+                    leadingIcons = listOf(Icons.Default.Save, Icons.Default.ContentCut)
+                )
             }
             item {
                 SegmentAndWaveformControls(
@@ -427,23 +386,29 @@ private fun AudioEditorContent(
                 )
             }
         } else {
-            itemsIndexed(orderedSources, key = { _, item -> item.path }) { index, item ->
-                AudioEditorSourceCard(
-                    source = item,
-                    waveform = state.waveforms[item.path],
-                    waveformLoading = item.path in state.waveformPathsLoading,
-                    index = index,
-                    count = orderedSources.size,
-                    onMoveUp = {
-                        orderedSources = orderedSources.moved(index, index - 1)
-                        onSourceOrderChanged(orderedSources.map(AudioEditorSource::path))
-                    },
-                    onMoveDown = {
-                        orderedSources = orderedSources.moved(index, index + 1)
-                        onSourceOrderChanged(orderedSources.map(AudioEditorSource::path))
-                    },
-                    onRemove = { onRemoveAudio(item.path) }
-                )
+            item(key = "sources") {
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    orderedSources.forEachIndexed { index, item ->
+                        key(item.path) {
+                            AudioEditorSourceCard(
+                                source = item,
+                                waveform = state.waveforms[item.path],
+                                waveformLoading = item.path in state.waveformPathsLoading,
+                                index = index,
+                                count = orderedSources.size,
+                                onMoveUp = {
+                                    orderedSources = orderedSources.moved(index, index - 1)
+                                    onSourceOrderChanged(orderedSources.map(AudioEditorSource::path))
+                                },
+                                onMoveDown = {
+                                    orderedSources = orderedSources.moved(index, index + 1)
+                                    onSourceOrderChanged(orderedSources.map(AudioEditorSource::path))
+                                },
+                                onRemove = { onRemoveAudio(item.path) }
+                            )
+                        }
+                    }
+                }
             }
         }
         if (state.isExporting) {
@@ -453,7 +418,7 @@ private fun AudioEditorContent(
         } else {
             item {
                 Button(
-                    onClick = {
+                    onClick = withTapHaptic {
                         val sources = orderedSources.map { AudioEditSource(it.path, it.durationMs) }
                         when (
                             val result = AudioEditPlanner.create(
@@ -480,7 +445,7 @@ private fun AudioEditorContent(
                                 } else {
                                     context.resources.getString(
                                         R.string.audio_editor_unsupported_format,
-                                        result.extension.lowercase()
+                                        result.extension.uppercase()
                                     )
                                 }
                             AudioEditPlanResult.MixedFormats -> planningError =
@@ -489,7 +454,8 @@ private fun AudioEditorContent(
                                 context.resources.getString(R.string.audio_editor_invalid_range)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Icon(
                         if (isCombine) Icons.Default.LibraryAdd else Icons.Default.Save,

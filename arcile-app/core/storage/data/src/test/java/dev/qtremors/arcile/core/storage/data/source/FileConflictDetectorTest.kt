@@ -60,4 +60,19 @@ class FileConflictDetectorTest {
 
         assertTrue(conflicts.isEmpty())
     }
+
+    @Test
+    fun `contentsMatch compares bytes, not just size and date`() {
+        val stamp = 1_700_000_000_000L
+        fun pair(name: String, a: String, b: String): Boolean? {
+            File(source, name).apply { writeText(a); setLastModified(stamp) }
+            File(destination, name).apply { writeText(b); setLastModified(stamp) }
+            return detector.detectTransferConflicts(listOf(File(source, name).absolutePath), destination)
+                .single().contentsMatch
+        }
+
+        assertEquals(false, pair("same_size.txt", "source version", "target version"))
+        assertEquals(true, pair("same.txt", "identical text", "identical text"))
+        assertEquals(false, pair("sizes.txt", "short", "much longer text"))
+    }
 }

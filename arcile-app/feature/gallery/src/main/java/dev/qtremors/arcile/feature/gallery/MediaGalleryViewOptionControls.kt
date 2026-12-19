@@ -1,6 +1,7 @@
 package dev.qtremors.arcile.feature.gallery
 
-import dev.qtremors.arcile.core.ui.ExpressiveSwitch
+import dev.qtremors.arcile.core.ui.category.sortOptionsFor
+import dev.qtremors.arcile.core.ui.ArcileToggleRow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,7 +12,6 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,6 +30,7 @@ import dev.qtremors.arcile.core.ui.ExpressiveSegmentedRow
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
+import dev.qtremors.arcile.core.ui.ArcileSlider
 
 @Composable
 internal fun GalleryItemsViewOptions(
@@ -64,6 +65,7 @@ internal fun GalleryItemsViewOptions(
     }
     GallerySortSection(
         preferences = preferences,
+        includeFileCounts = false,
         onSortChange = { onPreferencesChange(preferences.copy(sortOption = it)) }
     )
     GalleryGroupingSection(grouping, onGroupingChange)
@@ -87,6 +89,7 @@ internal fun GalleryFolderViewOptions(
     )
     GallerySortSection(
         preferences = preferences,
+        includeFileCounts = true,
         onSortChange = { onPreferencesChange(preferences.copy(sortOption = it)) }
     )
 }
@@ -172,12 +175,15 @@ private fun GallerySizeSection(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            Slider(
-                value = if (mode == FileViewMode.LIST) {
-                    preferences.listZoom
-                } else {
-                    preferences.gridMinCellSize
-                },
+            val sliderValue = if (mode == FileViewMode.LIST) preferences.listZoom else preferences.gridMinCellSize
+            val sliderRange = if (mode == FileViewMode.LIST) {
+                FileListingPreferences.MIN_LIST_ZOOM..FileListingPreferences.MAX_LIST_ZOOM
+            } else {
+                FileListingPreferences.MIN_GRID_MIN_CELL_SIZE..FileListingPreferences.MAX_GRID_MIN_CELL_SIZE
+            }
+            val sliderSteps = if (mode == FileViewMode.LIST) 7 else 1
+            ArcileSlider(
+                value = sliderValue,
                 onValueChange = {
                     onPreferencesChange(
                         if (mode == FileViewMode.LIST) {
@@ -187,13 +193,8 @@ private fun GallerySizeSection(
                         }
                     )
                 },
-                valueRange = if (mode == FileViewMode.LIST) {
-                    FileListingPreferences.MIN_LIST_ZOOM..FileListingPreferences.MAX_LIST_ZOOM
-                } else {
-                    FileListingPreferences.MIN_GRID_MIN_CELL_SIZE..
-                        FileListingPreferences.MAX_GRID_MIN_CELL_SIZE
-                },
-                steps = if (mode == FileViewMode.LIST) 7 else 1
+                valueRange = sliderRange,
+                steps = sliderSteps
             )
         }
     }
@@ -206,19 +207,17 @@ private fun GalleryAspectRatioSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.image_gallery_grid_mode))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ExpressiveFilterChip(
-                selected = !aspectRatio,
-                onClick = { onAspectRatioChange(false) },
-                label = { Text(stringResource(R.string.image_gallery_view_mode_square)) }
-            )
-            ExpressiveFilterChip(
-                selected = aspectRatio,
-                onClick = { onAspectRatioChange(true) },
-                label = { Text(stringResource(R.string.image_gallery_view_mode_aspect)) }
+        ExpressiveSegmentedRow(
+            options = listOf(false, true),
+            selectedOption = aspectRatio,
+            onOptionSelected = onAspectRatioChange,
+            modifier = Modifier.fillMaxWidth()
+        ) { aspect ->
+            Text(
+                stringResource(
+                    if (aspect) R.string.image_gallery_view_mode_aspect else R.string.image_gallery_view_mode_square
+                ),
+                maxLines = 1
             )
         }
     }
@@ -227,11 +226,12 @@ private fun GalleryAspectRatioSection(
 @Composable
 private fun GallerySortSection(
     preferences: FileListingPreferences,
+    includeFileCounts: Boolean,
     onSortChange: (FileSortOption) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.action_sort))
-        FileSortOption.entries.chunked(2).forEach { options ->
+        sortOptionsFor(includeFileCounts).chunked(2).forEach { options ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEach { option ->
                     SortChip(
@@ -253,26 +253,23 @@ private fun GalleryGroupingSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.image_gallery_grouping))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CategoryGrouping.entries.forEach { mode ->
-                ExpressiveFilterChip(
-                    selected = grouping == mode,
-                    onClick = { onGroupingChange(mode) },
-                    label = {
-                        Text(
-                            when (mode) {
-                                CategoryGrouping.NONE -> "None"
-                                CategoryGrouping.DAY -> "Day"
-                                CategoryGrouping.WEEK -> "Week"
-                                CategoryGrouping.MONTH -> "Month"
-                            }
-                        )
+        ExpressiveSegmentedRow(
+            options = CategoryGrouping.entries,
+            selectedOption = grouping,
+            onOptionSelected = onGroupingChange,
+            modifier = Modifier.fillMaxWidth()
+        ) { mode ->
+            Text(
+                stringResource(
+                    when (mode) {
+                        CategoryGrouping.NONE -> R.string.category_group_none
+                        CategoryGrouping.DAY -> R.string.category_group_day
+                        CategoryGrouping.WEEK -> R.string.category_group_week
+                        CategoryGrouping.MONTH -> R.string.category_group_month
                     }
-                )
-            }
+                ),
+                maxLines = 1
+            )
         }
     }
 }
@@ -283,31 +280,19 @@ private fun GalleryDetailsSection(
     isVideoGallery: Boolean,
     onShowDetailsChange: (Boolean) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.image_gallery_show_file_details),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = stringResource(
-                    when {
-                        isVideoGallery ->
-                            R.string.video_gallery_show_file_details_description
-                        else ->
-                            R.string.image_gallery_show_file_details_description
-                    }
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        ExpressiveSwitch(checked = showDetails, onCheckedChange = onShowDetailsChange)
-    }
+    ArcileToggleRow(
+        title = stringResource(R.string.image_gallery_show_file_details),
+        description = stringResource(
+            if (isVideoGallery) {
+                R.string.video_gallery_show_file_details_description
+            } else {
+                R.string.image_gallery_show_file_details_description
+            }
+        ),
+        checked = showDetails,
+        onCheckedChange = onShowDetailsChange,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
 }
 
 @Composable

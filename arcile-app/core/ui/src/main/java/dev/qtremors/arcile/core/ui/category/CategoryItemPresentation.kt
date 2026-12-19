@@ -1,6 +1,14 @@
 package dev.qtremors.arcile.core.ui.category
 
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import dev.qtremors.arcile.core.ui.lists.FileRowText
+import dev.qtremors.arcile.core.ui.lists.FileSelectedBadge
+import dev.qtremors.arcile.core.ui.lists.scaled
+import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -21,9 +29,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,14 +45,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 
 data class CategoryItemInfo(
     val title: String,
-    val detailLines: List<String> = emptyList()
+    val detailLines: List<String> = emptyList(),
+    /** Shown at the end of the first detail line in a list row, as file rows show dates. */
+    val timestamp: String = ""
 )
 
+/**
+ * A category library's list row, laid out and selected like the browser's file rows: the same
+ * name and detail styles, the date at the end of the first detail line, and a check on the
+ * preview when selected. Extra [CategoryItemInfo.detailLines] go on lines of their own.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CategoryListItem(
@@ -58,53 +76,87 @@ fun CategoryListItem(
     zoom: Float = 1f,
     preview: @Composable BoxScope.() -> Unit
 ) {
+    val inset by animateDpAsState(
+        targetValue = if (selected) 8.dp else 0.dp,
+        animationSpec = ArcileMotion.rememberSpring(stiffness = Spring.StiffnessMediumLow),
+        label = "categoryListItemInset"
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val reducedMotion = LocalReducedMotionEnabled.current
     val scale by animateFloatAsState(
-        targetValue = if (selected) 0.98f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        targetValue = if (pressed && !reducedMotion) 0.98f else 1f,
+        animationSpec = ArcileMotion.rememberPressSpring(),
         label = "categoryListItemScale"
     )
-    Row(
+    val iconSize = (48.dp * zoom).coerceIn(40.dp, 64.dp)
+    val contentPadding = (16.dp * zoom).coerceIn(12.dp, 20.dp)
+    val titleStyle = MaterialTheme.typography.titleMedium.scaled(zoom).copy(fontWeight = FontWeight.Medium)
+    val supportStyle = MaterialTheme.typography.bodySmall.scaled(zoom)
+        .copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val itemShape = if (selected || highlighted) MaterialTheme.shapes.large else MaterialTheme.shapes.extraLarge
+    val details = info.detailLines.filter(String::isNotBlank)
+    Surface(
+        shape = itemShape,
+        color = when {
+            selected -> MaterialTheme.colorScheme.primaryContainer
+            highlighted -> MaterialTheme.colorScheme.secondaryContainer
+            else -> Color.Transparent
+        },
         modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer(scaleX = scale, scaleY = scale)
-            .clip(MaterialTheme.shapes.extraLarge)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .background(
-                when {
-                    selected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                    highlighted -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
-                    else -> Color.Transparent
-                }
+            // The spring overshoots past zero on the way out; padding can't be negative.
+            .padding(horizontal = inset.coerceAtLeast(0.dp), vertical = (inset / 2).coerceAtLeast(0.dp))
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(itemShape)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                hapticFeedbackEnabled = false,
+                onClick = onClick,
+                onLongClick = onLongClick
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size((48f * zoom).dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center,
-            content = preview
-        )
-        Spacer(Modifier.width(16.dp))
-        CategoryItemText(
-            info = info,
-            emphasized = selected || highlighted,
-            modifier = Modifier.weight(1f)
-        )
-        if (selected) {
-            Icon(
-                Icons.Default.CheckCircle,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(24.dp)
-            )
+                .fillMaxWidth()
+                .padding(horizontal = contentPadding, vertical = contentPadding * 0.75f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(iconSize)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                    content = preview
+                )
+                if (selected) FileSelectedBadge(Modifier.align(Alignment.BottomEnd))
+            }
+            Spacer(Modifier.width(contentPadding))
+            Column(Modifier.weight(1f)) {
+                FileRowText(
+                    name = info.title,
+                    subtitle = details.firstOrNull().orEmpty(),
+                    timestamp = info.timestamp,
+                    titleStyle = titleStyle,
+                    supportStyle = supportStyle,
+                    nameMaxLines = 1,
+                    marquee = false
+                )
+                details.drop(1).forEach { line ->
+                    Text(
+                        text = line,
+                        style = supportStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -125,10 +177,7 @@ fun CategoryGridItem(
 ) {
     val scale by animateFloatAsState(
         targetValue = if (selected) 0.92f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = ArcileMotion.spatialSpring(),
         label = "categoryGridItemScale"
     )
     val shape = ExpressiveShapes.medium
@@ -136,17 +185,19 @@ fun CategoryGridItem(
         .fillMaxWidth()
         .graphicsLayer(scaleX = scale, scaleY = scale)
         .clip(shape)
-        .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+        .combinedClickable(
+                hapticFeedbackEnabled = false,
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
     if (showInfo) {
-        Card(
+        Surface(
             shape = shape,
-            colors = CardDefaults.cardColors(
-                containerColor = when {
-                    selected -> MaterialTheme.colorScheme.primaryContainer
-                    highlighted -> MaterialTheme.colorScheme.secondaryContainer
-                    else -> MaterialTheme.colorScheme.surfaceContainer
-                }
-            ),
+            color = when {
+                selected -> MaterialTheme.colorScheme.primaryContainer
+                highlighted -> MaterialTheme.colorScheme.secondaryContainer
+                else -> MaterialTheme.colorScheme.surfaceContainer
+            },
             modifier = itemModifier
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -220,7 +271,7 @@ private fun BoxScope.CategorySelectionOverlay(selected: Boolean) {
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    Icons.Default.CheckCircle,
+                    Icons.Default.Check,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp)
                 )
@@ -239,15 +290,13 @@ fun CategoryFolderGridItem(
     preview: @Composable BoxScope.() -> Unit
 ) {
     val shape = ExpressiveShapes.large
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
         shape = shape,
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .arcileCombinedClickable(onLongClick = onLongClick, onClick = onClick)
     ) {
         Column(Modifier.fillMaxWidth()) {
             Box(
@@ -255,7 +304,7 @@ fun CategoryFolderGridItem(
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(ArcileSurfaces.placeholder),
                 contentAlignment = Alignment.Center,
                 content = preview
             )
@@ -273,20 +322,20 @@ fun CategoryFolderGridItem(
 @Composable
 fun CategorySectionHeader(
     title: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** 16 dp for edge-to-edge lists; 0 inside a grid that already pads its sides, so the pill lines up with the tiles. */
+    horizontalPadding: Dp = 16.dp
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = horizontalPadding, vertical = 8.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.primary,
-            tonalElevation = 3.dp,
-            shadowElevation = 2.dp
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         ) {
             Text(
                 text = title,
@@ -310,7 +359,10 @@ private fun CategoryItemText(
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            // A fixed width: laid out at its measured width, a right-to-left name ending in ".txt"
+            // came out narrower than the text and was cut to "name.t…" with room to spare.
+            modifier = Modifier.fillMaxWidth()
         )
         info.detailLines.filter(String::isNotBlank).forEach { line ->
             Text(

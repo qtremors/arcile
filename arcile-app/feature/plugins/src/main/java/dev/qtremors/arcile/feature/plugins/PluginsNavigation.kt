@@ -5,9 +5,9 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import dev.qtremors.arcile.feature.plugins.ui.PluginsScreen
 import dev.qtremors.arcile.navigation.AppRoutes
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 fun NavGraphBuilder.registerPluginsRoute(
     enterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition,
@@ -17,7 +17,7 @@ fun NavGraphBuilder.registerPluginsRoute(
     onNavigateBack: () -> Unit,
     onInstallUpdate: (String) -> Unit
 ) {
-    composable<AppRoutes.Plugins>(
+    depthComposable<AppRoutes.Plugins>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,

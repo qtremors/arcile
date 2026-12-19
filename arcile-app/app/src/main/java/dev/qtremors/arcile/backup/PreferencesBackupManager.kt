@@ -4,6 +4,7 @@ import dev.qtremors.arcile.core.runtime.di.ArcileDispatchers
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -26,6 +27,8 @@ import dev.qtremors.arcile.core.ui.backup.PreferencesBackupOperationResult
 import dev.qtremors.arcile.core.ui.backup.PreferencesBackupPreview
 import dev.qtremors.arcile.core.ui.theme.AccentColor
 import dev.qtremors.arcile.core.ui.theme.ThemeMode
+import dev.qtremors.arcile.core.ui.theme.ThemePresetMapCodec
+import dev.qtremors.arcile.core.ui.theme.CustomThemeCodec
 import dev.qtremors.arcile.core.ui.theme.UiPreferencesStore
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
 import dev.qtremors.arcile.core.ui.theme.dataStore as themeDataStore
@@ -101,7 +104,11 @@ class PreferencesBackupManager @Inject constructor(
             context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
                 output.write(encodedPayload)
             } ?: error("Unable to open backup destination")
-            PreferencesBackupOperationResult(items = payload.toExportItems(), failures = failures)
+            PreferencesBackupOperationResult(
+                items = payload.toExportItems(),
+                failures = failures,
+                fileName = displayName(uri)
+            )
         }
     }
 
@@ -241,6 +248,12 @@ class PreferencesBackupManager @Inject constructor(
         return output.toByteArray()
     }
 
+    private fun displayName(uri: Uri): String? = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
+        }
+    }.getOrNull()
+
     private fun livePreferenceStores(): Map<String, DataStore<Preferences>> = linkedMapOf(
         "browser_prefs" to context.filePreferencesDataStore,
         "browser_tabs" to context.browserTabsDataStore,
@@ -273,16 +286,16 @@ class PreferencesBackupManager @Inject constructor(
         stores.any { it.name == storeName } || (storeName == THEME_STORE_NAME && uiPreferences != null)
 
     private fun String.displayName(): String = when (this) {
-        "browser_prefs" -> "Browser preferences"
-        "browser_tabs" -> "Browser tabs"
-        "quick_access_prefs" -> "Quick Access"
-        "storage_classifications_prefs" -> "Storage classifications"
-        "onboarding_prefs" -> "Onboarding state"
-        "theme_prefs" -> "Theme and appearance"
-        "activity_log" -> "Activity log"
-        "storage_cleaner_prefs" -> "Storage Cleaner rules"
-        "utility_prefs" -> "Home tools"
-        "onlyfiles_security" -> "OnlyFiles preferences"
+        "browser_prefs" -> context.getString(R.string.backup_part_browsing)
+        "browser_tabs" -> context.getString(R.string.backup_part_tabs)
+        "quick_access_prefs" -> context.getString(R.string.backup_part_quick_access)
+        "storage_classifications_prefs" -> context.getString(R.string.backup_part_storage_types)
+        "onboarding_prefs" -> context.getString(R.string.backup_part_setup)
+        "theme_prefs" -> context.getString(R.string.backup_part_appearance)
+        "activity_log" -> context.getString(R.string.backup_part_activity)
+        "storage_cleaner_prefs" -> context.getString(R.string.backup_part_cleaner)
+        "utility_prefs" -> context.getString(R.string.backup_part_home)
+        "onlyfiles_security" -> context.getString(R.string.backup_part_onlyfiles)
         else -> this
     }
 
@@ -358,11 +371,16 @@ private data class PreferencesBackupStore(
 private data class ThemeBackupState(
     val themeMode: String,
     val accentColor: String,
+    /** Added in 2.6.2. */
+    val customAccentColorHex: String? = null,
     val harmonizeColors: Boolean,
     val vibrationsEnabled: Boolean,
     val doubleLineFilenames: Boolean,
     val marqueeFilenames: Boolean,
     val landscapeDualPaneEnabled: Boolean = false,
+    /** Added in 2.6.2. */
+    val secondPaneStart: String? = null,
+    val secondPaneFolder: String? = null,
     /** Pre-2.4.6 single switch; still written so older builds restore a sensible value. */
     val folderIconsEnabled: Boolean = false,
     val specialFolderIconsEnabled: Boolean? = null,
@@ -373,17 +391,26 @@ private data class ThemeBackupState(
     val showTime: Boolean = true,
     val themePreset: String,
     val customPrimaryColorHex: String,
-    val customBackgroundColorHex: String
+    val customBackgroundColorHex: String,
+    /** Added in 2.5.8; older backups stored pure black as the "OLED" mode, which still reads. */
+    val pureBlack: Boolean? = null,
+    val themeDarkStyles: String? = null,
+    val themeAccents: String? = null,
+    val customThemes: String? = null,
+    val activeCustomThemeId: String? = null
 )
 
 private fun UiPreferences.toBackupState(): ThemeBackupState = ThemeBackupState(
     themeMode = themeMode.name,
     accentColor = accentColor.name,
+    customAccentColorHex = customAccentColorHex,
     harmonizeColors = harmonizeColors,
     vibrationsEnabled = vibrationsEnabled,
     doubleLineFilenames = doubleLineFilenames,
     marqueeFilenames = marqueeFilenames,
     landscapeDualPaneEnabled = landscapeDualPaneEnabled,
+    secondPaneStart = secondPaneStart.name,
+    secondPaneFolder = secondPaneFolder,
     folderIconsEnabled = specialFolderIconsEnabled || appFolderIconsEnabled,
     specialFolderIconsEnabled = specialFolderIconsEnabled,
     appFolderIconsEnabled = appFolderIconsEnabled,
@@ -393,18 +420,26 @@ private fun UiPreferences.toBackupState(): ThemeBackupState = ThemeBackupState(
     showTime = fileDetails.time,
     themePreset = themePreset.name,
     customPrimaryColorHex = customPrimaryColorHex,
-    customBackgroundColorHex = customBackgroundColorHex
+    customBackgroundColorHex = customBackgroundColorHex,
+    pureBlack = pureBlack,
+    themeDarkStyles = ThemePresetMapCodec.encode(themeDarkStyles),
+    themeAccents = ThemePresetMapCodec.encode(themeAccents),
+    customThemes = CustomThemeCodec.encode(customThemes),
+    activeCustomThemeId = activeCustomThemeId
 )
 
 private fun ThemeBackupState.toPreferences(): Preferences {
     val preferences = emptyPreferences().toMutablePreferences()
     preferences[UiPreferencesStore.THEME_MODE_KEY] = themeMode
     preferences[UiPreferencesStore.ACCENT_COLOR_KEY] = accentColor
+    customAccentColorHex?.let { preferences[UiPreferencesStore.CUSTOM_ACCENT_KEY] = it }
     preferences[UiPreferencesStore.HARMONIZE_COLORS_KEY] = harmonizeColors
     preferences[UiPreferencesStore.VIBRATIONS_ENABLED_KEY] = vibrationsEnabled
     preferences[UiPreferencesStore.DOUBLE_LINE_FILENAMES_KEY] = doubleLineFilenames
     preferences[UiPreferencesStore.MARQUEE_FILENAMES_KEY] = marqueeFilenames
     preferences[UiPreferencesStore.LANDSCAPE_DUAL_PANE_KEY] = landscapeDualPaneEnabled
+    secondPaneStart?.let { preferences[UiPreferencesStore.SECOND_PANE_START_KEY] = it }
+    secondPaneFolder?.let { preferences[UiPreferencesStore.SECOND_PANE_FOLDER_KEY] = it }
     preferences[UiPreferencesStore.SPECIAL_FOLDER_ICONS_KEY] = specialFolderIconsEnabled ?: folderIconsEnabled
     preferences[UiPreferencesStore.APP_FOLDER_ICONS_KEY] = appFolderIconsEnabled ?: folderIconsEnabled
     preferences[UiPreferencesStore.SHOW_ITEM_COUNT_KEY] = showItemCount
@@ -414,5 +449,10 @@ private fun ThemeBackupState.toPreferences(): Preferences {
     preferences[UiPreferencesStore.THEME_PRESET_KEY] = themePreset
     preferences[UiPreferencesStore.CUSTOM_PRIMARY_KEY] = customPrimaryColorHex
     preferences[UiPreferencesStore.CUSTOM_BACKGROUND_KEY] = customBackgroundColorHex
+    pureBlack?.let { preferences[UiPreferencesStore.PURE_BLACK_KEY] = it }
+    themeDarkStyles?.let { preferences[UiPreferencesStore.THEME_DARK_STYLES_KEY] = it }
+    themeAccents?.let { preferences[UiPreferencesStore.THEME_ACCENTS_KEY] = it }
+    customThemes?.let { preferences[UiPreferencesStore.CUSTOM_THEMES_KEY] = it }
+    activeCustomThemeId?.let { preferences[UiPreferencesStore.ACTIVE_CUSTOM_THEME_KEY] = it }
     return preferences.toPreferences()
 }

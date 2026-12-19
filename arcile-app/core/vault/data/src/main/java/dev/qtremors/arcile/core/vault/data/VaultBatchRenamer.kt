@@ -33,7 +33,6 @@ internal class VaultBatchRenamer(private val session: VaultSessionRecord) {
         val groups = groupItems(items)
         val prepared = mutableListOf<VaultPreparedDirectory>()
         val results = mutableMapOf<NodeId, VaultNodeMetadata>()
-        val modifiedAt = System.currentTimeMillis()
         try {
             for ((parentId, siblings) in groups) {
                 currentCoroutineContext().ensureActive()
@@ -43,7 +42,7 @@ internal class VaultBatchRenamer(private val session: VaultSessionRecord) {
                     val finalEntries = snapshot.entries.map { existing ->
                         val name = proposed[existing.nodeId] ?: return@map existing
                         val updated = if (name == existing.name) existing
-                        else existing.copy(name = name, modifiedAtMillis = modifiedAt)
+                        else existing.copy(name = name)
                         results[existing.nodeId] = updated.toMetadata(session.id, parentId)
                         updated
                     }

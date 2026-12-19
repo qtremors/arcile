@@ -12,7 +12,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.StorageNodeRef
@@ -21,6 +20,7 @@ import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.core.ui.clipboardStoredFeedback
 import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import kotlinx.coroutines.launch
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 sealed interface GalleryDestination {
     data class ViewMedia(
@@ -39,9 +39,11 @@ fun NavGraphBuilder.registerMediaGalleryRoute(
     onDestination: (GalleryDestination) -> Unit,
     onShareSelected: suspend (List<FileModel>) -> Boolean,
     onOpenWith: (FileModel) -> Unit,
+    onOpenAs: (FileModel, dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit = { _, _ -> },
+    onSendToOnlyFiles: (List<String>) -> Unit = {},
     onFeedback: (ArcileFeedbackEvent) -> Unit = {}
 ) {
-    composable<AppRoutes.MediaGallery>(
+    depthComposable<AppRoutes.MediaGallery>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,
@@ -106,7 +108,12 @@ fun NavGraphBuilder.registerMediaGalleryRoute(
                     viewModel.clearSelection()
                 },
                 openProperties = viewModel::openPropertiesForSelection,
-                dismissProperties = viewModel::dismissProperties
+                dismissProperties = viewModel::dismissProperties,
+                openAs = { type ->
+                    state.files.singleOrNull { it.reference in state.selectedFiles }?.let { onOpenAs(it, type) }
+                    viewModel.clearSelection()
+                },
+                sendToOnlyFiles = { onSendToOnlyFiles(state.selectedFiles.toList()) }
             ),
             deleteActions = GalleryDeleteActions(
                 request = viewModel::requestDeleteSelected,
@@ -171,7 +178,7 @@ fun NavGraphBuilder.registerImageViewerRoute(
     onShareFile: (FileModel, Boolean) -> Unit,
     onOpenFileWith: (FileModel, Boolean) -> Unit
 ) {
-    composable<AppRoutes.ImageViewer>(
+    depthComposable<AppRoutes.ImageViewer>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,

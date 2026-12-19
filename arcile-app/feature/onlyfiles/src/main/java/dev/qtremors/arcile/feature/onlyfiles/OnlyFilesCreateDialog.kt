@@ -1,8 +1,9 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,11 +11,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.FolderOpen
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,9 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.vault.domain.VaultLocationKind
-import dev.qtremors.arcile.core.ui.ExpressiveSelectorCard
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
 @Composable
 internal fun CreateVaultDialog(
@@ -47,6 +45,7 @@ internal fun CreateVaultDialog(
         (!weak || shortAccepted)
     
     AlertDialog(
+        fitsAboveKeyboard = true,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.onlyfiles_create_title)) },
         text = {
@@ -56,7 +55,7 @@ internal fun CreateVaultDialog(
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.onlyfiles_name)) },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth()
                 )
                 PasswordField(password, { password = it }, reveal, { reveal = !reveal })
@@ -73,33 +72,36 @@ internal fun CreateVaultDialog(
                     style = MaterialTheme.typography.titleSmall
                 )
                 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ExpressiveSelectorCard(
-                        selected = locationKind == VaultLocationKind.APP_PRIVATE,
-                        onClick = { locationKind = VaultLocationKind.APP_PRIVATE },
-                        icon = Icons.Default.Lock,
-                        title = stringResource(R.string.onlyfiles_app_storage),
-                        modifier = Modifier.weight(1f)
-                    )
-                    ExpressiveSelectorCard(
-                        selected = locationKind == VaultLocationKind.USER_FOLDER,
-                        onClick = { locationKind = VaultLocationKind.USER_FOLDER },
-                        icon = Icons.Outlined.FolderOpen,
-                        title = stringResource(R.string.onlyfiles_user_folder),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                val locationKinds = listOf(VaultLocationKind.APP_PRIVATE, VaultLocationKind.USER_FOLDER)
+                ConnectedChoiceRow(
+                    options = listOf(
+                        stringResource(R.string.onlyfiles_app_storage),
+                        stringResource(R.string.onlyfiles_user_folder)
+                    ),
+                    selectedIndex = locationKinds.indexOf(locationKind),
+                    onSelect = { locationKind = locationKinds[it] },
+                    leadingIcons = listOf(Icons.Default.Lock, Icons.Outlined.FolderOpen),
+                    equalWidth = true
+                )
                 
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(stringResource(R.string.onlyfiles_folder_storage_note), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.onlyfiles_uninstall_warning), style = MaterialTheme.typography.bodySmall)
+                // Only the chosen option's consequence, so the two never read as both applying.
+                Text(
+                    stringResource(
+                        if (locationKind == VaultLocationKind.APP_PRIVATE) R.string.onlyfiles_uninstall_warning
+                        else R.string.onlyfiles_folder_storage_note
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         },
         confirmButton = {
-            Button(
+            DialogConfirmButton(
+                text = stringResource(
+                        if (locationKind == VaultLocationKind.APP_PRIVATE) R.string.onlyfiles_create_action
+                        else R.string.onlyfiles_choose_folder
+                    ),
                 onClick = {
                     if (locationKind == VaultLocationKind.APP_PRIVATE) {
                         onCreateAppPrivate(name.trim(), password)
@@ -107,32 +109,9 @@ internal fun CreateVaultDialog(
                         onChooseFolder(name.trim(), password)
                     }
                 },
-                enabled = valid,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(enabled = valid) {
-                    if (locationKind == VaultLocationKind.APP_PRIVATE) {
-                        onCreateAppPrivate(name.trim(), password)
-                    } else {
-                        onChooseFolder(name.trim(), password)
-                    }
-                }
-            ) {
-                Text(
-                    stringResource(
-                        if (locationKind == VaultLocationKind.APP_PRIVATE) R.string.onlyfiles_create_action
-                        else R.string.onlyfiles_choose_folder
-                    )
-                )
-            }
+                enabled = valid
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) {
-                Text(stringResource(R.string.onlyfiles_cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel)) }
     )
 }

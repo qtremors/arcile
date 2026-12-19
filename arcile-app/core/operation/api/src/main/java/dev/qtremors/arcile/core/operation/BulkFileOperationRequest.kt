@@ -33,7 +33,9 @@ data class BulkFileOperationRequest(
     val archiveCompressionLevel: ArchiveCompressionLevel? = null,
     val importItems: List<SaveToArcileImportItem> = emptyList(),
     val presentationOwnerId: String? = null,
-    val clipboardSessionId: String? = null
+    val clipboardSessionId: String? = null,
+    /** New file name for each source path of a [BulkFileOperationType.BATCH_RENAME]. */
+    val renames: Map<String, String> = emptyMap()
 ) {
     val sourceRefs: List<StorageNodeRef>
         get() = sourcePaths.mapNotNull { runCatching { StorageNodeRef.local(it) }.getOrNull() }

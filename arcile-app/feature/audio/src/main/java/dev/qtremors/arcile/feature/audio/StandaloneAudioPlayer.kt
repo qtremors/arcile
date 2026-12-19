@@ -8,7 +8,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -29,6 +28,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import dev.qtremors.arcile.core.storage.domain.FileModel
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @androidx.compose.runtime.Composable
@@ -67,7 +67,7 @@ internal fun StandaloneAudioPlayer(
     )
     val usesFullWindow = presentation != AudioPlayerPresentation.MINI
     val backdropAlpha by playerTransition.animateFloat(
-        transitionSpec = { tween(durationMillis = 220) },
+        transitionSpec = { ArcileMotion.tween(durationMillis = 220) },
         label = "audio-player-backdrop"
     ) { isExpanded ->
         if (isExpanded) 1f else 0f

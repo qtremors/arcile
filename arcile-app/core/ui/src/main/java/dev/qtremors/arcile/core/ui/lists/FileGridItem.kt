@@ -1,6 +1,5 @@
 package dev.qtremors.arcile.core.ui.lists
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -19,9 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,7 +51,6 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.getFileIconVector
 import dev.qtremors.arcile.core.ui.image.ArchiveEntryThumbnailData
 import dev.qtremors.arcile.core.ui.image.ThumbnailPolicy
-import dev.qtremors.arcile.core.ui.image.ThumbnailPolicyInput
 import dev.qtremors.arcile.core.ui.image.ThumbnailTargetSize
 import dev.qtremors.arcile.core.ui.image.buildThumbnailImageRequest
 import dev.qtremors.arcile.core.ui.rememberDateTimeFormatter
@@ -64,6 +60,8 @@ import dev.qtremors.arcile.core.ui.theme.LocalSpecialFolderIconsEnabled
 import dev.qtremors.arcile.core.ui.theme.LocalFileDetailVisibility
 import dev.qtremors.arcile.core.ui.theme.LocalMarqueeFilenames
 import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
+import dev.qtremors.arcile.core.ui.fileNameSemantics
+import dev.qtremors.arcile.core.ui.withFileNameBreaks
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -115,7 +113,7 @@ fun FileGridItem(
     isInSelectionMode: Boolean = false,
     presentation: FileItemPresentation = FileItemPresentation(),
     itemIndex: Int = 0,
-    visibleRange: IntRange? = null,
+    visibleRange: () -> IntRange? = NoVisibleRange,
     thumbnailPolicy: ThumbnailPolicy = remember { ThumbnailPolicy() },
     onOpenDirectly: () -> Unit = {},
     onToggleSelectionDirectly: () -> Unit = {}
@@ -136,22 +134,20 @@ fun FileGridItem(
     val reducedMotion = LocalReducedMotionEnabled.current
     val scale by animateFloatAsState(
         targetValue = if (isPressed && !reducedMotion) 0.95f else 1f,
-        animationSpec = ArcileMotion.rememberSpring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = ArcileMotion.rememberPressSpring(),
         label = "gridItemScale"
     )
-    val subtitleText = presentation.contextLabel?.invoke(file) ?: row.displaySubtitle()
+    val subtitleText = presentation.subtitle(file, row)
     val details = LocalFileDetailVisibility.current
-    val visibleSubtitle = presentation.contextLabel?.invoke(file) ?: row.displaySubtitle(details)
-    val visibleTimestamp = row.displayTimestamp(details)
+    val visibleSubtitle = presentation.subtitle(file, row, details)
+    // A grid cell has room for the date or the time, not both; the date says more.
+    val visibleTimestamp = row.displayTimestamp(if (details.date) details.copy(time = false) else details)
     val itemShape = if (isSelected || isHighlighted) MaterialTheme.shapes.large else MaterialTheme.shapes.extraLarge
     val shouldOpenThumbnailInSelection = presentation.openFileFromThumbnailInSelectionMode &&
         isInSelectionMode &&
         !file.isDirectory
 
-    Card(
+    Surface(
         modifier = modifier
             .then(
                 if (isHighlighted) Modifier.testTag("highlighted_file_${file.reference}")
@@ -179,15 +175,13 @@ fun FileGridItem(
                 onLongClick = onLongClick
             ),
         shape = itemShape,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) {
+        color = if (isSelected) {
                 MaterialTheme.colorScheme.primaryContainer
             } else if (isHighlighted) {
                 MaterialTheme.colorScheme.secondaryContainer
             } else {
                 MaterialTheme.colorScheme.surfaceContainer
             }
-        )
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             FileGridPreview(
@@ -207,16 +201,16 @@ fun FileGridItem(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = file.name,
+                        text = file.name.withFileNameBreaks(),
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = if (doubleLineEnabled && !marqueeEnabled) 2 else 1,
                         overflow = if (marqueeEnabled) TextOverflow.Clip else TextOverflow.Ellipsis,
-                        modifier = if (marqueeEnabled) Modifier.basicMarquee() else Modifier
+                        modifier = Modifier.fileNameSemantics(file.name).then(if (marqueeEnabled) Modifier.basicMarquee() else Modifier)
                     )
                     val lines = gridDetailLines(
                         subtitle = visibleSubtitle,
                         timestamp = visibleTimestamp,
-                        subtitleSlot = presentation.contextLabel != null || details.showsStats,
+                        subtitleSlot = presentation.contextLabel != null || presentation.locationLabel != null || details.showsStats,
                         timestampSlot = details.showsTimestamp
                     )
                     for (detail in lines) {
@@ -239,7 +233,7 @@ private fun FileGridPreview(
     row: FileRowUiModel,
     presentation: FileItemPresentation,
     itemIndex: Int,
-    visibleRange: IntRange?,
+    visibleRange: () -> IntRange?,
     thumbnailPolicy: ThumbnailPolicy,
     isSelected: Boolean,
     shouldOpenDirectly: Boolean,
@@ -257,16 +251,17 @@ private fun FileGridPreview(
             }
         )
     ) {
-        val shouldLoadThumbnail = row.canShowThumbnail && thumbnailPolicy.shouldLoad(
-            ThumbnailPolicyInput(
-                userEnabled = presentation.showThumbnails,
-                viewMode = FileViewMode.GRID,
-                thumbnailSizePx = row.thumbnailSizePx,
-                itemIndex = itemIndex,
-                visibleRange = visibleRange,
-                isOperationActive = presentation.thumbnailLoadingPaused,
-                key = row.thumbnailKey
-            )
+        val suppliedData = presentation.thumbnailData?.invoke(file, row.thumbnailSizePx)
+        val policy = if (suppliedData is dev.qtremors.arcile.core.storage.domain.SensitiveThumbnailRequest) {
+            ThumbnailPolicy.Sensitive
+        } else thumbnailPolicy
+        val shouldLoadThumbnail = rememberShouldLoadThumbnail(
+            row = row,
+            viewMode = FileViewMode.GRID,
+            presentation = presentation,
+            itemIndex = itemIndex,
+            visibleRange = visibleRange,
+            thumbnailPolicy = policy
         )
         if (shouldLoadThumbnail) {
             val archiveData = ArchiveEntryThumbnailData.fromVirtualPath(
@@ -274,7 +269,6 @@ private fun FileGridPreview(
                 sizeBytes = file.size,
                 lastModifiedMillis = file.lastModified
             )
-            val suppliedData = presentation.thumbnailData?.invoke(file, row.thumbnailSizePx)
             val cacheKey = (suppliedData as? dev.qtremors.arcile.core.storage.domain.SensitiveThumbnailRequest)?.memoryCacheKey
                 ?: archiveData?.cacheKey ?: row.thumbnailKey.variantKey(row.thumbnailSizePx).cacheKey
             val data = suppliedData ?: row.thumbnailRequestData(archiveData)
@@ -283,12 +277,12 @@ private fun FileGridPreview(
             }
             val painter = rememberAsyncImagePainter(
                 model = request,
-                onLoading = { thumbnailPolicy.recordInFlight(row.thumbnailKey, row.thumbnailSizePx) },
+                onLoading = { policy.recordInFlight(row.thumbnailKey, row.thumbnailSizePx) },
                 onSuccess = {
-                    thumbnailPolicy.clearFailure(row.thumbnailKey)
-                    thumbnailPolicy.recordLoaded(row.thumbnailKey, row.thumbnailSizePx)
+                    policy.clearFailure(row.thumbnailKey)
+                    policy.recordLoaded(row.thumbnailKey, row.thumbnailSizePx)
                 },
-                onError = { thumbnailPolicy.recordFailure(row.thumbnailKey, row.thumbnailSizePx) }
+                onError = { policy.recordFailure(row.thumbnailKey, row.thumbnailSizePx) }
             )
             val painterState by painter.state.collectAsState()
             if (painterState is AsyncImagePainter.State.Empty ||
@@ -314,9 +308,9 @@ private fun FileGridPreview(
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(28.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.CheckCircle,
+                    imageVector = Icons.Default.Check,
                     contentDescription = stringResource(R.string.item_selected_label),
-                    modifier = Modifier.fillMaxSize().padding(4.dp)
+                    modifier = Modifier.fillMaxSize().padding(5.dp)
                 )
             }
         }

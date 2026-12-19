@@ -1,9 +1,7 @@
 package dev.qtremors.arcile.feature.videoplayer
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -32,46 +29,42 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.ClosedCaptionOff
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -83,21 +76,18 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.SensitiveThumbnailRequest
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.image.ThumbnailKey
 import dev.qtremors.arcile.core.ui.image.buildThumbnailImageRequest
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.ui.theme.menuGroupFirst
-import dev.qtremors.arcile.core.ui.theme.menuGroupLast
-import dev.qtremors.arcile.core.ui.theme.menuGroupMiddle
-import dev.qtremors.arcile.core.ui.theme.menuGroupSingle
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import kotlinx.coroutines.launch
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowExtraAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import androidx.compose.material3.IconButtonDefaults
 
 internal data class VideoViewerChromeActions(
     val onPageSelected: suspend (Int) -> Unit,
@@ -111,7 +101,8 @@ internal data class VideoViewerChromeActions(
     val onSeek: (Long) -> Unit,
     val onScrubStateChange: (Boolean) -> Unit,
     val onResizeModeToggle: () -> Unit,
-    val onToggleThumbnails: () -> Unit = {}
+    val onToggleThumbnails: () -> Unit = {},
+    val onToggleSubtitles: () -> Unit = {}
 )
 
 private val LandscapeThumbnailStripWidth = 56.dp
@@ -130,79 +121,18 @@ internal fun VideoViewerTopChrome(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val windowSize = LocalWindowInfo.current.containerSize
-    val isLandscape = windowSize.width > windowSize.height
-    AnimatedVisibility(
+    dev.qtremors.arcile.core.ui.viewer.ImageViewerTopChrome(
         visible = visible,
-        enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-        exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
-                .padding(
-                    start = 16.dp,
-                    end = if (isLandscape && showThumbnails) {
-                        LandscapeChromeEndPadding
-                    } else {
-                        16.dp
-                    },
-                    top = 12.dp,
-                    bottom = 12.dp
-                )
-        ) {
-            IconButton(
-                onClick = onNavigateBack,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.5f))
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    tint = Color.White
-                )
-            }
-            if (currentFile != null) {
-                Column(
-                    horizontalAlignment = Alignment.Start,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(start = 56.dp, end = 4.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.Black.copy(alpha = 0.5f))
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    val titleText = currentFile.name
-                    Text(
-                        text = if (titleText.isBlank()) positionText else "$positionText • $titleText",
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                        overflow = if (marqueeEnabled) TextOverflow.Clip else TextOverflow.Ellipsis,
-                        modifier = if (marqueeEnabled) Modifier.basicMarquee() else Modifier
-                    )
-                    if (dateText.isNotEmpty() || resolutionText.isNotEmpty() || sizeText.isNotEmpty()) {
-                        Text(
-                            text = listOf(resolutionText, sizeText, dateText)
-                                .filter { it.isNotBlank() }
-                                .joinToString(" • "),
-                            color = Color.White.copy(alpha = 0.7f),
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = if (marqueeEnabled) TextOverflow.Clip else TextOverflow.Ellipsis,
-                            modifier = if (marqueeEnabled) Modifier.basicMarquee() else Modifier
-                        )
-                    }
-                }
-            }
-        }
-    }
+        currentFile = currentFile,
+        positionText = positionText,
+        dateText = dateText,
+        resolutionText = resolutionText,
+        sizeText = sizeText,
+        marqueeEnabled = marqueeEnabled,
+        modifier = modifier,
+        reserveStripSpace = showThumbnails,
+        onBack = onNavigateBack
+    )
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -231,7 +161,9 @@ internal fun VideoViewerBottomChrome(
     modifier: Modifier = Modifier,
     showThumbnails: Boolean = true,
     thumbnailData: ((FileModel, Int) -> SensitiveThumbnailRequest?)? = null,
-    canShowMetadata: Boolean = !readOnly
+    canShowMetadata: Boolean = !readOnly,
+    subtitles: VideoSubtitleTracks = VideoSubtitleTracks.None,
+    onMenuExpandedChange: (Boolean) -> Unit = {}
 ) {
     val coroutineScope = rememberCoroutineScope()
     val haptics = rememberArcileHaptics()
@@ -297,8 +229,8 @@ internal fun VideoViewerBottomChrome(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-        exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)),
+        enter = fadeIn(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+        exit = fadeOut(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
         modifier = if (isLandscape) modifier.fillMaxSize() else modifier.fillMaxWidth()
     ) {
         Box(
@@ -455,21 +387,22 @@ internal fun VideoViewerBottomChrome(
                         modifier = Modifier.weight(1f)
                     )
 
-                    Box(
+                    TextButton(
+                        onClick = withTapHaptic { showRemainingTime = !showRemainingTime },
+                        enabled = seekState.canSeek,
+                        shapes = ButtonDefaults.shapes(),
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = Color.White.copy(alpha = 0.85f),
+                            disabledContentColor = Color.White.copy(alpha = 0.85f)
+                        ),
+                        contentPadding = PaddingValues(horizontal = 6.dp),
                         modifier = Modifier
                             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                            .clip(RoundedCornerShape(8.dp))
                             .semantics { contentDescription = timerToggleDescription }
-                            .bounceClickable(enabled = seekState.canSeek) {
-                                showRemainingTime = !showRemainingTime
-                            }
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = totalText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.85f)
+                            style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
@@ -494,20 +427,7 @@ internal fun VideoViewerBottomChrome(
                 val deleteTint = MaterialTheme.colorScheme.error
                 val playDescription = stringResource(R.string.video_player_play)
                 val pauseDescription = stringResource(R.string.video_player_pause)
-                val resizeDescription = stringResource(
-                    when (resizeModeIndex) {
-                        0 -> R.string.video_player_resize_fit
-                        1 -> R.string.video_player_resize_zoom
-                        else -> R.string.video_player_resize_fill
-                    }
-                )
-                val nextResizeDescription = stringResource(
-                    when (nextVideoResizeModeIndex(resizeModeIndex)) {
-                        0 -> R.string.video_player_resize_fit
-                        1 -> R.string.video_player_resize_zoom
-                        else -> R.string.video_player_resize_fill
-                    }
-                )
+                val resizeDescription = videoResizeModeLabel(resizeModeIndex)
                 val toolbarActions = remember(
                     currentFile,
                     isFavorite,
@@ -522,8 +442,7 @@ internal fun VideoViewerBottomChrome(
                     playDescription,
                     pauseDescription,
                     resizeDescription,
-                    nextResizeDescription,
-                    context,
+                    resizeModeIndex,
                     actions
                 ) {
                     buildList {
@@ -561,17 +480,12 @@ internal fun VideoViewerBottomChrome(
                         // Fit/Resize screen action in main buttons
                         add(
                             ToolbarAction(
-                                icon = Icons.Default.AspectRatio,
+                                icon = videoResizeModeIcon(resizeModeIndex),
                                 contentDescription = resizeDescription,
                                 tint = Color.White,
                                 onClick = {
                                     haptics.selectionChanged()
                                     actions.onResizeModeToggle()
-                                    Toast.makeText(
-                                        context,
-                                        nextResizeDescription,
-                                        Toast.LENGTH_SHORT
-                                    ).show()
                                 }
                             )
                         )
@@ -621,12 +535,25 @@ internal fun VideoViewerBottomChrome(
                     currentFile = currentFile,
                     allowedActions = viewerActions,
                     onAction = onViewerAction,
+                    deleteInMenu = false,
+                    onExpandedChange = onMenuExpandedChange,
                     onShowMetadata = if (canShowMetadata && currentFile != null) {
                         { actions.onShowMetadata(currentFile.reference) }
                     } else {
                         null
                     },
-                    extraActions = listOf(
+                    extraActions = listOfNotNull(
+                        ViewerOverflowExtraAction(
+                            label = stringResource(
+                                if (subtitles.enabled) {
+                                    R.string.video_player_hide_subtitles
+                                } else {
+                                    R.string.video_player_show_subtitles
+                                }
+                            ),
+                            icon = if (subtitles.enabled) Icons.Default.ClosedCaptionOff else Icons.Default.ClosedCaption,
+                            onClick = actions.onToggleSubtitles
+                        ).takeIf { subtitles.available },
                         ViewerOverflowExtraAction(
                             label = stringResource(
                                 if (showThumbnails) {

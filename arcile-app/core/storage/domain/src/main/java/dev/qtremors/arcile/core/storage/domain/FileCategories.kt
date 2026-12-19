@@ -15,7 +15,7 @@ object FileCategories {
         displayName = "Images",
         storageName = "Images",
         mimePrefix = "image/",
-        extensions = setOf("jpg", "jpeg", "png", "gif", "bmp", "webp", "svg", "heic", "heif", "ico", "raw")
+        extensions = setOf("jpg", "jpeg", "png", "gif", "bmp", "webp", "svg", "heic", "heif", "ico", "raw", "tif", "tiff", "avif", "dng")
     )
 
     val Videos = CategoryDef(

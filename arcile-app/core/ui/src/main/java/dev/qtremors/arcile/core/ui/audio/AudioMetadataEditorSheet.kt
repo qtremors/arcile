@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.text.KeyboardOptions
@@ -50,6 +49,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import kotlinx.coroutines.launch
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,7 +150,7 @@ fun AudioMetadataEditorSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (lyricsOnly) {
-                    IconButton(onClick = { if (!saving) onDismiss() }, enabled = !saving) {
+                    IconButton(onClick = { if (!saving) onDismiss() }, enabled = !saving, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack,
                             stringResource(R.string.audio_back_to_player))
                     }
@@ -188,14 +190,15 @@ fun AudioMetadataEditorSheet(
                 }
                 AudioEditorSection(stringResource(R.string.audio_artwork_section)) {
                     FilledTonalButton(onClick = { chooseArtwork.launch("image/*") },
-                        modifier = Modifier.fillMaxWidth().height(56.dp), shape = ExpressiveShapes.medium) {
+                        modifier = Modifier.fillMaxWidth().height(56.dp), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
+                    ) {
                         Text(stringResource(if (artworkUri == null) R.string.audio_choose_artwork
                             else R.string.audio_artwork_selected))
                     }
                     TextButton(onClick = {
                         artworkUri = null
                         removeArtwork = true
-                    }, modifier = Modifier.fillMaxWidth(), shape = ExpressiveShapes.medium) {
+                    }, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
                         Text(stringResource(if (removeArtwork) R.string.audio_artwork_removed
                         else R.string.audio_remove_artwork)) }
                 }
@@ -229,7 +232,8 @@ fun AudioMetadataEditorSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Button(onClick = ::save, enabled = !saving && !loading && lyricsLoaded,
-                modifier = Modifier.fillMaxWidth().height(56.dp), shape = ExpressiveShapes.medium) {
+                modifier = Modifier.fillMaxWidth().height(56.dp), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
+            ) {
                 Text(stringResource(R.string.audio_save_to_file))
             }
             Spacer(Modifier.height(12.dp))
@@ -243,7 +247,7 @@ fun AudioMetadataEditorSheet(
             }
         }
     } else {
-        ModalBottomSheet(onDismissRequest = { if (!saving) onDismiss() }) { content() }
+        ArcileModalSheet(onDismissRequest = { if (!saving) onDismiss() }) { content() }
     }
 }
 

@@ -1,28 +1,23 @@
 package dev.qtremors.arcile.feature.documents
 
+import dev.qtremors.arcile.core.ui.image.PdfPageThumbnailAlignment
+import dev.qtremors.arcile.core.ui.image.pdfPageThumbnail
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+
+import dev.qtremors.arcile.core.ui.category.detailLine
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.qtremors.arcile.core.presentation.formatFileSize
@@ -91,6 +85,8 @@ internal fun DocumentLibraryScreen(
     onOpenFolder: (CategoryFolderSummary) -> Unit,
     onShareSelection: () -> Unit,
     onOpenSelectionWith: () -> Unit,
+    onOpenSelectionAs: ((dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit)? = null,
+    onSendSelectionToOnlyFiles: (() -> Unit)? = null,
     onClearError: () -> Unit,
     onFeedback: (ArcileFeedbackEvent) -> Unit,
     fileActions: CategoryLibraryFileActionCallbacks
@@ -105,7 +101,6 @@ internal fun DocumentLibraryScreen(
             onClearError()
         }
     }
-    val resources = LocalResources.current
     val labels = CategoryLibraryLabels(
         searchPlaceholder = stringResource(R.string.documents_search),
         filesTab = stringResource(R.string.documents_all),
@@ -116,8 +111,7 @@ internal fun DocumentLibraryScreen(
         emptyFoldersTitle = stringResource(R.string.documents_folders_empty),
         emptyFoldersDescription = stringResource(R.string.documents_folders_empty_description),
         viewSortFilesTitle = stringResource(R.string.documents_view_sort),
-        viewSortFoldersTitle = stringResource(R.string.documents_view_sort_folders),
-        selectedCount = { count -> resources.getQuantityString(R.plurals.documents_selected, count, count) }
+        viewSortFoldersTitle = stringResource(R.string.documents_view_sort_folders)
     )
     FileCategoryLibrary(
         state = CategoryLibraryState(
@@ -156,6 +150,8 @@ internal fun DocumentLibraryScreen(
             onInvertSelection = onInvertSelection,
             onShareSelection = onShareSelection,
             onOpenSelectionWith = onOpenSelectionWith,
+            onOpenSelectionAs = onOpenSelectionAs,
+            onSendSelectionToOnlyFiles = onSendSelectionToOnlyFiles,
             fileActions = fileActions,
             onOpenFile = onOpenFile,
             onOpenFolder = onOpenFolder
@@ -185,9 +181,12 @@ internal fun DocumentLibraryScreen(
     )
 }
 
+/**
+ * A grid tile has room for one line, so size and date share it. A list row shows the size and
+ * puts the date at its end like file rows; the name already shows the type.
+ */
 internal fun documentItemDetailLines(
     context: android.content.Context,
-    extension: String,
     sizeBytes: Long,
     lastModified: Long,
     isGrid: Boolean,
@@ -196,12 +195,7 @@ internal fun documentItemDetailLines(
 ): List<String> {
     val sizeText = fileSizeFormatter?.invoke(context, sizeBytes) ?: formatFileSize(context, sizeBytes)
     val sizeAndDate = "$sizeText • ${dateFormatter(lastModified)}"
-    return if (isGrid) {
-        listOf(sizeAndDate)
-    } else {
-        val typeLabel = extension.uppercase().ifBlank { "FILE" }
-        listOf(typeLabel, sizeAndDate)
-    }
+    return if (isGrid) listOf(sizeAndDate) else listOf(sizeText)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -224,12 +218,12 @@ private fun DocumentItem(
         title = file.name,
         detailLines = documentItemDetailLines(
             context = context,
-            extension = file.extension,
             sizeBytes = file.size,
             lastModified = file.lastModified,
             isGrid = grid,
             dateFormatter = { formatter.format(it) }
-        )
+        ),
+        timestamp = if (grid) "" else formatter.format(file.lastModified)
     )
     if (grid) {
         CategoryGridItem(
@@ -252,36 +246,50 @@ private fun DocumentItem(
             onLongClick = onLongClick,
             modifier = modifier
         ) {
-            DocumentPreview(file, showThumbnail, Modifier.fillMaxSize())
+            DocumentPreview(file, showThumbnail, Modifier.fillMaxSize(), inRow = true)
         }
     }
 }
 
+/**
+ * A document's icon, or its first page for a PDF. In a list row it is drawn like the browser's:
+ * a half-size neutral icon, and the page as a small outlined sheet.
+ */
 @Composable
 private fun DocumentPreview(
     file: FileModel,
     showThumbnail: Boolean,
     modifier: Modifier = Modifier,
-    contentScale: ContentScale = ContentScale.Crop
+    inRow: Boolean = false
 ) {
+    var pageLoaded by remember(file.reference) { mutableStateOf(false) }
+    val isPdf = showThumbnail && file.extension.equals("pdf", ignoreCase = true)
     Box(modifier, contentAlignment = Alignment.Center) {
-        Icon(
-            imageVector = getFileIconVector(
-                file,
-                dev.qtremors.arcile.core.ui.theme.LocalSpecialFolderIconsEnabled.current
-            ),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(38.dp)
-        )
-        if (showThumbnail && file.extension.equals("pdf", ignoreCase = true)) {
+        if (!(inRow && pageLoaded)) {
+            Icon(
+                imageVector = getFileIconVector(
+                    file,
+                    dev.qtremors.arcile.core.ui.theme.LocalSpecialFolderIconsEnabled.current
+                ),
+                contentDescription = null,
+                tint = if (inRow) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                modifier = if (inRow) Modifier.fillMaxSize(0.5f) else Modifier.size(38.dp)
+            )
+        }
+        if (isPdf) {
             AsyncImage(
                 model = ThumbnailKey.from(file),
                 contentDescription = null,
-                contentScale = contentScale,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                contentScale = ContentScale.Crop,
+                alignment = if (inRow) PdfPageThumbnailAlignment else Alignment.Center,
+                onSuccess = { pageLoaded = true },
+                modifier = if (inRow) {
+                    Modifier.pdfPageThumbnail()
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                }
             )
         }
     }
@@ -318,7 +326,7 @@ private fun DocumentFolderItem(
     CategoryFolderGridItem(
         info = CategoryItemInfo(
             title = folder.label,
-            detailLines = listOf(androidx.compose.ui.res.pluralStringResource(R.plurals.documents_folder_count, folder.itemCount, folder.itemCount))
+            detailLines = listOf(folder.detailLine(androidx.compose.ui.res.pluralStringResource(R.plurals.documents_folder_count, folder.itemCount, folder.itemCount)))
         ),
         onClick = onClick,
         modifier = modifier
@@ -327,8 +335,7 @@ private fun DocumentFolderItem(
             DocumentPreview(
                 file = preview,
                 showThumbnail = showThumbnail,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                modifier = Modifier.fillMaxSize()
             )
         } else {
             Icon(
@@ -339,14 +346,4 @@ private fun DocumentFolderItem(
             )
         }
     }
-}
-
-@Composable
-private fun SelectionMark(modifier: Modifier = Modifier) {
-    Icon(
-        Icons.Default.CheckCircle,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-        modifier = modifier.size(24.dp)
-    )
 }

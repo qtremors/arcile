@@ -1,13 +1,24 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+import dev.qtremors.arcile.core.ui.TextButtonLabelInset
+import androidx.compose.foundation.layout.offset
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.ListItemDefaults
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,7 +29,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -33,6 +43,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import dev.qtremors.arcile.core.ui.R as UiR
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 @Composable
 internal fun VaultStorageUsageDialog(
@@ -49,11 +61,11 @@ internal fun VaultStorageUsageDialog(
             val usage = result?.getOrNull()
             when {
                 usage != null -> VaultStorageUsageContent(usage)
-                result == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                result == null -> LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 else -> Text(stringResource(R.string.onlyfiles_vault_storage_unavailable))
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_close)) } }
+        confirmButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(UiR.string.action_close)) }
     )
 }
 
@@ -79,12 +91,21 @@ private fun VaultStorageUsageContent(usage: VaultStorageUsage) {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            LazyColumn(Modifier.heightIn(max = 340.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(usage.largestFolders, key = { it.id.value }) { folder ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(folder.name, Modifier.weight(1f))
-                        Text(formatBytes(context, folder.totalBytes))
-                    }
+            val folders = usage.largestFolders
+            LazyColumn(
+                Modifier.heightIn(max = 340.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+            ) {
+                itemsIndexed(folders, key = { _, folder -> folder.id.value }) { index, folder ->
+                    SegmentedListItem(
+                        shapes = expressiveSegmentedShapes(index, folders.size),
+                        colors = ListItemDefaults.segmentedColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        ),
+                        leadingContent = { Icon(Icons.Outlined.Folder, contentDescription = null) },
+                        trailingContent = { Text(formatBytes(context, folder.totalBytes)) },
+                        content = { Text(folder.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    )
                 }
             }
         }
@@ -115,39 +136,50 @@ internal fun VaultExternalGrantsDialog(
         text = {
             val active = grants
             when {
-                active == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                active == null -> LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 active.isEmpty() -> Text(stringResource(R.string.onlyfiles_vault_no_grants))
-                else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(active, key = VaultExternalGrant::token) { grant ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(grant.displayName, style = MaterialTheme.typography.titleSmall)
+                else -> LazyColumn(
+                    Modifier.heightIn(max = 420.dp),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                ) {
+                    itemsIndexed(active, key = { _, grant -> grant.token }) { index, grant ->
+                        SegmentedListItem(
+                            shapes = expressiveSegmentedShapes(index, active.size),
+                            colors = ListItemDefaults.segmentedColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            ),
+                            supportingContent = {
                                 Text(
                                     stringResource(
                                         R.string.onlyfiles_vault_grant_expires, formatter.format(Date(grant.expiresAtMillis))
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall
+                                    )
                                 )
-                            }
-                            TextButton(
-                                enabled = revoking == null,
-                                onClick = {
-                                    revoking = grant.token
-                                    scope.launch {
-                                        try {
-                                            viewModel.revokeVaultExternalGrant(vault, mount, grant.token)
-                                            grants = viewModel.vaultExternalGrants(vault, mount)
-                                        } finally {
-                                            revoking = null
+                            },
+                            trailingContent = {
+                                TextButton(
+                                    // The trailing slot already leaves 16 dp; this keeps the label there, not 32 dp in.
+                                    modifier = Modifier.offset(x = TextButtonLabelInset),
+                                    enabled = revoking == null,
+                                    onClick = withTapHaptic {
+                                        revoking = grant.token
+                                        scope.launch {
+                                            try {
+                                                viewModel.revokeVaultExternalGrant(vault, mount, grant.token)
+                                                grants = viewModel.vaultExternalGrants(vault, mount)
+                                            } finally {
+                                                revoking = null
+                                            }
                                         }
-                                    }
-                                }
-                            ) { Text(stringResource(R.string.onlyfiles_vault_revoke_grant)) }
-                        }
+                                    },
+                                    shapes = ButtonDefaults.shapes()
+                                ) { Text(stringResource(R.string.onlyfiles_vault_revoke_grant)) }
+                            },
+                            content = { Text(grant.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        )
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_close)) } }
+        confirmButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(UiR.string.action_close)) }
     )
 }

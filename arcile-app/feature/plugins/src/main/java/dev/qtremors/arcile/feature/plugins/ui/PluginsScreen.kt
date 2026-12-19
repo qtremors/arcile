@@ -1,17 +1,14 @@
 package dev.qtremors.arcile.feature.plugins.ui
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import android.content.Intent
 import androidx.core.net.toUri
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
@@ -24,10 +21,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.ListItem
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,8 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
@@ -57,8 +53,8 @@ import dev.qtremors.arcile.core.ui.ArcileScreenScaffold
 import dev.qtremors.arcile.core.ui.ArcileSectionHeader
 import dev.qtremors.arcile.core.ui.EmptyState
 import dev.qtremors.arcile.core.ui.EmptyStateVariant
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.showArcileToast
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -71,6 +67,8 @@ import dagger.hilt.components.SingletonComponent
 import dev.qtremors.arcile.core.operation.android.apk.ApkUpdateCandidate
 import dev.qtremors.arcile.core.operation.android.apk.OnDeviceApkDiscovery
 import kotlinx.coroutines.launch
+import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -83,7 +81,7 @@ private data class PluginRowModel(
     val installed: PluginMetadata?
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PluginsScreen(
     onNavigateBack: () -> Unit,
@@ -139,13 +137,13 @@ internal fun PluginsScreen(
     ArcileScreenScaffold(
         modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         topBar = {
-            LargeTopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(stringResource(R.string.plugins_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 scrollBehavior = dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior(scrollBehavior),
                 navigationIcon = {
                     IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.clip(CircleShape).bounceClickable(onClick = onNavigateBack)
+                        onClick = withTapHaptic(onNavigateBack),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                     }
@@ -160,17 +158,18 @@ internal fun PluginsScreen(
                     .padding(top = padding.calculateTopPadding()),
                 variant = EmptyStateVariant.Generic,
                 icon = Icons.Default.Extension,
-                title = stringResource(R.string.plugins_empty_title),
-                description = stringResource(R.string.plugins_empty_description)
+                title = stringResource(R.string.plugins_empty_title)
             )
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ReadableLazyColumn(
+                modifier = Modifier.padding(top = padding.calculateTopPadding()),
+                minHorizontalPadding = 16.dp,
+                topPadding = 16.dp,
+                bottomPadding = 16.dp,
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
                 item { ArcileSectionHeader(text = stringResource(R.string.plugins_available)) }
-                items(rows, key = { it.installed?.packageName ?: it.catalog!!.packageName }) { row ->
+                itemsIndexed(rows, key = { _, row -> row.installed?.packageName ?: row.catalog!!.packageName }) { index, row ->
                     val plugin = row.installed
                     val compatible = plugin?.compatibility == PluginCompatibility.COMPATIBLE
                     val updateCandidate = plugin?.let { inst ->
@@ -190,7 +189,9 @@ internal fun PluginsScreen(
                         plugin != null -> Icons.Default.Error
                         else -> Icons.Default.RemoveCircleOutline
                     }
-                    ListItem(
+                    SegmentedListItem(
+                        shapes = expressiveSegmentedShapes(index, rows.size),
+                        modifier = Modifier.animateItem(),
                         content = { Text(plugin?.name ?: row.catalog!!.name) },
                         supportingContent = {
                             Column {
@@ -233,7 +234,8 @@ internal fun PluginsScreen(
                                                 )
                                             }
                                         }
-                                    }) {
+                                    },
+                                        shapes = IconButtonDefaults.shapes()) {
                                         Icon(
                                             Icons.Default.SystemUpdate,
                                             stringResource(R.string.plugin_update_action),
@@ -246,22 +248,24 @@ internal fun PluginsScreen(
                                         context.startActivity(
                                             Intent(Intent.ACTION_DELETE, "package:${plugin.packageName}".toUri())
                                         )
-                                    }) {
+                                    },
+                                        shapes = IconButtonDefaults.shapes()) {
                                         Icon(Icons.Default.Delete, stringResource(R.string.uninstall))
                                     }
                                 } else if (row.catalog?.available == true) {
-                                    IconButton(onClick = { uriHandler.openUri(PluginManager.RELEASES_URL) }) {
+                                    IconButton(onClick = { uriHandler.openUri(PluginManager.RELEASES_URL) }, shapes = IconButtonDefaults.shapes()) {
                                         Icon(Icons.Default.CloudDownload, stringResource(R.string.install))
                                     }
                                 }
                                 IconButton(onClick = {
                                     uriHandler.openUri(plugin?.homepage ?: PluginManager.RELEASES_URL)
-                                }) {
+                                },
+                                    shapes = IconButtonDefaults.shapes()) {
                                     Icon(Icons.Default.Link, stringResource(R.string.view_github))
                                 }
                             }
                         },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
                     )
                 }
             }

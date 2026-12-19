@@ -2,7 +2,6 @@ package dev.qtremors.arcile.presentation.ui
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.qtremors.arcile.core.storage.domain.FileCategories
 import dev.qtremors.arcile.core.storage.domain.FileModel
@@ -23,6 +22,7 @@ import dev.qtremors.arcile.feature.storageusage.StorageDashboardDestination
 import dev.qtremors.arcile.feature.storageusage.registerStorageDashboardRoute
 import dev.qtremors.arcile.feature.trash.registerTrashRoute
 import dev.qtremors.arcile.navigation.AppRoutes
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 internal fun NavGraphBuilder.registerFileRoutes(
     navController: NavHostController,
@@ -79,10 +79,13 @@ internal fun NavGraphBuilder.registerFileRoutes(
                     AppRoutes.Main(initialPage = BROWSER_PAGE, path = destination.path)
                 )
                 is StorageDashboardDestination.File -> actions.openPath(destination.path)
+                StorageDashboardDestination.Trash -> navController.navigate(AppRoutes.Trash) {
+                    launchSingleTop = true
+                }
             }
         }
     )
-    composable<AppRoutes.Explorer> { backStackEntry ->
+    depthComposable<AppRoutes.Explorer> { backStackEntry ->
         val explorer = backStackEntry.toRoute<AppRoutes.Explorer>()
         navController.navigate(
             AppRoutes.Main(
@@ -96,7 +99,7 @@ internal fun NavGraphBuilder.registerFileRoutes(
             popUpTo<AppRoutes.Main> { inclusive = true }
         }
     }
-    composable<AppRoutes.Category> { backStackEntry ->
+    depthComposable<AppRoutes.Category> { backStackEntry ->
         val category = backStackEntry.toRoute<AppRoutes.Category>()
         BrowserRoute(
             entryRequest = BrowserEntryRequest(
@@ -127,6 +130,8 @@ internal fun NavGraphBuilder.registerFileRoutes(
         onNavigateBack = { navController.popBackStack() },
         onOpenFile = { file, context -> actions.openPathWithContext(file.reference, context) },
         onOpenWith = { actions.openFileWith(it.reference) },
+        onOpenAs = { file, type -> actions.openFileAs(file.reference, type) },
+        onSendToOnlyFiles = actions::sendToOnlyFiles,
         onShare = { files -> actions.shareKnownFiles(files.map { it.reference }, files) },
         onFeedback = onFeedback
     )
@@ -134,6 +139,8 @@ internal fun NavGraphBuilder.registerFileRoutes(
         onNavigateBack = { navController.popBackStack() },
         onInstall = { actions.openPath(it.reference) },
         onOpenWith = { actions.openFileWith(it.reference) },
+        onOpenAs = { file, type -> actions.openFileAs(file.reference, type) },
+        onSendToOnlyFiles = actions::sendToOnlyFiles,
         onShare = { files -> actions.shareKnownFiles(files.map { it.reference }, files) },
         onFeedback = onFeedback
     )
@@ -173,6 +180,8 @@ internal fun NavGraphBuilder.registerFileRoutes(
             actions.shareKnownFiles(files.map(FileModel::reference), files)
         },
         onOpenWith = { actions.openFileWith(it.reference) },
+        onOpenAs = { file, type -> actions.openFileAs(file.reference, type) },
+        onSendToOnlyFiles = actions::sendToOnlyFiles,
         onFeedback = onFeedback
     )
     registerAudioLibraryRoute(
@@ -198,6 +207,8 @@ internal fun NavGraphBuilder.registerFileRoutes(
             actions.openAudioEditor(tracks.map { it.file.reference })
         },
         onOpenWith = { track -> actions.openFileWith(track.file.reference) },
+        onOpenAs = { track, type -> actions.openFileAs(track.file.reference, type) },
+        onSendToOnlyFiles = actions::sendToOnlyFiles,
         onFeedback = onFeedback
     )
     registerImageViewerRoute(

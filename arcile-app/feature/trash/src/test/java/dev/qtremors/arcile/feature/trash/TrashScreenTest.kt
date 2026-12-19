@@ -41,7 +41,7 @@ class TrashScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Trash is empty").assertExists()
+        composeRule.onNodeWithText("Trash Is Empty").assertExists()
     }
 
     @Test
@@ -67,7 +67,7 @@ class TrashScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("No results found").assertExists()
+        composeRule.onNodeWithText("No Results Found").assertExists()
     }
 
     @Test
@@ -106,6 +106,41 @@ class TrashScreenTest {
 
         assertEquals(item.id, restoredItemId)
     }
+
+    @Test
+    fun `toolbar delete asks before deleting permanently`() {
+        val item = screenTrashItem()
+        var requested = 0
+        var deleted = 0
+        composeRule.setContent {
+            ArcileTestTheme {
+                TrashScreen(
+                    state = TrashState(
+                        isLoading = false,
+                        trashFiles = listOf(item),
+                        visibleTrashFiles = listOf(item),
+                        selectedFiles = setOf(item.id)
+                    ),
+                    navigationActions = testNavigationActions(),
+                    selectionActions = testSelectionActions(),
+                    fileActions = testFileActions(),
+                    restoreActions = testRestoreActions(),
+                    deleteActions = TrashDeleteActions(
+                        emptyTrash = {},
+                        requestPermanentDelete = { requested++ },
+                        permanentlyDeleteSelected = { deleted++ },
+                        dismissPermanentDelete = {}
+                    ),
+                    presentationActions = testPresentationActions(),
+                    feedbackActions = testFeedbackActions()
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Delete permanently").performClick()
+        assertEquals(1, requested)
+        assertEquals(0, deleted)
+    }
 }
 
 private fun testNavigationActions() = TrashNavigationActions {}
@@ -116,7 +151,7 @@ private fun testFileActions() = TrashFileActions({}, {}, {})
 
 private fun testRestoreActions() = TrashRestoreActions({}, {}, {}, { _, _ -> }, {}, {})
 
-private fun testDeleteActions() = TrashDeleteActions({}, {}, {})
+private fun testDeleteActions() = TrashDeleteActions({}, {}, {}, {})
 
 private fun testPresentationActions() = TrashPresentationActions({}, {}, {}, {}, null)
 

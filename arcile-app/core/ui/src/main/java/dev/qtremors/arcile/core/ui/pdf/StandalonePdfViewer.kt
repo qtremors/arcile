@@ -15,7 +15,6 @@ import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
@@ -32,6 +31,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -61,13 +64,11 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -119,7 +120,6 @@ import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.PrivateViewerActions
 import dev.qtremors.arcile.core.ui.viewer.ViewerSourceScope
 import dev.qtremors.arcile.core.ui.viewer.rememberViewerActionController
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import java.io.Closeable
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -128,6 +128,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 data class PdfPageSize(
     val width: Int,
     val height: Int
@@ -266,7 +268,7 @@ private sealed interface PdfLoadState {
     data class Failed(val message: String?) : PdfLoadState
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun StandalonePdfViewer(
     reference: String,
@@ -349,6 +351,8 @@ fun StandalonePdfViewer(
     var searchQuery by if (isPrivate) remember(reference) { mutableStateOf("") }
         else rememberSaveable(reference) { mutableStateOf("") }
     var searchMatches by remember(reference) { mutableStateOf(emptyList<PdfTextMatch>()) }
+    // Pages fill the screen while the chrome is hidden, as in the image viewer.
+    dev.qtremors.arcile.core.ui.viewer.ViewerSystemBars(chromeVisible = uiVisible || infoVisible || searchVisible)
     var activeSearchIndex by remember(reference) { mutableIntStateOf(0) }
     var searchStatus by remember(reference) { mutableStateOf<PdfSearchStatus?>(null) }
     var keepScreenOn by rememberSaveable(reference) { mutableStateOf(false) }
@@ -442,7 +446,6 @@ fun StandalonePdfViewer(
                     modifier = Modifier.align(Alignment.Center)
                 )
                 is PdfLoadState.Failed -> PdfLoadFailure(
-                    message = currentLoadState.message,
                     onOpenWith = onOpenWith,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -475,8 +478,10 @@ fun StandalonePdfViewer(
                                 .width(pageWidth)
                                 .fillMaxSize(),
                             contentPadding = PaddingValues(
-                                top = 88.dp,
-                                bottom = 120.dp,
+                                // The floating title bar sits below the status bar, so clear both. The
+                                // insets ignore visibility, so pages stay put when the bars hide.
+                                top = 88.dp + WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding(),
+                                bottom = 120.dp + WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding(),
                                 start = 12.dp,
                                 end = 12.dp
                             ),
@@ -507,8 +512,8 @@ fun StandalonePdfViewer(
 
             AnimatedVisibility(
                 visible = uiVisible && !infoVisible && !searchVisible,
-                enter = fadeIn(spring(stiffness = Spring.StiffnessLow)),
-                exit = fadeOut(spring(stiffness = Spring.StiffnessLow)),
+                enter = fadeIn(ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+                exit = fadeOut(ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
@@ -519,7 +524,10 @@ fun StandalonePdfViewer(
                     pageCount = document?.pageCount ?: 0,
                     marqueeEnabled = marqueeEnabled,
                     onNavigateBack = onNavigateBack,
-                    onSearch = { searchVisible = true }
+                    // Text search needs the Android 15 PDF APIs; below that there is no button to tap.
+                    onSearch = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                        { searchVisible = true }
+                    } else null
                 )
             }
 
@@ -568,17 +576,20 @@ fun StandalonePdfViewer(
             }
 
             AnimatedVisibility(
-                visible = uiVisible && document != null && !infoVisible && !searchVisible,
-                enter = fadeIn(spring(stiffness = Spring.StiffnessLow)),
-                exit = fadeOut(spring(stiffness = Spring.StiffnessLow)),
+                // A PDF that failed to open keeps the menu, so it can still be renamed, shared or deleted.
+                visible = uiVisible && (document != null || loadState is PdfLoadState.Failed) && !infoVisible && !searchVisible,
+                enter = fadeIn(ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+                exit = fadeOut(ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
             ) {
-                document?.let {
+                run {
+                    val pageCount = document?.pageCount ?: 0
                     PdfBottomChrome(
                         page = currentPage,
-                        pageCount = it.pageCount,
+                        pageCount = pageCount,
+                        documentOpen = document != null,
                         zoom = zoom,
                         onZoomOut = { zoom = (zoom - ZOOM_STEP).coerceAtLeast(MIN_ZOOM) },
                         onZoomIn = { zoom = (zoom + ZOOM_STEP).coerceAtMost(MAX_ZOOM) },
@@ -588,7 +599,7 @@ fun StandalonePdfViewer(
                         },
                         onPageChange = { target ->
                             coroutineScope.launch {
-                                listState.scrollToItem(target.coerceIn(0, it.pageCount - 1))
+                                listState.scrollToItem(target.coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
                             }
                         },
                         onInfo = { infoVisible = true },
@@ -596,7 +607,7 @@ fun StandalonePdfViewer(
                         onOpenWith = { performFileAction(ViewerFileAction.OpenWith) },
                         keepScreenOn = keepScreenOn,
                         onKeepScreenOnChange = { keepScreenOn = it },
-                        onPrint = if (isPrivate) ({ privatePrintConfirmation = true }) else ({
+                        onPrint = if (document == null) null else if (isPrivate) ({ privatePrintConfirmation = true }) else ({
                             printPdf(context, reference, title).onFailure {
                                 coroutineScope.launch {
                                     snackbarHostState.showSnackbar(resources.getString(R.string.pdf_print_failed))
@@ -639,7 +650,7 @@ fun StandalonePdfViewer(
     }
 
     if (infoVisible) {
-        ModalBottomSheet(
+        ArcileModalSheet(
             onDismissRequest = { infoVisible = false },
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         ) {

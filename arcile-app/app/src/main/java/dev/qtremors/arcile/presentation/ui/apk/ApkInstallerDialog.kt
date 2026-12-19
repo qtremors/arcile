@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.presentation.ui.apk
 
 import androidx.compose.foundation.Image
@@ -9,9 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Refresh
@@ -39,7 +39,9 @@ import dev.qtremors.arcile.core.operation.android.apk.ApkPackageDetails
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 
 /* ============================================================================
  * APK INSTALLER DIALOG
@@ -53,6 +55,7 @@ fun ApkInstallerDialog(
     details: ApkPackageDetails?,
     installState: ApkInstallState,
     isSelfUpdate: Boolean = false,
+    unreadable: Boolean = false,
     onInstall: () -> Unit,
     onGrantPermission: () -> Unit,
     onOpenApp: (String) -> Unit,
@@ -69,7 +72,6 @@ fun ApkInstallerDialog(
         Surface(
             shape = ExpressiveShapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
             modifier = Modifier.widthIn(max = 330.dp)
         ) {
             Column(
@@ -79,8 +81,22 @@ fun ApkInstallerDialog(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (details == null) {
-                    CircularProgressIndicator(modifier = Modifier.size(36.dp))
+                if (details == null && unreadable) {
+                    // The parser gives up without details; a spinner here would never stop.
+                    Icon(
+                        imageVector = Icons.Default.Error,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(36.dp)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.apk_unreadable),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                } else if (details == null) {
+                    LoadingIndicator(modifier = Modifier.size(36.dp))
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = stringResource(R.string.apk_analyzing),
@@ -150,9 +166,9 @@ fun ApkInstallerDialog(
                             // Version Status Badge Header if installed
                             if (details.isInstalled) {
                                 val (badgeText, badgeBg, badgeFg) = when {
-                                    details.isUpdate -> Triple("Update Available", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-                                    details.isDowngrade -> Triple("Older Version (Downgrade)", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
-                                    else -> Triple("Already Installed", MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurfaceVariant)
+                                    details.isUpdate -> Triple(stringResource(R.string.apk_status_update), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                                    details.isDowngrade -> Triple(stringResource(R.string.apk_status_downgrade), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+                                    else -> Triple(stringResource(R.string.apk_status_installed), MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Surface(
                                     color = badgeBg,
@@ -334,7 +350,7 @@ fun ApkInstallerDialog(
                         is ApkInstallState.Installing -> {
                             val animatedProgress by animateFloatAsState(
                                 targetValue = installState.progress,
-                                animationSpec = tween(durationMillis = 300),
+                                animationSpec = ArcileMotion.tween(durationMillis = 300),
                                 label = "ApkInstallProgress"
                             )
                             Column(
@@ -367,9 +383,9 @@ fun ApkInstallerDialog(
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                                 val successText = when {
-                                    details.isUpdate -> "Application updated successfully!"
-                                    details.isSameVersion -> "Application reinstalled successfully!"
-                                    else -> "Application installed successfully!"
+                                    details.isUpdate -> stringResource(R.string.apk_success_updated)
+                                    details.isSameVersion -> stringResource(R.string.apk_success_reinstalled)
+                                    else -> stringResource(R.string.apk_success_installed)
                                 }
                                 Text(
                                     text = successText,
@@ -414,7 +430,15 @@ fun ApkInstallerDialog(
                     (installState is ApkInstallState.Idle || installState is ApkInstallState.Failed) &&
                     !details.isDowngrade
 
-                if (canOpenAndAction) {
+                if (details == null && unreadable) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Text(stringResource(R.string.action_close))
+                    }
+                } else if (canOpenAndAction) {
                     // Two side-by-side buttons: Open App (Outlined) & Update/Reinstall (Primary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -423,7 +447,8 @@ fun ApkInstallerDialog(
                     ) {
                         OutlinedButton(
                             onClick = { onOpenApp(details.packageName) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -439,12 +464,13 @@ fun ApkInstallerDialog(
                         }
 
                         val (actionIcon, actionLabel) = when {
-                            details.isUpdate -> Icons.Default.SystemUpdate to "Update"
-                            else -> Icons.Default.Refresh to "Reinstall"
+                            details.isUpdate -> Icons.Default.SystemUpdate to stringResource(R.string.apk_action_update)
+                            else -> Icons.Default.Refresh to stringResource(R.string.apk_action_reinstall)
                         }
                         Button(
                             onClick = onInstall,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -465,7 +491,8 @@ fun ApkInstallerDialog(
                         ApkInstallState.UnknownAppSourcesPermissionRequired -> {
                             Button(
                                 onClick = onGrantPermission,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                shapes = ButtonDefaults.shapes()
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -486,7 +513,8 @@ fun ApkInstallerDialog(
                                     if (isSelfUpdate) onDismiss()
                                     else onOpenApp(installState.packageName)
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                shapes = ButtonDefaults.shapes()
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -507,7 +535,8 @@ fun ApkInstallerDialog(
                             if (isDowngrade) {
                                 Button(
                                     onClick = { onOpenApp(details.packageName) },
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shapes = ButtonDefaults.shapes()
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -525,7 +554,8 @@ fun ApkInstallerDialog(
                                 Button(
                                     onClick = onInstall,
                                     enabled = details != null,
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shapes = ButtonDefaults.shapes()
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,

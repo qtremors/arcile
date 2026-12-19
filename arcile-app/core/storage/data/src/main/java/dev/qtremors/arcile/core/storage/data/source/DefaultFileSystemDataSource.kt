@@ -94,8 +94,9 @@ class DefaultFileSystemDataSource(
             )
 
     private fun validateFileName(name: String): Result<Unit> {
-        if (name.contains('/') || name.contains('\\') || name.contains("..") || name.contains('\u0000')) {
-            return Result.failure(IllegalArgumentException("Invalid file name: must not contain path separators or '..'"))
+        // Only "." and ".." themselves are path steps; dots inside a name ("Wait...mp3") are fine.
+        if (name.contains('/') || name.contains('\\') || name == "." || name == ".." || name.contains('\u0000')) {
+            return Result.failure(IllegalArgumentException("Invalid file name: must not contain path separators or be '.' or '..'"))
         }
         return Result.success(Unit)
     }

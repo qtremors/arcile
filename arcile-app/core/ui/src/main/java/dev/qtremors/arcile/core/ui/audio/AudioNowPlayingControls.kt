@@ -1,7 +1,6 @@
 package dev.qtremors.arcile.core.ui.audio
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Lyrics
@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
@@ -57,20 +57,27 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Bedtime
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @Composable
 internal fun AudioPlayerSongActions(
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit
 ) {
-    val colors = IconButtonDefaults.filledIconButtonColors(
-        containerColor = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (isFavorite) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    FilledIconButton(
-        onClick = onToggleFavorite,
-        shape = CircleShape,
-        colors = colors,
+    val haptics = dev.qtremors.arcile.core.ui.rememberArcileHaptics()
+    FilledIconToggleButton(
+        checked = isFavorite,
+        onCheckedChange = {
+            haptics.toggle(it)
+            onToggleFavorite()
+        },
+        shapes = IconButtonDefaults.toggleableShapes(),
+        colors = IconButtonDefaults.filledIconToggleButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            checkedContainerColor = MaterialTheme.colorScheme.primary,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimary
+        ),
         modifier = Modifier.size(42.dp)
     ) {
         Icon(
@@ -100,7 +107,7 @@ internal fun AudioPlayerTopBar(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onCollapse) {
+        IconButton(onClick = onCollapse, shapes = IconButtonDefaults.shapes()) {
             Icon(Icons.Default.KeyboardArrowDown,
                 contentDescription = stringResource(R.string.audio_collapse_player))
         }
@@ -122,7 +129,7 @@ internal fun AudioPlayerTopBar(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (onShowLyrics != null) IconButton(onClick = onShowLyrics) {
+        if (onShowLyrics != null) IconButton(onClick = onShowLyrics, shapes = IconButtonDefaults.shapes()) {
             Icon(if (lyricsVisible) Icons.Default.Album else Icons.Default.Lyrics,
                 contentDescription = stringResource(
                     if (lyricsVisible) R.string.audio_show_artwork else R.string.audio_lyrics
@@ -183,7 +190,7 @@ internal fun AudioPlayerMoreMenu(
                     ArcileDropdownMenuItem(
                         text = stringResource(R.string.audio_edit),
                         leadingIcon = {
-                            Icon(Icons.Default.Edit, contentDescription = null)
+                            Icon(Icons.Default.GraphicEq, contentDescription = null)
                         },
                         onClick = {
                             onDismissMenu()
@@ -207,7 +214,7 @@ internal fun AudioPlayerMoreMenu(
                 }
                 if (onOpenWith != null) add {
                     ArcileDropdownMenuItem(
-                        text = stringResource(R.string.audio_open_with),
+                        text = stringResource(R.string.viewer_open_with),
                         leadingIcon = {
                             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
                         },
@@ -339,7 +346,7 @@ private fun PlaybackButtonSpectrum(levels: List<Float>, modifier: Modifier = Mod
     val animatedLevels = levels.mapIndexed { index, level ->
         animateFloatAsState(
             targetValue = level,
-            animationSpec = spring(dampingRatio = 0.85f, stiffness = 2400f),
+            animationSpec = ArcileMotion.spring(dampingRatio = 0.85f, stiffness = 2400f),
             label = "visualizer band $index"
         ).value
     }

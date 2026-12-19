@@ -2,9 +2,7 @@ package dev.qtremors.arcile.core.ui.scrollbar
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -23,8 +21,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,10 +32,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -50,8 +47,9 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 
 interface ScrollbarState {
     val firstVisibleItemIndex: Int
@@ -222,6 +220,15 @@ fun ArcileFastScrollbar(
         }
     }
 
+    // A light tick each time the label changes while the thumb is dragged, like an index scrubber.
+    val haptics = rememberArcileHaptics()
+    val currentHaptics by rememberUpdatedState(haptics)
+    val lastTickedLabel = remember { arrayOf(tooltipText) }
+    LaunchedEffect(tooltipText, isDragging) {
+        if (isDragging && lastTickedLabel[0] != tooltipText) haptics.tick()
+        lastTickedLabel[0] = tooltipText
+    }
+
     LaunchedEffect(scrollbarState) {
         pendingTarget.collect { index ->
             scrollbarState.scrollToItem(index)
@@ -240,10 +247,7 @@ fun ArcileFastScrollbar(
         motionStretch.snapTo(stretch)
         motionStretch.animateTo(
             targetValue = 1f,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMediumLow
-            )
+            animationSpec = ArcileMotion.spatialSpring()
         )
     }
 
@@ -299,6 +303,7 @@ fun ArcileFastScrollbar(
             .pointerInput(totalItems) {
                 detectDragGestures(
                     onDragStart = { offset ->
+                        currentHaptics.grab()
                         isDragging = true
                         isPressed = true
                         val thumbHeightPx = thumbHeight.toPx()
@@ -384,12 +389,10 @@ fun ArcileFastScrollbar(
             )
 
             if (showTooltip) {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    ),
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
                     shape = MaterialTheme.shapes.extraLarge,
-                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                    shadowElevation = 6.dp,
                     modifier = Modifier
                         .offset {
                             IntOffset(

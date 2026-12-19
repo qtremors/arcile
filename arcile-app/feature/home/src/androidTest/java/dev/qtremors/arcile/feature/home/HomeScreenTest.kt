@@ -29,7 +29,7 @@ class HomeScreenTest {
     fun homeScreen_rendersCategoriesAndFolders() {
         composeTestRule.setContent {
             HomeScreen(
-                state = HomeState(isLoading = false),
+                state = HomeState(isLoading = false, hasLoadedHomePreferences = true),
                 navigationIntents = testNavigationIntents(),
                 contentIntents = testContentIntents()
             )
@@ -44,13 +44,14 @@ class HomeScreenTest {
     fun homeScreen_showsStorageBarLoadingState() {
         composeTestRule.setContent {
             HomeScreen(
-                state = HomeState(isLoading = true),
+                state = HomeState(isLoading = true, hasLoadedHomePreferences = true),
                 navigationIntents = testNavigationIntents(),
                 contentIntents = testContentIntents()
             )
         }
 
-        composeTestRule.onNodeWithTag("storage_bar_loading").assertExists()
+        // The storage card is one clickable unit, so its bar only shows in the unmerged tree.
+        composeTestRule.onNodeWithTag("storage_bar_loading", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -59,6 +60,7 @@ class HomeScreenTest {
             HomeScreen(
                 state = HomeState(
                     isLoading = false,
+                    hasLoadedHomePreferences = true,
                     homeLayoutPreferences = HomeLayoutPreferences(
                         orderedSectionIds = listOf(
                             HomeSectionIds.CATEGORIES,
@@ -89,6 +91,7 @@ class HomeScreenTest {
             HomeScreen(
                 state = HomeState(
                     isLoading = false,
+                    hasLoadedHomePreferences = true,
                     homeLayoutPreferences = HomeLayoutPreferences(
                         orderedSectionIds = HomeSectionIds.ALL,
                         enabledSectionIds = setOf(HomeSectionIds.QUICK_ACCESS)

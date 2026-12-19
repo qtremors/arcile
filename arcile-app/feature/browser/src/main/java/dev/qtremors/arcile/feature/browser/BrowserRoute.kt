@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.qtremors.arcile.core.storage.domain.ArchiveFormat
+import dev.qtremors.arcile.core.ui.externalfile.ExternalFileAccessHelper
+import dev.qtremors.arcile.core.ui.image.ArchiveEntryThumbnailData
 import dev.qtremors.arcile.core.storage.domain.AppStartPage
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.FileOpenAsType
@@ -41,8 +43,6 @@ import dev.qtremors.arcile.feature.browser.ui.BrowserScrollBindings
 import dev.qtremors.arcile.feature.browser.ui.BrowserSearchIntents
 import dev.qtremors.arcile.feature.browser.ui.BrowserSelectionIntents
 import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
-import dev.qtremors.arcile.core.ui.clipboardStoredFeedback
-import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import dev.qtremors.arcile.core.ui.NativeStorageAuthorizationEffect
 import kotlinx.coroutines.launch
 
@@ -61,7 +61,9 @@ sealed interface BrowserEntry {
     data class Archive(
         val path: String,
         val entryPrefix: String? = null,
-        val isRootStorageScope: Boolean = false
+        val isRootStorageScope: Boolean = false,
+        /** False when opened on its own screen: Back from its root then leaves that screen. */
+        val seedHistory: Boolean = true
     ) : BrowserEntry
 }
 
@@ -98,8 +100,17 @@ data class BrowserWorkspaceOptions(
     val onTabsEnabledChange: ((Boolean) -> Unit)? = null,
     val sharedTopAppBarState: TopAppBarState? = null,
     val onContentSwipe: (Int) -> Unit = {},
-    val onAppBarSwipe: (Int) -> Unit = {}
+    val onAppBarSwipe: (Int) -> Unit = {},
+    /** On screen without input focus, like the unfocused pane of two side by side. */
+    val isOnScreen: Boolean = false
 )
+
+/** Whether a browser page loads now or waits until it is shown. */
+internal fun shouldInitializeBrowserPage(
+    isOnScreen: Boolean,
+    renderContent: Boolean,
+    requestedWhileComposed: Boolean
+): Boolean = isOnScreen || !renderContent || requestedWhileComposed
 
 @Composable
 fun BrowserRoute(
@@ -120,12 +131,14 @@ fun BrowserRoute(
 ) {
     val viewModel = hiltViewModel<BrowserViewModel>(key = viewModelKey)
     val pinViewModel = hiltViewModel<BrowserQuickAccessViewModel>()
+    val quickAccessTargets by pinViewModel.pinnedTargets.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val initializationState by viewModel.initializationState.collectAsStateWithLifecycle()
     val batchRenameHistory by viewModel.batchRenameHistory.collectAsStateWithLifecycle()
     val state = uiState
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val openWithTitle = stringResource(dev.qtremors.arcile.core.ui.R.string.action_open_with)
     val listState = rememberSaveable(entryRequest?.id, saver = LazyListState.Saver) { LazyListState() }
     val gridState = rememberSaveable(entryRequest?.id, saver = LazyGridState.Saver) { LazyGridState() }
     val scrollPositionKey = state.scrollPositionKey()
@@ -198,8 +211,17 @@ fun BrowserRoute(
         }
     }
 
-    LaunchedEffect(isVisible, renderContent, entryRequest?.id) {
-        if (isVisible || !renderContent) viewModel.initialize(entryRequest)
+    // A request made while this page is already composed (Home opening a folder while the pager
+    // slides over) loads right away, so the slide shows the requested folder instead of the old one.
+    // Restored and idle pages still wait until they are visible; a pane on screen beside the
+    // focused one counts as visible, or it would sit on its loading indicator until tapped.
+    val firstSeenRequestId = remember { entryRequest?.id }
+    val isOnScreen = isVisible || workspaceOptions.isOnScreen
+    LaunchedEffect(isOnScreen, renderContent, entryRequest?.id) {
+        val requestedWhileComposed = entryRequest != null && entryRequest.id != firstSeenRequestId
+        if (shouldInitializeBrowserPage(isOnScreen, renderContent, requestedWhileComposed)) {
+            viewModel.initialize(entryRequest)
+        }
     }
 
     if (!renderContent) return
@@ -237,16 +259,51 @@ fun BrowserRoute(
         }
     }
 
+    // A file opened inside an archive that asked for a password: opened again once one is entered.
+    var archiveEntryAwaitingPassword by remember { mutableStateOf<String?>(null) }
+    val openArchiveEntry: (String) -> Unit = { path ->
+        val nested = ArchiveFormat.isSupported(path)
+        val stagingDir = ExternalFileAccessHelper.archiveEntryStagingDir(context).let { dir ->
+            // Each nested archive gets its own folder, so opening a same-named file can't replace it.
+            if (nested) java.io.File(dir, "nested/${path.hashCode().toUInt()}").apply { mkdirs() } else dir
+        }.absolutePath
+        archiveEntryAwaitingPassword = path
+        viewModel.openArchiveEntry(path, stagingDir) { stagedPath ->
+            archiveEntryAwaitingPassword = null
+            if (nested) {
+                viewModel.openNestedArchive(stagedPath)
+            } else {
+                context.startActivity(
+                    ExternalFileAccessHelper.createStagedViewIntent(context, java.io.File(stagedPath), openWithTitle)
+                )
+            }
+        }
+    }
+    LaunchedEffect(state.archiveContext?.archivePath) { archiveEntryAwaitingPassword = null }
+    val archivePassword = state.archiveContext?.password
+    LaunchedEffect(archivePassword) {
+        val pending = archiveEntryAwaitingPassword
+        if (archivePassword != null && pending != null) openArchiveEntry(pending)
+    }
+
     val screenIntents = BrowserIntents(
         navigation = BrowserNavigationIntents(
             onNavigateBack = navigateBack,
             onNavigateTo = { path ->
                 saveCurrentScrollPosition()
-                viewModel.navigateToFolder(path)
+                if (state.isCategoryScreen && ArchiveFormat.isSupported(path)) {
+                    // Archives open on their own screen from a category, so Back returns to the category.
+                    onDestination(BrowserDestination.OpenFile(path = path, surroundingFiles = emptyList()))
+                } else {
+                    viewModel.navigateToFolder(path)
+                }
             },
             onOpenFile = { path ->
                 saveCurrentScrollPosition()
-                if (ArchiveFormat.isSupported(path)) {
+                if (path.startsWith(ArchiveEntryThumbnailData.VIRTUAL_PREFIX)) {
+                    // A file inside an archive: copy it out to the private staging area and view that copy.
+                    openArchiveEntry(path)
+                } else if (ArchiveFormat.isSupported(path) && !state.isCategoryScreen) {
                     viewModel.openArchive(path)
                 } else {
                     viewModel.requestOpenedFileReveal(path)
@@ -296,7 +353,9 @@ fun BrowserRoute(
             onDismissProperties = viewModel::dismissProperties,
             onInvertSelection = viewModel::invertSelection,
             onSelectAll = viewModel::selectAll,
-            onPinToQuickAccess = pinViewModel::addCustomFolder
+            onPinToQuickAccess = pinViewModel::addCustomFolder,
+            quickAccessTargets = quickAccessTargets,
+            onToggleQuickAccessPin = pinViewModel::togglePin
         ),
         mutation = BrowserMutationIntents(
             onCreateFolder = viewModel::createFolder,
@@ -321,16 +380,9 @@ fun BrowserRoute(
             onToggleSearchFilterMenu = viewModel::toggleSearchFilterMenu
         ),
         clipboard = BrowserClipboardIntents(
-            onCopySelected = {
-                viewModel.copySelectedToClipboard().takeIf { it > 0 }?.let { count ->
-                    onFeedback(clipboardStoredFeedback(ClipboardOperation.COPY, count))
-                }
-            },
-            onCutSelected = {
-                viewModel.cutSelectedToClipboard().takeIf { it > 0 }?.let { count ->
-                    onFeedback(clipboardStoredFeedback(ClipboardOperation.CUT, count))
-                }
-            },
+            // Browse shows the paste bar at once, so no extra message repeats it.
+            onCopySelected = { viewModel.copySelectedToClipboard() },
+            onCutSelected = { viewModel.cutSelectedToClipboard() },
             onPasteFromClipboard = viewModel::pasteFromClipboard,
             onCancelClipboard = viewModel::cancelClipboard,
             onRemoveFromClipboard = viewModel::removeFromClipboard,
@@ -343,6 +395,7 @@ fun BrowserRoute(
             onExtractCurrentArchiveFolder = viewModel::extractCurrentArchiveFolder,
             onCreateZipFromSelection = viewModel::createZipFromSelection,
             onCreateArchiveFromSelection = viewModel::createArchiveFromSelection,
+            onRequestArchivePassword = viewModel::requestArchivePassword,
             onSubmitArchivePassword = { password ->
                 if (state.archiveContext?.pendingPasswordAction == ArchivePasswordAction.EXTRACT) {
                     viewModel.submitArchiveExtractionPassword(password)
@@ -350,7 +403,10 @@ fun BrowserRoute(
                     viewModel.submitArchivePassword(password)
                 }
             },
-            onDismissArchivePassword = viewModel::dismissArchivePasswordPrompt
+            onDismissArchivePassword = {
+                archiveEntryAwaitingPassword = null
+                viewModel.dismissArchivePasswordPrompt()
+            }
         ),
         operation = BrowserOperationIntents(
             onClearFileOperationStatusMessage = viewModel::clearFileOperationStatusMessage,

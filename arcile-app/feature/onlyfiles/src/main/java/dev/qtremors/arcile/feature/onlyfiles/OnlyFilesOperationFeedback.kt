@@ -152,7 +152,8 @@ internal fun vaultBatchFeedback(
     val failed = result.failed.size + result.rolledBack.size
     val allCompleted = result.items.isNotEmpty() && completed == result.items.size
     val successPlural = when (kind) {
-        OnlyFilesOperationKind.COPY, OnlyFilesOperationKind.IMPORT -> UiR.plurals.file_operation_copied_items
+        OnlyFilesOperationKind.COPY -> UiR.plurals.file_operation_copied_items
+        OnlyFilesOperationKind.IMPORT -> R.plurals.onlyfiles_imported_items
         OnlyFilesOperationKind.MOVE, OnlyFilesOperationKind.MOVE_IN, OnlyFilesOperationKind.MOVE_OUT -> UiR.plurals.file_operation_moved_items
         OnlyFilesOperationKind.TRASH -> UiR.plurals.file_operation_trashed_items
         OnlyFilesOperationKind.EXPORT -> R.plurals.onlyfiles_exported_items

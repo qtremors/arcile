@@ -2,7 +2,6 @@ package dev.qtremors.arcile.presentation.ui
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import dev.qtremors.arcile.core.storage.domain.FileOpenBehavior
 import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
@@ -16,6 +15,7 @@ import dev.qtremors.arcile.feature.storagecleaner.registerStorageCleanerRoute
 import dev.qtremors.arcile.feature.storageusage.registerStorageManagementRoute
 import dev.qtremors.arcile.navigation.AppRoutes
 import dev.qtremors.arcile.core.ui.video.GlobalVideoPlaybackSessions
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 internal fun NavGraphBuilder.registerUtilityRoutes(
     navController: NavHostController,
@@ -27,7 +27,7 @@ internal fun NavGraphBuilder.registerUtilityRoutes(
     onRestartApp: () -> Unit,
     onFeedback: (ArcileFeedbackEvent) -> Unit
 ) {
-    composable<AppRoutes.Tools>(
+    depthComposable<AppRoutes.Tools>(
         enterTransition = transitions.utilityEnter,
         exitTransition = transitions.utilityExit,
         popEnterTransition = transitions.utilityPopEnter,
@@ -122,7 +122,7 @@ internal fun NavGraphBuilder.registerUtilityRoutes(
         popExitTransition = transitions.utilityPopExit,
         onNavigateBack = { navController.popBackStack() }
     )
-    composable<AppRoutes.About>(
+    depthComposable<AppRoutes.About>(
         enterTransition = transitions.utilityEnter,
         exitTransition = transitions.utilityExit,
         popEnterTransition = transitions.utilityPopEnter,
@@ -135,7 +135,7 @@ internal fun NavGraphBuilder.registerUtilityRoutes(
             onFeedback = onFeedback
         )
     }
-    composable<AppRoutes.Licenses>(
+    depthComposable<AppRoutes.Licenses>(
         enterTransition = transitions.utilityEnter,
         exitTransition = transitions.utilityExit,
         popEnterTransition = transitions.utilityPopEnter,

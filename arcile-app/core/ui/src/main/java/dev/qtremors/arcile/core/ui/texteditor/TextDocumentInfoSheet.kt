@@ -17,7 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +36,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.ui.R
+import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 internal fun TextDocumentInfoSheet(
@@ -45,9 +46,10 @@ internal fun TextDocumentInfoSheet(
     text: String,
     onDismiss: () -> Unit
 ) {
-    val lines = remember(text) { text.lines().size }
-    val words = remember(text) { text.wordCount() }
-    val chars = text.length
+    val stats = rememberTextStats(text)
+    val lines = stats.lines
+    val words = stats.words
+    val chars = stats.characters
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
@@ -60,8 +62,8 @@ internal fun TextDocumentInfoSheet(
             ) {
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onDismiss) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                        IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
+                            Icon(Icons.Default.Close, stringResource(R.string.action_close))
                         }
                         Spacer(Modifier.width(12.dp))
                         Text(
@@ -83,9 +85,9 @@ internal fun TextDocumentInfoSheet(
                             )
                         }
                         InfoCard {
-                            InfoRow(stringResource(R.string.text_editor_lines), lines.toString())
-                            InfoRow(stringResource(R.string.text_editor_words), words.toString())
-                            InfoRow(stringResource(R.string.text_editor_characters), chars.toString())
+                            InfoRow(stringResource(R.string.text_editor_lines), formatCount(lines))
+                            InfoRow(stringResource(R.string.text_editor_words), formatCount(words))
+                            InfoRow(stringResource(R.string.text_editor_characters), formatCount(chars))
                             if (sizeBytes > 0) {
                                 InfoRow(stringResource(R.string.text_editor_file_size), formatFileSize(LocalContext.current, sizeBytes))
                             }

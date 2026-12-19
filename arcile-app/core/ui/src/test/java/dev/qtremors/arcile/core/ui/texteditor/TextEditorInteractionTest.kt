@@ -61,7 +61,7 @@ class TextEditorInteractionTest {
         val message = context.getString(R.string.text_editor_too_large)
         composeRule.waitUntil(10_000) { composeRule.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty() }
         composeRule.onNodeWithText(message).assertExists()
-        composeRule.onNodeWithText(context.getString(R.string.open_app)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.viewer_open_with)).performClick()
         assertTrue(opened)
         composeRule.runOnIdle { owner.viewModelStore.clear() }
     }

@@ -49,7 +49,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.ui.theme.bounceCombinedClickable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 
 data class WorkspaceTabPresentation(val id: Int, val title: String, val icon: ImageVector? = null)
 
@@ -172,23 +175,31 @@ fun WorkspaceTabsRow(
             items(tabs, key = WorkspaceTabPresentation::id) { tab ->
                 val selectedTab = tab.id == activeTabId
                 val openMenu = { menuTabId = tab.id }
+                // Round at rest, squarer when selected, like the official toggle buttons.
+                val corner by animateDpAsState(
+                    targetValue = if (selectedTab) 12.dp else 24.dp,
+                    animationSpec = ArcileMotion.pressSpring(),
+                    label = "workspaceTabCorner"
+                )
+                val tabShape = RoundedCornerShape(corner)
                 Box(
-                    modifier = Modifier.heightIn(min = 48.dp)
-                        .clip(MaterialTheme.shapes.extraLarge)
-                        .semantics {
-                            selected = selectedTab
-                            if (enabled) onLongClick(label = tabActionsLabel) { openMenu(); true }
-                        }
-                        .bounceCombinedClickable(
-                            enabled = enabled,
-                            role = Role.Tab,
-                            onClick = { onSelectTab(tab.id) },
-                            onLongClick = openMenu
-                        ),
+                    modifier = Modifier.heightIn(min = 48.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
-                        shape = MaterialTheme.shapes.extraLarge,
+                        modifier = Modifier
+                            .clip(tabShape)
+                            .semantics {
+                                selected = selectedTab
+                                if (enabled) onLongClick(label = tabActionsLabel) { openMenu(); true }
+                            }
+                            .arcileCombinedClickable(
+                                enabled = enabled,
+                                role = Role.Tab,
+                                onClick = { onSelectTab(tab.id) },
+                                onLongClick = openMenu
+                            ),
+                        shape = tabShape,
                         color = if (selectedTab) MaterialTheme.colorScheme.primaryContainer
                         else MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = if (selectedTab) MaterialTheme.colorScheme.onPrimaryContainer
@@ -212,16 +223,16 @@ fun WorkspaceTabsRow(
         val canAdd = enabled && newTabEnabled
         val openNewMenu: (() -> Unit)? = newTabMenu?.let { { showNewTabMenu = true } }
         Box(
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(48.dp)
-                .clip(MaterialTheme.shapes.extraLarge)
-                .semantics {
-                    if (canAdd && openNewMenu != null) onLongClick(label = newTabLabel) { openNewMenu(); true }
-                }
-                .bounceCombinedClickable(enabled = canAdd, onClick = onNewTab, onLongClick = openNewMenu),
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(48.dp),
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(40.dp)
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .semantics {
+                        if (canAdd && openNewMenu != null) onLongClick(label = newTabLabel) { openNewMenu(); true }
+                    }
+                    .arcileCombinedClickable(enabled = canAdd, onClick = onNewTab, onLongClick = openNewMenu),
                 shape = MaterialTheme.shapes.extraLarge,
                 color = if (canAdd) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surfaceContainerHigh,

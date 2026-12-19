@@ -1,5 +1,8 @@
 package dev.qtremors.arcile.core.ui.archive
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,9 +48,12 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.keyboardInputField
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import java.text.SimpleDateFormat
-import java.util.Locale
+import dev.qtremors.arcile.core.ui.ArcileChoiceRow
+import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
+import androidx.compose.material3.ListItemDefaults
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,7 +86,7 @@ internal fun ArchivePasswordDialog(
                     modifier = Modifier.fillMaxWidth().keyboardInputField(),
                     label = { Text(stringResource(R.string.archive_password)) },
                     supportingText = { Text(stringResource(R.string.archive_password_description)) },
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     visualTransformation = if (passwordVisible) {
                         VisualTransformation.None
                     } else {
@@ -97,8 +103,8 @@ internal fun ArchivePasswordDialog(
                         )
                         val togglePasswordVisibility = { passwordVisible = !passwordVisible }
                         IconButton(
-                            onClick = togglePasswordVisibility,
-                            modifier = Modifier.bounceClickable(onClick = togglePasswordVisibility)
+                            onClick = withTapHaptic(togglePasswordVisibility),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(icon, contentDescription = label)
                         }
@@ -129,24 +135,13 @@ internal fun ArchivePasswordDialog(
         },
         confirmButton = {
             val onConfirmClick = { onConfirm(password) }
-            TextButton(
-                enabled = password.isNotEmpty(),
+            DialogConfirmButton(
+                text = stringResource(R.string.open),
                 onClick = onConfirmClick,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(enabled = password.isNotEmpty(), onClick = onConfirmClick)
-            ) {
-                Text(stringResource(R.string.open))
-            }
+                enabled = password.isNotEmpty()
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }
 
@@ -161,32 +156,20 @@ internal fun ArchiveEncodingDialog(
         icon = { Icon(Icons.Default.TextFields, contentDescription = null) },
         title = { Text(stringResource(R.string.archive_filename_encoding)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ArchiveNameEncoding.entries.forEach { encoding ->
-                    val onEncodingSelect = { onSelect(encoding) }
-                    ListItem(
-                        headlineContent = { Text(encoding.displayName) },
-                        supportingContent = if (encoding == selected) {
-                            { Text(stringResource(R.string.item_selected_label)) }
-                        } else {
-                            null
-                        },
-                        modifier = Modifier
-                            .clip(ExpressiveShapes.medium)
-                            .bounceClickable(onClick = onEncodingSelect)
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                val encodings = ArchiveNameEncoding.entries
+                encodings.forEachIndexed { index, encoding ->
+                    ArcileChoiceRow(
+                        title = encoding.displayName,
+                        selected = encoding == selected,
+                        onClick = { onSelect(encoding) },
+                        index = index,
+                        count = encodings.size
                     )
                 }
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        confirmButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }
 
@@ -198,7 +181,7 @@ internal fun ArchiveConflictDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val formatter = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
+    val formatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
     val allResolved = state.pendingConflicts.all { state.conflictResolutions[it.sourcePath] != null }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -212,25 +195,22 @@ internal fun ArchiveConflictDialog(
                 ) {
                     val onKeepBothAll = { onApplyConflictResolutionToAll(ConflictResolution.KEEP_BOTH) }
                     TextButton(
-                        onClick = onKeepBothAll,
-                        shape = ExpressiveShapes.medium,
-                        modifier = Modifier.bounceClickable(onClick = onKeepBothAll)
+                        onClick = withTapHaptic(onKeepBothAll),
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.action_keep_both))
                     }
                     val onReplaceAll = { onApplyConflictResolutionToAll(ConflictResolution.REPLACE) }
                     TextButton(
-                        onClick = onReplaceAll,
-                        shape = ExpressiveShapes.medium,
-                        modifier = Modifier.bounceClickable(onClick = onReplaceAll)
+                        onClick = withTapHaptic(onReplaceAll),
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.action_replace))
                     }
                     val onSkipAll = { onApplyConflictResolutionToAll(ConflictResolution.SKIP) }
                     TextButton(
-                        onClick = onSkipAll,
-                        shape = ExpressiveShapes.medium,
-                        modifier = Modifier.bounceClickable(onClick = onSkipAll)
+                        onClick = withTapHaptic(onSkipAll),
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.action_skip))
                     }
@@ -241,29 +221,20 @@ internal fun ArchiveConflictDialog(
                 ) {
                     items(state.pendingConflicts, key = { it.sourcePath }) { conflict ->
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                val onKeepBoth = { onSetConflictResolution(conflict.sourcePath, ConflictResolution.KEEP_BOTH) }
-                                TextButton(
-                                    onClick = onKeepBoth,
-                                    shape = ExpressiveShapes.medium
-                                ) {
-                                    Text(stringResource(R.string.action_keep_both))
-                                }
-                                val onReplace = { onSetConflictResolution(conflict.sourcePath, ConflictResolution.REPLACE) }
-                                TextButton(
-                                    onClick = onReplace,
-                                    shape = ExpressiveShapes.medium
-                                ) {
-                                    Text(stringResource(R.string.action_replace))
-                                }
-                                val onSkip = { onSetConflictResolution(conflict.sourcePath, ConflictResolution.SKIP) }
-                                TextButton(
-                                    onClick = onSkip,
-                                    shape = ExpressiveShapes.medium
-                                ) {
-                                    Text(stringResource(R.string.action_skip))
-                                }
-                            }
+                            val resolutions = listOf(
+                                ConflictResolution.KEEP_BOTH,
+                                ConflictResolution.REPLACE,
+                                ConflictResolution.SKIP
+                            )
+                            ConnectedChoiceRow(
+                                options = listOf(
+                                    stringResource(R.string.action_keep_both),
+                                    stringResource(R.string.action_replace),
+                                    stringResource(R.string.action_skip)
+                                ),
+                                selectedIndex = resolutions.indexOf(state.conflictResolutions[conflict.sourcePath]),
+                                onSelect = { onSetConflictResolution(conflict.sourcePath, resolutions[it]) }
+                            )
                             ConflictCard(
                                 conflict = conflict,
                                 resolution = state.conflictResolutions[conflict.sourcePath],
@@ -277,23 +248,12 @@ internal fun ArchiveConflictDialog(
         },
         confirmButton = {
             val onConfirmClick = onConfirm
-            TextButton(
-                enabled = allResolved,
+            DialogConfirmButton(
+                text = stringResource(R.string.archive_extract_archive),
                 onClick = onConfirmClick,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(enabled = allResolved, onClick = onConfirmClick)
-            ) {
-                Text(stringResource(R.string.archive_extract_archive))
-            }
+                enabled = allResolved
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }

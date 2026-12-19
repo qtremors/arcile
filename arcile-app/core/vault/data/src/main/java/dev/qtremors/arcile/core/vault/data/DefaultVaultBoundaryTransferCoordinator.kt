@@ -688,7 +688,8 @@ class DefaultVaultBoundaryTransferCoordinator private constructor(
         if (destination.length() != source.sizeBytes || hash != localDigest(destination, cancellation)) {
             throw VaultFailure.IntegrityFailed("Destination verification failed")
         }
-        return hash
+        // Like a local copy, the plaintext keeps the vault file's modified date.
+        return hash.also { if (source.modifiedAtMillis > 0L) destination.setLastModified(source.modifiedAtMillis) }
     }
 
     private suspend fun metadata(session: BoundaryAccessSession, ref: VaultNodeRef): VaultNodeMetadata =

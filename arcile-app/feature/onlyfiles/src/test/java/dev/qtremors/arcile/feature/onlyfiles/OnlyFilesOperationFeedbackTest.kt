@@ -48,7 +48,7 @@ class OnlyFilesOperationFeedbackTest {
         val plurals = mapOf(
             OnlyFilesOperationKind.COPY to UiR.plurals.file_operation_copied_items,
             OnlyFilesOperationKind.MOVE to UiR.plurals.file_operation_moved_items,
-            OnlyFilesOperationKind.IMPORT to UiR.plurals.file_operation_copied_items,
+            OnlyFilesOperationKind.IMPORT to R.plurals.onlyfiles_imported_items,
             OnlyFilesOperationKind.MOVE_IN to UiR.plurals.file_operation_moved_items,
             OnlyFilesOperationKind.MOVE_OUT to UiR.plurals.file_operation_moved_items,
             OnlyFilesOperationKind.TRASH to UiR.plurals.file_operation_trashed_items,

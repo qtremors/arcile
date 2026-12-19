@@ -6,7 +6,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.foundation.horizontalScroll
@@ -53,7 +53,7 @@ internal fun AudioLibraryFloatingTopBar(
                         AudioCollectionKind.ALBUMS -> Icons.Default.Album
                         AudioCollectionKind.ARTISTS -> Icons.Default.Person
                         AudioCollectionKind.GENRES -> Icons.Default.Category
-                        AudioCollectionKind.PLAYLISTS -> Icons.Default.QueueMusic
+                        AudioCollectionKind.PLAYLISTS -> Icons.AutoMirrored.Filled.QueueMusic
                     },
                     selected = state.defaultSection == section,
                     onClick = { onDefaultSectionChange(section) }
@@ -79,6 +79,7 @@ internal fun AudioLibraryFloatingTopBar(
         }
     }
     CategoryFloatingTopBar(
+        showNowPlaying = false,
         query = state.query,
         searchPlaceholder = stringResource(R.string.audio_search),
         showSearchBar = showSearchBar,
@@ -104,7 +105,7 @@ internal fun AudioSelectionTopBar(
     modifier: Modifier = Modifier
 ) {
     CategorySelectionTopBar(
-        selectedCountText = androidx.compose.ui.res.pluralStringResource(R.plurals.audio_selected_count, selectedCount, selectedCount),
+        selectedCount = selectedCount,
         selectedSizeText = formatFileSize(androidx.compose.ui.platform.LocalContext.current, selectedSize),
         onClearSelection = onClearSelection,
         onSelectAll = onSelectAll,
@@ -130,6 +131,8 @@ internal fun AudioLibraryBottomBar(
     onOpenProperties: () -> Unit,
     onCreateZip: () -> Unit,
     onOpenWith: () -> Unit,
+    onOpenAs: (dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit,
+    onSendToOnlyFiles: () -> Unit,
     onToggleFavorite: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onEditTags: () -> Unit,
@@ -176,7 +179,7 @@ internal fun AudioLibraryBottomBar(
                                 AudioCollectionKind.ALBUMS -> Icons.Default.Album
                                 AudioCollectionKind.ARTISTS -> Icons.Default.Person
                                 AudioCollectionKind.GENRES -> Icons.Default.Category
-                                AudioCollectionKind.PLAYLISTS -> Icons.Default.QueueMusic
+                                AudioCollectionKind.PLAYLISTS -> Icons.AutoMirrored.Filled.QueueMusic
                             },
                             selected = currentSection == section,
                             onClick = { onSelectSection(section) }
@@ -200,6 +203,8 @@ internal fun AudioLibraryBottomBar(
                 onProperties = onOpenProperties,
                 onCreateZip = onCreateZip,
                 onOpenWith = onOpenWith,
+                onOpenAs = onOpenAs,
+                onSendToOnlyFiles = onSendToOnlyFiles,
                 onToggleFavorite = onToggleFavorite,
                 onAddToPlaylist = onAddToPlaylist,
                 onEditTags = onEditTags,

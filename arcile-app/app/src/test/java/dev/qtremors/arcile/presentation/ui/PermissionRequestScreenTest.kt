@@ -26,8 +26,8 @@ class PermissionRequestScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Storage access is off").assertExists()
-        composeRule.onNodeWithText("Grant Permission").assertExists()
+        composeRule.onNodeWithText("Storage Access Is Off").assertExists()
+        composeRule.onNodeWithText("Grant permission").assertExists()
     }
 
     @Test
@@ -39,7 +39,7 @@ class PermissionRequestScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Grant Permission").performClick()
+        composeRule.onNodeWithText("Grant permission").performClick()
 
         assertEquals(1, grants)
     }

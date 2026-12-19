@@ -1,36 +1,24 @@
 package dev.qtremors.arcile.core.ui.menus
 
-import dev.qtremors.arcile.core.ui.R
-import androidx.compose.ui.res.stringResource
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.foundation.shape.RoundedCornerShape
-import dev.qtremors.arcile.core.ui.theme.ArcileMotion
-import dev.qtremors.arcile.core.ui.theme.pressScale
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButtonMenu
+import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 
 data class FabMenuItem(
     val label: String,
@@ -39,72 +27,47 @@ data class FabMenuItem(
     val iconContent: (@Composable () -> Unit)? = null
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpandableFabMenu(
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
-    fabIconRotation: Float,
-    items: List<FabMenuItem>
+    items: List<FabMenuItem>,
+    modifier: Modifier = Modifier
 ) {
-    val animatedCornerSize = animateDpAsState(
-        targetValue = if (isExpanded) 28.dp else 24.dp,
-        animationSpec = ArcileMotion.rememberSpring(stiffness = Spring.StiffnessMediumLow),
-        label = "fab_corner_size"
-    )
-    val fabShape = RoundedCornerShape(animatedCornerSize.value)
-
-    Column(horizontalAlignment = Alignment.End) {
-        AnimatedVisibility(
-            visible = isExpanded,
-            enter = fadeIn() + slideInVertically(initialOffsetY = { 50 }),
-            exit = fadeOut() + slideOutVertically(targetOffsetY = { 50 })
-        ) {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.padding(bottom = 16.dp)
+    val haptics = rememberArcileHaptics()
+    BackHandler(enabled = isExpanded, onBack = onToggleExpand)
+    val createLabel = stringResource(R.string.action_create_new)
+    FloatingActionButtonMenu(
+        expanded = isExpanded,
+        modifier = modifier,
+        button = {
+            ToggleFloatingActionButton(
+                checked = isExpanded,
+                onCheckedChange = {
+                    haptics.toggleMenu()
+                    onToggleExpand()
+                },
+                modifier = Modifier.semantics { contentDescription = createLabel }
             ) {
-                items.forEach { item ->
-                    val interactionSource = remember { MutableInteractionSource() }
-                    ExtendedFloatingActionButton(
-                        onClick = item.onClick,
-                        interactionSource = interactionSource,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        shape = MaterialTheme.shapes.extraLarge,
-                        elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(
-                            defaultElevation = 2.dp,
-                            pressedElevation = 4.dp
-                        ),
-                        text = { Text(item.label, style = MaterialTheme.typography.labelLarge) },
-                        icon = {
-                            if (item.iconContent != null) {
-                                item.iconContent.invoke()
-                            } else if (item.icon != null) {
-                                Icon(item.icon, contentDescription = null)
-                            }
-                        },
-                        modifier = androidx.compose.ui.Modifier.padding(end = 2.dp).pressScale(interactionSource)
-                    )
-                }
+                Icon(
+                    imageVector = if (checkedProgress > 0.5f) Icons.Default.Close else Icons.Default.Add,
+                    contentDescription = null,
+                    modifier = Modifier.animateIcon({ checkedProgress })
+                )
             }
         }
-        val haptics = dev.qtremors.arcile.core.ui.rememberArcileHaptics()
-        val mainInteractionSource = remember { MutableInteractionSource() }
-        FloatingActionButton(
-            onClick = {
-                haptics.toggleMenu()
-                onToggleExpand()
-            },
-            interactionSource = mainInteractionSource,
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            shape = fabShape,
-            modifier = Modifier.pressScale(mainInteractionSource)
-        ) {
-            Icon(
-                Icons.Default.Add,
-                contentDescription = stringResource(R.string.action_create_new),
-                modifier = Modifier.rotate(fabIconRotation)
+    ) {
+        items.forEach { item ->
+            FloatingActionButtonMenuItem(
+                onClick = item.onClick,
+                text = { Text(item.label) },
+                icon = {
+                    when {
+                        item.iconContent != null -> item.iconContent.invoke()
+                        item.icon != null -> Icon(item.icon, contentDescription = null)
+                    }
+                }
             )
         }
     }

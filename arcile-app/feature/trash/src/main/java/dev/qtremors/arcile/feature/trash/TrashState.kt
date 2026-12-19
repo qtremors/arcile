@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.trash
 
+import dev.qtremors.arcile.core.storage.domain.storagePathWithinVolume
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.core.storage.domain.StorageAuthorizationRequirement
 import dev.qtremors.arcile.core.storage.domain.StorageVolume
@@ -23,11 +24,18 @@ internal enum class TrashSortOption {
 
 internal enum class TrashFilter { ALL, CAN_RESTORE, NEEDS_DESTINATION, RECOVERED }
 
+/** What Properties shows for the selected trash items; the dialog words it. */
 internal data class TrashPropertiesUiModel(
-    val title: String,
-    val rows: List<Pair<String, String>>,
-    val totalSizeBytes: Long = 0L
-)
+    val items: List<TrashMetadata>
+) {
+    val single: TrashMetadata? get() = items.singleOrNull()
+    val totalSizeBytes: Long get() = items.sumOf { it.fileModel.size }
+    val fileCount: Int get() = items.count { !it.fileModel.isDirectory }
+    val folderCount: Int get() = items.count { it.fileModel.isDirectory }
+    val needFolderCount: Int get() = items.count {
+        it.restoreStatus == TrashRestoreStatus.DESTINATION_REQUIRED || it.restoreStatus == TrashRestoreStatus.RECOVERED_ITEM
+    }
+}
 
 internal data class TrashState(
     val trashFiles: List<TrashMetadata> = emptyList(),
@@ -65,7 +73,13 @@ internal fun searchMatches(
     return if (normalizedQuery.isBlank()) {
         emptyList()
     } else {
-        items.filter { it.fileModel.name.contains(normalizedQuery, ignoreCase = true) }
+        // The row shows where each item came from, so that folder is searchable too.
+        items.filter {
+            it.fileModel.name.contains(normalizedQuery, ignoreCase = true) ||
+                // Within the volume, as the row shows it, so "0" or "storage" doesn't match everything.
+                storageParentPath(it.originalPath)?.let(::storagePathWithinVolume)
+                    ?.contains(normalizedQuery, ignoreCase = true) == true
+        }
     }
 }
 
@@ -102,33 +116,4 @@ internal fun applyTrashPresentation(
     return filtered.sortedWith(comparator)
 }
 
-internal fun List<TrashMetadata>.toPropertiesModel(): TrashPropertiesUiModel {
-    val single = singleOrNull()
-    val rows = mutableListOf<Pair<String, String>>()
-    rows += "Items" to size.toString()
-    rows += "Files" to count { !it.fileModel.isDirectory }.toString()
-    rows += "Folders" to count { it.fileModel.isDirectory }.toString()
-    val totalBytes = sumOf { it.fileModel.size }
-    if (single != null) {
-        rows += "Original path" to single.originalPath.ifBlank { "Unavailable" }
-        rows += "Trash payload" to single.fileModel.reference
-        rows += "Restore status" to single.restoreStatus.name
-            .replace('_', ' ')
-            .lowercase()
-            .replaceFirstChar(Char::uppercase)
-        rows += "Source volume" to single.sourceVolumeId
-    } else {
-        rows += "Recovered items" to count {
-            it.restoreStatus == TrashRestoreStatus.RECOVERED_ITEM
-        }.toString()
-        rows += "Need destination" to count {
-            it.restoreStatus == TrashRestoreStatus.DESTINATION_REQUIRED ||
-                it.restoreStatus == TrashRestoreStatus.RECOVERED_ITEM
-        }.toString()
-    }
-    return TrashPropertiesUiModel(
-        title = single?.fileModel?.name ?: "$size selected",
-        rows = rows,
-        totalSizeBytes = totalBytes
-    )
-}
+internal fun List<TrashMetadata>.toPropertiesModel(): TrashPropertiesUiModel = TrashPropertiesUiModel(this)

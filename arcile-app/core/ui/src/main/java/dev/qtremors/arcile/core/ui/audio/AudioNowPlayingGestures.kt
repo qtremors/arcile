@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import dev.qtremors.arcile.core.ui.ArcileGestureAxis
 import dev.qtremors.arcile.core.ui.ArcileSwipeDirection
 import dev.qtremors.arcile.core.ui.arcileSwipeDirection
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 enum class AudioNowPlayingGesture {
     Previous,
@@ -20,10 +21,7 @@ enum class AudioNowPlayingGesture {
 internal suspend fun Animatable<Float, *>.springBack() {
     animateTo(
         0f,
-        spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        )
+        ArcileMotion.spatialSpring()
     )
 }
 

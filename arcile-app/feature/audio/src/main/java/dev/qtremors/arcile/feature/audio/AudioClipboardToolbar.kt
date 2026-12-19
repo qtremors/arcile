@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,10 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,18 +22,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.operation.BulkFileOperationType
 import dev.qtremors.arcile.core.operation.OperationCompletionStatus
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
+import dev.qtremors.arcile.core.ui.fileOperationPillIcon
+import dev.qtremors.arcile.core.ui.fileOperationPillIconTint
+import dev.qtremors.arcile.core.ui.fileOperationPillTitle
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.R as CoreUiR
+import dev.qtremors.arcile.core.ui.theme.LocalSemanticColors
 
 @Composable
 internal fun AudioClipboardToolbar(
@@ -65,14 +65,14 @@ internal fun AudioClipboardToolbar(
         } ?: 0f
         val displayedProgress = if (operation?.terminalStatus != null) 1f else rawProgress
         val progressColor = when (operation?.terminalStatus) {
-            OperationCompletionStatus.SUCCESS -> Color(0xFF4CAF50).copy(alpha = 0.25f)
+            OperationCompletionStatus.SUCCESS -> LocalSemanticColors.current.success.copy(alpha = 0.25f)
             OperationCompletionStatus.FAILED,
             OperationCompletionStatus.CANCELLED ->
                 MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
             null -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
         }
         Surface(
-            onClick = {
+            onClick = withTapHaptic {
                 if (operation == null && clipboard != null) onShowContents()
             },
             shape = CircleShape,
@@ -105,30 +105,26 @@ internal fun AudioClipboardToolbar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = if (
-                        operation?.type == BulkFileOperationType.MOVE ||
-                        clipboard?.operation == ClipboardOperation.CUT
-                    ) {
-                        Icons.Default.ContentCut
-                    } else if (operation?.type == BulkFileOperationType.CREATE_ARCHIVE) {
-                        Icons.Default.FolderZip
-                    } else {
-                        Icons.Default.ContentCopy
-                    },
+                    imageVector = fileOperationPillIcon(
+                        operation?.type,
+                        isCut = clipboard?.operation == ClipboardOperation.CUT
+                    ),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = fileOperationPillIconTint(operation?.type)
                 )
                 Column {
                     val itemCount = operation?.totalItems ?: clipboard?.files?.size ?: 0
                     Text(
-                        if (operation == null) {
-                            pluralStringResource(
-                                CoreUiR.plurals.clipboard_items_ready_to_paste,
-                                itemCount,
-                                itemCount
-                            )
-                        } else {
-                            androidx.compose.ui.res.pluralStringResource(R.plurals.audio_clipboard_items, itemCount, itemCount)
+                        fileOperationPillTitle(operation?.type) {
+                            if (operation == null) {
+                                pluralStringResource(
+                                    CoreUiR.plurals.clipboard_items_ready_to_paste,
+                                    itemCount,
+                                    itemCount
+                                )
+                            } else {
+                                androidx.compose.ui.res.pluralStringResource(R.plurals.audio_clipboard_items, itemCount, itemCount)
+                            }
                         },
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold
@@ -147,7 +143,12 @@ internal fun AudioClipboardToolbar(
                                 )
                             }
                             ?: if (operation != null) {
-                                "${operation.completedItems}/${operation.totalItems}"
+                                pluralStringResource(
+                                    CoreUiR.plurals.transfer_progress_items,
+                                    operation.totalItems,
+                                    operation.completedItems,
+                                    operation.totalItems
+                                )
                             } else if (clipboard != null) {
                                 formatFileSize(androidx.compose.ui.platform.LocalContext.current, clipboard.totalSize)
                             } else {

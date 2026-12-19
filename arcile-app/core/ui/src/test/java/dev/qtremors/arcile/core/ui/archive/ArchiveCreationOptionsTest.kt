@@ -25,4 +25,10 @@ class ArchiveCreationOptionsTest {
             for (level in ArchiveCompressionLevel.entries) assertEquals(level, resolveArchiveCompressionLevel(format, level))
         }
     }
+
+    @Test fun `suggested archive name skips names already taken`() {
+        assertEquals("project", freeArchiveName("project", "zip", setOf("project", "project.7z")))
+        assertEquals("project (1)", freeArchiveName("project", "zip", setOf("Project.ZIP")))
+        assertEquals("project (2)", freeArchiveName("project", "zip", setOf("project.zip", "project (1).zip")))
+    }
 }

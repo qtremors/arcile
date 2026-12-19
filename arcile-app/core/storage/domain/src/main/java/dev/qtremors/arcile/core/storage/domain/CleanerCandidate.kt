@@ -29,7 +29,9 @@ enum class CleanerRiskReason {
     MediaFolder,
     AppLikeFolder,
     ArcileInternal,
-    SystemOwnedPath
+    SystemOwnedPath,
+    // Appended: saved scans store reasons by name.
+    HidesMedia
 }
 
 @Serializable
@@ -44,7 +46,9 @@ data class FilenameVersionMetadata(
     val familyKey: String,
     val displayStem: String,
     val evidenceType: FilenameVersionEvidence,
-    val isLikelyNewest: Boolean = false
+    val isLikelyNewest: Boolean = false,
+    /** Place in the family, newest first; groups sort by size, so this keeps version order. */
+    val newestFirstIndex: Int = 0
 )
 
 data class CleanerCandidate(

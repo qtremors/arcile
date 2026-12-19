@@ -3,16 +3,17 @@
     <string name="image_gallery_search_placeholder">Search images</string>
     <string name="image_gallery_empty_title">No images found</string>
     <string name="image_gallery_empty_description">Images indexed by Android will appear here.</string>
-    <string name="image_gallery_view_sort_title">View and sort images</string>
+    <string name="image_gallery_view_sort_title">View And Sort Images</string>
     <string name="image_gallery_show_file_details">Show file names and info</string>
     <string name="image_gallery_show_file_details_description">Turn off for a clean image-only gallery.</string>
     <string name="category_show_file_details">Show file names and info</string>
     <string name="category_show_file_details_description">Turn off for a clean thumbnail-only grid.</string>
-    <string name="settings_thumbnail_cache">Thumbnail cache</string>
+    <string name="settings_thumbnail_cache">Thumbnail Cache</string>
     <plurals name="settings_thumbnail_cache_stats">
-        <item quantity="one">%1$s total • %2$s memory • %3$s disk • Loaded: %4$d • Failed: %5$d • In flight: %6$d</item>
-        <item quantity="other">%1$s total • %2$s memory • %3$s disk • Loaded: %4$d • Failed: %5$d • In flight: %6$d</item>
+        <item quantity="one">%1$s total • %2$s in memory • %3$s on disk</item>
+        <item quantity="other">%1$s total • %2$s in memory • %3$s on disk</item>
     </plurals>
+    <string name="settings_thumbnail_cache_memory_only">%1$s in memory</string>
     <string name="settings_thumbnail_cache_calculating">Calculating cache size…</string>
     <string name="settings_thumbnail_cache_clearing">Clearing thumbnail cache…</string>
     <string name="settings_clear_thumbnail_cache">Clear</string>
@@ -32,9 +33,9 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
-    <string name="viewer_metadata_title">Details</string>
-    <string name="viewer_metadata_label_title">Title</string>
-    <string name="viewer_metadata_label_date">Date</string>
+    <string name="viewer_metadata_title">Properties</string>
+    <string name="viewer_metadata_label_title">Name</string>
+    <string name="viewer_metadata_label_date">Modified</string>
     <string name="viewer_metadata_label_date_taken">Date taken</string>
     <string name="viewer_metadata_label_resolution">Resolution</string>
     <string name="viewer_metadata_label_aspect_ratio">Aspect ratio</string>
@@ -45,7 +46,8 @@
     <string name="viewer_metadata_label_extension">Extension</string>
     <string name="image_gallery_metadata_erase">Erase EXIF metadata</string>
     <string name="image_gallery_metadata_erase_dialog_title">Erase EXIF Metadata</string>
-    <string name="image_gallery_metadata_erase_dialog_message">Are you sure you want to permanently strip EXIF, camera details, and GPS tags from this file? This cannot be undone.</string>
+    <string name="image_gallery_metadata_erase_confirm">Erase</string>
+    <string name="image_gallery_metadata_erase_dialog_message">Remove EXIF, camera, and GPS data from this file? This can\'t be undone.</string>
     <string name="image_gallery_metadata_edit">Edit metadata</string>
     <string name="image_gallery_metadata_save">Save metadata</string>
     <string name="image_gallery_metadata_description">Description</string>
@@ -68,7 +70,7 @@
     <string name="image_gallery_set_as_cover">Set as Folder Cover</string>
     <string name="image_gallery_favorites_folder">Favorites</string>
     <string name="viewer_open_with">Open with…</string>
-    <string name="image_gallery_section_favourites">Favourites</string>
+    <string name="image_gallery_section_favourites">Favorites</string>
     <string name="image_gallery_section_pinned">Pinned Folders</string>
     <string name="image_gallery_section_groups">Groups</string>
     <string name="image_gallery_section_folders">Folders</string>
@@ -77,11 +79,11 @@
     <string name="video_gallery_search_placeholder">Search videos</string>
     <string name="video_gallery_empty_title">No videos found</string>
     <string name="video_gallery_empty_description">Videos indexed by Android will appear here.</string>
-    <string name="video_gallery_view_sort_title">View and sort videos</string>
+    <string name="video_gallery_view_sort_title">View And Sort Videos</string>
     <string name="video_gallery_show_file_details_description">Turn off for a clean video-only gallery.</string>
     <string name="video_gallery_open_to_videos">Open to Videos</string>
     <string name="video_gallery_tab_videos">Videos</string>
-    <string name="image_gallery_view_sort_folders">View and sort folders</string>
+    <string name="image_gallery_view_sort_folders">View And Sort Folders</string>
     <string name="open_video">Open video</string>
     <string name="video_player_play">Play</string>
     <string name="video_player_pause">Pause</string>
@@ -89,12 +91,12 @@
     <string name="video_player_replay">Replay</string>
     <string name="video_player_content_description_generic">Video player</string>
     <string name="video_player_content_description">Video player: %1$s</string>
-    <string name="video_player_playback_failed">Video playback failed</string>
+    <string name="video_player_playback_failed">Can’t Play This Video</string>
     <string name="video_player_seek_forward">+10 seconds</string>
     <string name="video_player_seek_backward">−10 seconds</string>
-    <string name="video_player_resize_fit">Resize: fit</string>
-    <string name="video_player_resize_zoom">Resize: zoom</string>
-    <string name="video_player_resize_fill">Resize: fill</string>
+    <string name="video_player_resize_fit">Fit</string>
+    <string name="video_player_resize_zoom">Zoom</string>
+    <string name="video_player_resize_fill">Stretch</string>
     <string name="video_player_show_remaining_time">Show remaining time</string>
     <string name="video_player_show_total_time">Show total duration</string>
     <string name="video_gallery_metadata_duration">Duration</string>

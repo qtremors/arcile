@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material.icons.outlined.TableView
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.ui.graphics.vector.ImageVector
+import dev.qtremors.arcile.core.storage.domain.FileCategories
 import dev.qtremors.arcile.core.storage.domain.FileModel
 
 internal enum class FolderIconKind {
@@ -121,15 +122,10 @@ fun getFileIconVector(file: FileModel, specialFolderIcons: Boolean = true): Imag
         "xls", "xlsx", "csv", "sheets", "ods" -> Icons.Outlined.TableView
         "ppt", "pptx", "slides", "odp" -> Icons.Outlined.Slideshow
         
-        // Audio
-        "mp3", "opus", "flac", "wav", "ogg", "m4a", "aac", "wma", "amr", "mid", "midi" -> Icons.Outlined.AudioFile
-        
-        // Video
-        "mp4", "mkv", "avi", "webm", "mov", "wmv", "flv", "m4v", "3gp", "3g2",
-        "ts", "mts", "m2ts", "mpeg", "mpg", "vob", "ogv" -> Icons.Outlined.VideoFile
-        
-        // Image
-        "jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "heic", "heif", "ico", "raw" -> Icons.Outlined.Image
+        // Media follows the storage categories, so a type added there gets its icon too.
+        in FileCategories.Audio.extensions -> Icons.Outlined.AudioFile
+        in FileCategories.Videos.extensions -> Icons.Outlined.VideoFile
+        in FileCategories.Images.extensions -> Icons.Outlined.Image
 
         // 3D models
         "glb" -> Icons.Outlined.ViewInAr
@@ -139,11 +135,8 @@ fun getFileIconVector(file: FileModel, specialFolderIcons: Boolean = true): Imag
         "js", "ts", "jsx", "tsx" -> Icons.Outlined.Javascript
         "css", "scss", "sass", "py", "java", "kt", "cpp", "c", "h", "cs", "go", "rs", "json", "xml", "yml", "yaml", "sh", "bat" -> Icons.Outlined.Code
         
-        // Archives
-        "zip", "7z", "rar", "tar", "gz", "bz2", "xz", "zst" -> Icons.Outlined.FolderZip
-        
-        // APK
-        "apk", "xapk", "apks", "apkm" -> Icons.Outlined.Android
+        in FileCategories.Archives.extensions -> Icons.Outlined.FolderZip
+        in FileCategories.APKs.extensions -> Icons.Outlined.Android
         
         else -> Icons.AutoMirrored.Outlined.InsertDriveFile
     }

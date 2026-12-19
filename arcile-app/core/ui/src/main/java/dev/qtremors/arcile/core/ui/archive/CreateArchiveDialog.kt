@@ -1,10 +1,10 @@
 package dev.qtremors.arcile.core.ui.archive
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
@@ -13,24 +13,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.FilledTonalButton
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.ArcileToggleRow
+import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,8 +49,12 @@ fun CreateArchiveDialog(
     privateSession: Boolean = false
 ) {
     require(formats.isNotEmpty() && formats.all { it.canCreate })
-    var archiveName by if (privateSession) remember(defaultName) { mutableStateOf(defaultName) }
-        else rememberSaveable(defaultName) { mutableStateOf(defaultName) }
+    // Suggest a name that's free, so the dialog never opens on an error.
+    val suggestedName = remember(defaultName, existingNames) {
+        freeArchiveName(defaultName, formats.first().extension, existingNames)
+    }
+    var archiveName by if (privateSession) remember(suggestedName) { mutableStateOf(suggestedName) }
+        else rememberSaveable(suggestedName) { mutableStateOf(suggestedName) }
     var format by if (privateSession) remember(formats) { mutableStateOf(formats.first()) }
         else rememberSaveable(formats) { mutableStateOf(formats.first()) }
     var compressionLevel by if (privateSession) remember { mutableStateOf(ArchiveCompressionLevel.STORE) }
@@ -82,6 +81,8 @@ fun CreateArchiveDialog(
         validateFileName(validationValue, existingNames)
     }
     val passwordError = usePassword && password != confirmPassword
+    // Flag the mismatch only once something is typed to confirm.
+    val showPasswordMismatch = passwordError && confirmPassword.isNotEmpty()
     val outputFileName = nameValidation.sanitizedName
     val sanitizedArchiveBase = remember(outputFileName, format) {
         outputFileName.substringBeforeLast(".${format.extension}", outputFileName)
@@ -120,13 +121,6 @@ fun CreateArchiveDialog(
                         }
                     }
                 )
-                Text(
-                    text = stringResource(R.string.archive_filename_preview, outputFileName),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -142,36 +136,28 @@ fun CreateArchiveDialog(
                         leadingIcon = Icons.Default.FolderZip,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    ArchiveDropdown(
-                        label = stringResource(R.string.archive_compression),
-                        selectedOption = effectiveCompressionLevel.displayName,
-                        options = compressionLevels.map { it.displayName },
-                        onOptionSelected = { selected ->
-                            compressionLevel = ArchiveCompressionLevel.entries.first { it.displayName == selected }
-                        },
-                        leadingIcon = Icons.Default.Tune,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                if (format.supportsPassword) {
-                    val onTogglePasswordClick = { usePassword = !usePassword }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .bounceClickable(onClick = onTogglePasswordClick)
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Checkbox(
-                            checked = usePassword,
-                            onCheckedChange = { usePassword = it }
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = stringResource(R.string.archive_password_protect),
-                            style = MaterialTheme.typography.bodyLarge
+                            text = stringResource(R.string.archive_compression),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        ConnectedChoiceRow(
+                            options = compressionLevels.map { stringResource(it.labelRes()) },
+                            selectedIndex = compressionLevels.indexOf(effectiveCompressionLevel),
+                            onSelect = { compressionLevel = compressionLevels[it] },
+                            equalWidth = true,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
+                }
+                if (format.supportsPassword) {
+                    ArcileToggleRow(
+                        title = stringResource(R.string.archive_password_protect),
+                        checked = usePassword,
+                        onCheckedChange = { usePassword = it },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    )
                 }
                 if (usePassword && format.supportsPassword) {
                     PasswordInputField(
@@ -185,8 +171,8 @@ fun CreateArchiveDialog(
                         value = confirmPassword,
                         onValueChange = { confirmPassword = it },
                         label = stringResource(R.string.archive_confirm_password),
-                        isError = passwordError,
-                        supportingText = if (passwordError) {
+                        isError = showPasswordMismatch,
+                        supportingText = if (showPasswordMismatch) {
                             stringResource(R.string.archive_password_mismatch)
                         } else {
                             null
@@ -208,30 +194,13 @@ fun CreateArchiveDialog(
             val onConfirmClick = {
                 onConfirm(sanitizedArchiveBase, format, effectiveCompressionLevel, effectivePassword)
             }
-            FilledTonalButton(
-                enabled = canCreate,
+            DialogConfirmButton(
+                text = stringResource(R.string.archive_create_action),
                 onClick = onConfirmClick,
-                modifier = Modifier.bounceClickable(enabled = canCreate, onClick = onConfirmClick),
-                shape = ExpressiveShapes.medium
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.archive_create_action))
-            }
+                enabled = canCreate
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }
 
@@ -247,4 +216,19 @@ private fun archiveBaseName(name: String): String {
     } else {
         trimmed
     }
+}
+
+private fun ArchiveCompressionLevel.labelRes(): Int = when (this) {
+    ArchiveCompressionLevel.STORE -> R.string.archive_compression_store
+    ArchiveCompressionLevel.FAST -> R.string.archive_compression_fast
+    ArchiveCompressionLevel.DEFAULT -> R.string.archive_compression_default
+    ArchiveCompressionLevel.MAXIMUM -> R.string.archive_compression_maximum
+}
+
+/** [base], or "base (n)" with the first n whose archive name isn't taken. */
+internal fun freeArchiveName(base: String, extension: String, existingNames: Set<String>): String {
+    val taken = existingNames.mapTo(HashSet()) { it.lowercase() }
+    return generateSequence(0) { it + 1 }
+        .map { index -> if (index == 0) base else "$base ($index)" }
+        .first { "$it.$extension".lowercase() !in taken }
 }

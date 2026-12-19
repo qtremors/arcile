@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
+import dev.qtremors.arcile.core.storage.domain.StorageNodeRef
 import dev.qtremors.arcile.security.VaultAutoLockController
 import dev.qtremors.arcile.core.vault.domain.VaultSecurityPreferences
 import android.app.Application
@@ -135,6 +136,8 @@ class ArcileApp : Application(), SingletonImageLoader.Factory {
             applicationScope = applicationScope
         )
         applicationScope.launch {
+            // Older versions saved vault rows here; drop them before they are restored.
+            thumbnailCacheStore.get().invalidateSources(listOf(StorageNodeRef.ONLYFILES_PATH_ROOT))
             val snapshot = thumbnailCacheStore.get().snapshot()
             GlobalThumbnailStatePersistence.restore(
                 loadedVariantKeys = snapshot.loadedVariantKeys,

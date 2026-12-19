@@ -47,6 +47,21 @@ class DefaultSaveDestinationBrowserTest {
     }
 
     @Test
+    fun `children hide Arcile's data folder at a volume root only`() = runTest {
+        val root = temporaryFolder.newFolder("volume")
+        File(root, ".arcile/.trash").mkdirs()
+        File(root, "Projects/.arcile").mkdirs()
+        val volumes = listOf(volume(root))
+        val browser = browser()
+
+        assertEquals(listOf("Projects"), browser.children(root.path, volumes).getOrThrow().map { it.name })
+        assertEquals(
+            listOf(".arcile"),
+            browser.children(File(root, "Projects").path, volumes).getOrThrow().map { it.name }
+        )
+    }
+
+    @Test
     fun `children reject a starting directory outside available volumes`() = runTest {
         val root = temporaryFolder.newFolder("volume")
         val outside = temporaryFolder.newFolder("outside")

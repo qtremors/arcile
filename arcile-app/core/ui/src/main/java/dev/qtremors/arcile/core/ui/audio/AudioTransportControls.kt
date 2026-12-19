@@ -2,7 +2,6 @@ package dev.qtremors.arcile.core.ui.audio
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -25,6 +24,8 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @Composable
 fun AudioTransportControls(
@@ -61,7 +63,7 @@ fun AudioTransportControls(
         val previousPressed by previousInteraction.collectIsPressedAsState()
         val playPressed by playInteraction.collectIsPressedAsState()
         val nextPressed by nextInteraction.collectIsPressedAsState()
-        val widthAnimation = spring<Float>(dampingRatio = 0.6f, stiffness = 500f)
+        val widthAnimation = ArcileMotion.spring<Float>(dampingRatio = 0.6f, stiffness = 500f)
         val previousWeight by animateFloatAsState(
             if (previousPressed) 0.65f else if (playPressed) 0.35f else 0.45f,
             widthAnimation, label = "previous button width"
@@ -110,13 +112,17 @@ private fun AudioTransportButton(
     iconSize: Dp,
     content: (@Composable () -> Unit)? = null
 ) {
-    Surface(
+    FilledIconButton(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         interactionSource = interactionSource,
-        shape = CircleShape,
-        color = containerColor,
-        contentColor = if (onClick == null) contentColor.copy(alpha = 0.38f) else contentColor,
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+            disabledContainerColor = containerColor,
+            disabledContentColor = contentColor.copy(alpha = 0.38f)
+        ),
         modifier = modifier.semantics { contentDescription = description }
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

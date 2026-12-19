@@ -69,6 +69,11 @@ internal class BrowserNavigationPersistence(
     fun push(entry: BrowserHistoryEntry) = history.push(entry)
     fun pop(): BrowserHistoryEntry = history.pop()
     fun isNotEmpty(): Boolean = history.isNotEmpty()
+
+    /** Drops entries from the top while [predicate] holds, such as folders of an archive being left. */
+    fun popWhile(predicate: (BrowserHistoryEntry) -> Boolean) {
+        while (history.isNotEmpty() && predicate(history.peek())) history.pop()
+    }
 }
 
 internal sealed interface BrowserHistoryEntry {
@@ -76,7 +81,12 @@ internal sealed interface BrowserHistoryEntry {
         val path: String,
         val isRootStorageScope: Boolean = false
     ) : BrowserHistoryEntry
-    data class Archive(val archivePath: String, val entryPrefix: String?) : BrowserHistoryEntry
+    data class Archive(
+        val archivePath: String,
+        val entryPrefix: String?,
+        /** Not saved: a staged nested archive doesn't outlive the process. */
+        val nestedInPath: String? = null
+    ) : BrowserHistoryEntry
 
     fun toSavedValue(): String = when (this) {
         is Directory -> if (isRootStorageScope) "root-dir:$path" else "dir:$path"
@@ -99,7 +109,7 @@ internal sealed interface BrowserHistoryEntry {
 }
 
 internal fun BrowserNavigationState.historyEntry(): BrowserHistoryEntry? =
-    archiveContext?.let { BrowserHistoryEntry.Archive(it.archivePath, it.entryPrefix) }
+    archiveContext?.let { BrowserHistoryEntry.Archive(it.archivePath, it.entryPrefix, it.nestedInPath) }
         ?: currentPath
             .takeIf {
                 it.isNotBlank() &&

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -36,9 +35,12 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,8 +60,9 @@ import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.LocalMarqueeFilenames
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.withTapHaptic
 
 @Composable
 internal fun TextEditorTopChrome(
@@ -67,12 +70,21 @@ internal fun TextEditorTopChrome(
     isDirty: Boolean,
     isSaving: Boolean,
     writable: Boolean,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    loading: Boolean = false,
+    tooLargeToEdit: Boolean = false
 ) {
     val marqueeEnabled = LocalMarqueeFilenames.current
+    val scrim = MaterialTheme.colorScheme.background
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // Text scrolls under the header; this keeps the status bar and header readable over it.
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to scrim, 0.85f to scrim, 1f to scrim.copy(alpha = 0f)
+                )
+            )
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -99,11 +111,13 @@ internal fun TextEditorTopChrome(
                 overflow = if (marqueeEnabled) TextOverflow.Clip else TextOverflow.Ellipsis,
                 modifier = if (marqueeEnabled) Modifier.basicMarquee() else Modifier
             )
-            Text(
+            // Nothing is saved or unsaved until the text is open.
+            if (!loading) Text(
                 text = when {
+                    tooLargeToEdit -> stringResource(R.string.text_editor_read_only_large)
                     !writable -> stringResource(R.string.text_editor_read_only)
                     isSaving -> stringResource(R.string.text_editor_saving)
-                    isDirty -> stringResource(R.string.text_editor_unsaved_changes)
+                    isDirty -> stringResource(R.string.text_editor_status_unsaved)
                     else -> stringResource(R.string.text_editor_saved)
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -133,14 +147,21 @@ internal fun TextEditorBottomChrome(
     onOpenWith: () -> Unit,
     onFormat: (prefix: String, suffix: String) -> Unit
 ) {
-    val lines = remember(text) { text.lines().size }
-    val words = remember(text) { text.wordCount() }
-    val chars = remember(text) { text.length }
-    var showMenu by rememberSaveable { mutableStateOf(false) }
+    val stats = rememberTextStats(text)
+    val lines = stats.lines
+    val words = stats.words
+    val chars = stats.characters
 
+    val scrim = MaterialTheme.colorScheme.background
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            // The same scrim as the header, so text never shows in the navigation bar strip.
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to scrim.copy(alpha = 0f), 0.15f to scrim, 1f to scrim
+                )
+            )
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -188,11 +209,16 @@ internal fun TextEditorBottomChrome(
                     if (supportsMarkdownPreview) {
                         add(
                             ToolbarAction(
-                                icon = if (mode == TextEditorMode.EDIT) Icons.Default.Visibility else Icons.Default.Edit,
-                                contentDescription = if (mode == TextEditorMode.EDIT) {
-                                    stringResource(R.string.text_editor_mode_preview)
-                                } else {
-                                    stringResource(R.string.text_editor_mode_edit)
+                                // A read-only file can show its source but not edit it, so no pencil.
+                                icon = when {
+                                    mode == TextEditorMode.EDIT -> Icons.Default.Visibility
+                                    writable -> Icons.Default.Edit
+                                    else -> Icons.Default.Code
+                                },
+                                contentDescription = when {
+                                    mode == TextEditorMode.EDIT -> stringResource(R.string.text_editor_mode_preview)
+                                    writable -> stringResource(R.string.text_editor_mode_edit)
+                                    else -> stringResource(R.string.text_editor_mode_source)
                                 },
                                 onClick = {
                                     onModeSelected(
@@ -240,45 +266,27 @@ internal fun TextEditorBottomChrome(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                Box {
-                    ViewerIconButton(
-                        icon = Icons.Default.MoreVert,
-                        description = stringResource(R.string.action_more_options),
-                        onClick = { showMenu = true }
+                // The same grouped menu as every other file; Open with and Share wait for a save.
+                dev.qtremors.arcile.core.ui.FileSelectionMoreMenu(
+                    actions = dev.qtremors.arcile.core.ui.FileSelectionMenuActions(
+                        openWith = onOpenWith.takeIf { !isSaving },
+                        share = onShare.takeIf { !isSaving },
+                        properties = onInfo
                     )
-                    ArcileDropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                        items = listOf(
-                            {
-                                ArcileDropdownMenuItem(
-                                    text = stringResource(R.string.text_editor_file_info),
-                                    leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
-                                    onClick = { showMenu = false; onInfo() }
-                                )
-                            },
-                            {
-                                ArcileDropdownMenuItem(
-                                    text = stringResource(R.string.open_app),
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
-                                    enabled = !isSaving,
-                                    onClick = { showMenu = false; onOpenWith() }
-                                )
-                            },
-                            {
-                                ArcileDropdownMenuItem(
-                                    text = stringResource(R.string.share),
-                                    leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
-                                    enabled = !isSaving,
-                                    onClick = { showMenu = false; onShare() }
-                                )
-                            }
-                        )
+                ) { expanded, setExpanded ->
+                    ViewerMenuButton(
+                        expanded = expanded,
+                        description = stringResource(R.string.action_more_options),
+                        onExpandedChange = setExpanded
                     )
                 }
             }
             Text(
-                text = androidx.compose.ui.res.pluralStringResource(R.plurals.text_editor_stats_format, lines, lines, words, chars),
+                text = listOf(
+                    androidx.compose.ui.res.pluralStringResource(R.plurals.text_editor_line_count, lines, formatCount(lines)),
+                    androidx.compose.ui.res.pluralStringResource(R.plurals.text_editor_word_count, words, formatCount(words)),
+                    androidx.compose.ui.res.pluralStringResource(R.plurals.text_editor_character_count, chars, formatCount(chars))
+                ).joinToString(" • "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -287,22 +295,48 @@ internal fun TextEditorBottomChrome(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ViewerIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     description: String,
     onClick: () -> Unit
 ) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier
-            .size(48.dp)
-            .bounceClickable(onClick = onClick)
+    FilledTonalIconButton(
+        onClick = withTapHaptic(onClick),
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = Modifier.size(48.dp)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
-        }
+        Icon(icon, contentDescription = description, modifier = Modifier.size(24.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ViewerMenuButton(
+    expanded: Boolean,
+    description: String,
+    onExpandedChange: (Boolean) -> Unit
+) {
+    val haptics = rememberArcileHaptics()
+    FilledTonalIconToggleButton(
+        checked = expanded,
+        onCheckedChange = {
+            haptics.toggleMenu()
+            onExpandedChange(it)
+        },
+        shapes = IconButtonDefaults.toggleableShapes(),
+        colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = Modifier.size(48.dp)
+    ) {
+        Icon(Icons.Default.MoreVert, contentDescription = description, modifier = Modifier.size(24.dp))
     }
 }
 

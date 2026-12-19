@@ -1,5 +1,8 @@
 package dev.qtremors.arcile.feature.videoplayer
 
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Surface
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -25,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +68,8 @@ import dev.qtremors.arcile.core.ui.security.SecureWindowEffect
 import dev.qtremors.arcile.core.ui.video.VideoPlaybackSession
 import kotlin.math.max
 import kotlin.math.min
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -86,7 +90,6 @@ internal fun GlobalVideoPlayer(
     val context = LocalContext.current
     val playerDescription = stringResource(R.string.video_player_content_description_generic)
     val replayLabel = stringResource(R.string.video_player_replay)
-    val retryLabel = stringResource(R.string.video_player_retry)
     val playbackFailedLabel = stringResource(R.string.video_player_playback_failed)
     val seekForwardLabel = stringResource(R.string.video_player_seek_forward)
     val seekBackwardLabel = stringResource(R.string.video_player_seek_backward)
@@ -217,43 +220,47 @@ internal fun GlobalVideoPlayer(
                 immersive = false
             )
             if (playbackState == Player.STATE_ENDED) {
-                TextButton(onClick = {
-                    player.seekTo(player.currentMediaItemIndex.coerceAtLeast(0), 0L)
-                    player.play()
-                }) {
-                    Icon(Icons.Default.Replay, replayLabel, tint = Color.White)
-                    Text(replayLabel, color = Color.White, modifier = Modifier.padding(start = 8.dp))
+                FilledTonalButton(
+                    onClick = withTapHaptic {
+                        player.seekTo(player.currentMediaItemIndex.coerceAtLeast(0), 0L)
+                        player.play()
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = Color.Black.copy(alpha = 0.62f),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(Icons.Default.Replay, contentDescription = null)
+                    Text(replayLabel, modifier = Modifier.padding(start = 8.dp))
                 }
             }
-            playbackError?.let { error ->
-                Row(
-                    modifier = Modifier.background(Color.Black.copy(alpha = 0.8f)).padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        error.localizedMessage ?: playbackFailedLabel,
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    TextButton(onClick = {
+            // ExoPlayer messages are internal codes ("Source error"); people get one plain title.
+            if (playbackError != null) {
+                dev.qtremors.arcile.core.ui.viewer.ViewerFailure(
+                    title = playbackFailedLabel,
+                    onOpenWith = null,
+                    onRetry = {
                         playbackError = null
                         player.prepare()
                         player.play()
-                    }) { Text(retryLabel, color = Color.White) }
-                }
+                    }
+                )
             }
         }
         seekFeedback?.let { feedback ->
-            Text(
-                feedback,
-                color = Color.White,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .semantics { liveRegion = LiveRegionMode.Assertive }
-                    .background(Color.Black.copy(alpha = 0.65f))
-                    .padding(12.dp)
-            )
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = Color.Black.copy(alpha = 0.65f),
+                contentColor = Color.White,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
+            ) {
+                Text(
+                    feedback,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                )
+            }
             DisposableEffect(feedback) {
                 val callback = Runnable { seekFeedback = null }
                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(callback, 700L)
@@ -306,7 +313,7 @@ internal fun GlobalVideoViewer(
             Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.62f)).statusBarsPadding(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = exitViewer) {
+            IconButton(onClick = withTapHaptic(exitViewer), shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White)
             }
             Text(
@@ -314,14 +321,14 @@ internal fun GlobalVideoViewer(
                 modifier = Modifier.weight(1f)
             )
             activeItem.onShare?.let { action ->
-                IconButton(onClick = action) { Icon(Icons.Default.Share, stringResource(R.string.share), tint = Color.White) }
+                IconButton(onClick = withTapHaptic(action), shapes = IconButtonDefaults.shapes()) { Icon(Icons.Default.Share, stringResource(R.string.share), tint = Color.White) }
             }
             activeItem.onOpenWith?.let { action ->
-                IconButton(onClick = action) {
+                IconButton(onClick = withTapHaptic(action), shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.action_open_with), tint = Color.White)
                 }
             }
-            IconButton(onClick = { resizeModeIndex = (resizeModeIndex + 1) % resizeModes.size }) {
+            IconButton(onClick = withTapHaptic { resizeModeIndex = (resizeModeIndex + 1) % resizeModes.size }, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     Icons.Default.AspectRatio,
                     when (resizeModeIndex) {

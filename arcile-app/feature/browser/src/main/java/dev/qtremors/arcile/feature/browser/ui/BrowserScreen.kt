@@ -6,7 +6,6 @@ import dev.qtremors.arcile.core.ui.WorkspaceScrollPosition
 import dev.qtremors.arcile.core.ui.rememberWorkspaceTabsVisible
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -118,10 +117,6 @@ internal fun BrowserScreen(
     }
     
     var isFabExpanded by rememberSaveable { mutableStateOf(false) }
-    val fabIconRotation by animateFloatAsState(
-        targetValue = if (isFabExpanded) 45f else 0f,
-        label = "fabRotation"
-    )
 
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -184,7 +179,9 @@ internal fun BrowserScreen(
             foldersFirst = state.browserFoldersFirst
         )
     }
-    BrowserScrollEffects(state, scroll, resumeRestoreTick)
+    val localTopAppBarState = rememberTopAppBarState()
+    val topAppBarState = sharedTopAppBarState ?: localTopAppBarState
+    BrowserScrollEffects(state, scroll, resumeRestoreTick, topAppBarState)
     val workspaceTabsVisible = rememberWorkspaceTabsVisible(Triple(state.browserViewMode, listState, gridState)) {
         if (state.browserViewMode == FileViewMode.GRID) {
             WorkspaceScrollPosition(gridState.isScrollInProgress, gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
@@ -317,16 +314,13 @@ internal fun BrowserScreen(
         }
     }
 
-    val localTopAppBarState = rememberTopAppBarState()
     val scrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-        state = sharedTopAppBarState ?: localTopAppBarState
+        state = topAppBarState
     )
 
-    val isSelectionMode = state.selectedFiles.isNotEmpty()
-    val isClipboardActive = state.clipboardState != null
-    val isRecoveryVisible = state.activeRecoveryOperation != null
+    // The new item button floats over the list too, so the last row always clears it.
     val bottomContentPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-        (if (isSelectionMode || isClipboardActive || isRecoveryVisible) MaterialTheme.spacing.toolbarBottomGap else MaterialTheme.spacing.screenGutter)
+        MaterialTheme.spacing.toolbarBottomGap
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
     var gridContentWidth by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
@@ -399,7 +393,6 @@ internal fun BrowserScreen(
                 state = state,
                 showSearchBar = showSearchBar,
                 isFabExpanded = isFabExpanded,
-                fabIconRotation = fabIconRotation,
                 onFabExpandedChange = { isFabExpanded = it },
                 dialogVisibility = dialogVisibility
             )
@@ -435,6 +428,7 @@ internal fun BrowserScreen(
                     navigationIntents = intents.navigation,
                     selectionIntents = intents.selection,
                     searchIntents = intents.search,
+                    onRequestArchivePassword = intents.archive.onRequestArchivePassword,
                     onShowSearchBarChange = { showSearchBar = it },
                     onSwitchCategoryFolderTab = switchCategoryFolderTab,
                     onWorkspaceSwipe = onWorkspaceContentSwipe,

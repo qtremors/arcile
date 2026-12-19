@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.core.ui
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,7 +45,6 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.FileCategories
 import dev.qtremors.arcile.core.storage.domain.SearchFilters
 import androidx.compose.foundation.shape.CircleShape
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
@@ -53,13 +52,13 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.SdCard
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Check
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 
 
 
@@ -107,9 +106,6 @@ fun SearchFiltersSheet(
     var minDateMillis by rememberSaveable(currentFilters.minDateMillis) { mutableStateOf(currentFilters.minDateMillis) }
     var maxDateMillis by rememberSaveable(currentFilters.maxDateMillis) { mutableStateOf(currentFilters.maxDateMillis) }
 
-    var showDateRangePicker by remember { mutableStateOf(false) }
-    var presetName by rememberSaveable(currentFilters.savedPresetName) { mutableStateOf(currentFilters.savedPresetName.orEmpty()) }
-
     fun draftFilters(): SearchFilters = currentFilters.copy(
         itemType = itemType,
         fileType = fileType,
@@ -124,8 +120,7 @@ fun SearchFiltersSheet(
         maxSize = maxSizeText.trim().toFloatOrNull()?.let { (it * 1_000_000L).toLong() },
         minDateMillis = minDateMillis,
         maxDateMillis = maxDateMillis,
-        includeHidden = includeHidden,
-        savedPresetName = presetName.trim().ifBlank { null }
+        includeHidden = includeHidden
     )
 
     fun clearDraft() {
@@ -141,11 +136,10 @@ fun SearchFiltersSheet(
         volumeText = ""
         folderScopeText = ""
         mimeText = ""
-        presetName = ""
         showAdvanced = false
     }
 
-    ModalBottomSheet(
+    ArcileModalSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = ExpressiveShapes.sheet
@@ -166,7 +160,8 @@ fun SearchFiltersSheet(
                 Text(stringResource(R.string.search_filters_title), style = MaterialTheme.typography.titleLarge)
                 TextButton(
                     onClick = ::clearDraft,
-                    shape = ExpressiveShapes.medium
+                    modifier = Modifier.offset(x = TextButtonLabelInset),
+                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                 ) {
                     Text(stringResource(R.string.clear_all))
                 }
@@ -240,7 +235,7 @@ fun SearchFiltersSheet(
                     label = { Text(stringResource(R.string.filter_min_size)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f).keyboardInputField()
                 )
                 OutlinedTextField(
@@ -249,81 +244,19 @@ fun SearchFiltersSheet(
                     label = { Text(stringResource(R.string.filter_max_size)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.weight(1f).keyboardInputField()
                 )
             }
 
-            Text(stringResource(R.string.date_modified), style = MaterialTheme.typography.titleMedium)
-            val presets = remember(anyLabel) { getPresetRanges(anyLabel) }
-            val selectedPreset = presets.find { (_, dateRange) ->
-                minDateMillis == dateRange.first && maxDateMillis == dateRange.second
-            } ?: presets.first()
-
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(presets) { preset ->
-                    ExpressiveFilterChip(
-                        selected = selectedPreset.first == preset.first,
-                        onClick = {
-                            minDateMillis = preset.second.first
-                            maxDateMillis = preset.second.second
-                        },
-                        label = { Text(preset.first) }
-                    )
+            SortDateRangeSection(
+                minDateMillis = minDateMillis,
+                maxDateMillis = maxDateMillis,
+                onDateRangeChange = { start, end ->
+                    minDateMillis = start
+                    maxDateMillis = end
                 }
-            }
-
-            val dateFormatter = rememberDateOnlyFormatter()
-            val customRangeActive = minDateMillis != null || maxDateMillis != null
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = { showDateRangePicker = true },
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.DateRange,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (customRangeActive) {
-                            val startStr = minDateMillis?.let { dateFormatter.format(java.util.Date(it)) } ?: "Any"
-                            val endStr = maxDateMillis?.let { dateFormatter.format(java.util.Date(it)) } ?: "Any"
-                            "$startStr - $endStr"
-                        } else {
-                            "Select custom range"
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (customRangeActive) {
-                    IconButton(
-                        onClick = {
-                            minDateMillis = null
-                            maxDateMillis = null
-                        },
-                        modifier = Modifier.clip(CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.clear_date_filter),
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
+            )
 
 
             ExpressiveFilterChip(
@@ -345,63 +278,39 @@ fun SearchFiltersSheet(
                         )
                     },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth().keyboardInputField()
                 )
-                ListItem(
-                    content = { Text(stringResource(R.string.filter_include_hidden)) },
-                    leadingContent = {
-                        Icon(
-                            imageVector = if (includeHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = null,
-                            tint = if (includeHidden) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    trailingContent = {
-                        ExpressiveSwitch(
-                            checked = includeHidden,
-                            onCheckedChange = { includeHidden = it }
-                        )
-                    },
-                    colors = ListItemDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(ExpressiveShapes.medium)
-                        .bounceClickable { includeHidden = !includeHidden }
+                ArcileToggleRow(
+                    title = stringResource(R.string.filter_include_hidden),
+                    checked = includeHidden,
+                    onCheckedChange = { includeHidden = it },
+                    icon = if (includeHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 )
                 if (showStorageFilters) {
-                    OutlinedTextField(
-                        value = volumeText,
-                        onValueChange = { volumeText = it },
-                        label = { Text(stringResource(R.string.filter_storage_volume)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.SdCard,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        singleLine = true,
-                        shape = ExpressiveShapes.medium,
-                        modifier = Modifier.fillMaxWidth().keyboardInputField()
-                    )
-                    OutlinedTextField(
-                        value = folderScopeText,
-                        onValueChange = { folderScopeText = it },
-                        label = { Text(stringResource(R.string.filter_folder_scope)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Folder,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        singleLine = true,
-                        shape = ExpressiveShapes.medium,
-                        modifier = Modifier.fillMaxWidth().keyboardInputField()
-                    )
+                    val volumes by rememberStorageVolumes()
+                    // One volume has nothing to choose between.
+                    if (volumes.size > 1) {
+                        Text(stringResource(R.string.filter_storage), style = MaterialTheme.typography.titleMedium)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            item {
+                                ExpressiveFilterChip(
+                                    selected = volumeText.isBlank(),
+                                    onClick = { volumeText = "" },
+                                    label = { Text(allLabel) }
+                                )
+                            }
+                            items(volumes, key = { it.id }) { volume ->
+                                ExpressiveFilterChip(
+                                    selected = volumeText == volume.id,
+                                    onClick = { volumeText = volume.id },
+                                    label = { Text(volume.name) }
+                                )
+                            }
+                        }
+                    }
+                    SearchFolderRow(path = folderScopeText, onPathChange = { folderScopeText = it })
                 }
                 OutlinedTextField(
                     value = mimeText,
@@ -415,27 +324,9 @@ fun SearchFiltersSheet(
                         )
                     },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth().keyboardInputField()
                 )
-
-                if (showStorageFilters) {
-                    OutlinedTextField(
-                        value = presetName,
-                        onValueChange = { presetName = it },
-                        label = { Text(stringResource(R.string.filter_saved_preset)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Bookmark,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        singleLine = true,
-                        shape = ExpressiveShapes.medium,
-                        modifier = Modifier.fillMaxWidth().keyboardInputField()
-                    )
-                }
             }
 
             FilledTonalButton(
@@ -444,7 +335,7 @@ fun SearchFiltersSheet(
                     onDismiss()
                 },
                 modifier = Modifier.align(Alignment.End),
-                shape = ExpressiveShapes.medium
+                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
@@ -458,18 +349,5 @@ fun SearchFiltersSheet(
 
             Spacer(modifier = Modifier.height(32.dp))
         }
-    }
-
-    if (showDateRangePicker) {
-        SearchDateRangeDialog(
-            initialStartMillis = minDateMillis,
-            initialEndMillis = maxDateMillis,
-            onDismiss = { showDateRangePicker = false },
-            onConfirm = { start, end ->
-                minDateMillis = start
-                maxDateMillis = end
-                showDateRangePicker = false
-            }
-        )
     }
 }

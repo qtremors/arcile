@@ -2,7 +2,6 @@
 
 package dev.qtremors.arcile.core.ui.category
 
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,18 +10,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -32,105 +25,55 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderZip
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.presentation.formatFileSize
-import dev.qtremors.arcile.core.operation.BulkFileOperationType
 import dev.qtremors.arcile.core.operation.OperationCompletionStatus
 import dev.qtremors.arcile.core.storage.domain.FileListingPreferences
 import dev.qtremors.arcile.core.storage.domain.FileModel
-import dev.qtremors.arcile.core.storage.domain.FileSortOption
 import dev.qtremors.arcile.core.storage.domain.FileViewMode
 import dev.qtremors.arcile.core.storage.domain.CategoryGrouping
-import dev.qtremors.arcile.core.storage.domain.SearchFilters
-import dev.qtremors.arcile.core.storage.domain.ConflictResolution
 import dev.qtremors.arcile.core.storage.domain.CategoryLibraryPage
-import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
-import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
-import dev.qtremors.arcile.core.ui.EmptyState
-import dev.qtremors.arcile.core.ui.EmptyStateVariant
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.ArcileSnackbarHost
-import dev.qtremors.arcile.core.ui.ExpressiveFilterChip
-import dev.qtremors.arcile.core.ui.ExpressiveSegmentedRow
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
+import dev.qtremors.arcile.core.ui.fileOperationPillIcon
+import dev.qtremors.arcile.core.ui.fileOperationPillIconTint
+import dev.qtremors.arcile.core.ui.fileOperationPillTitle
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
-import dev.qtremors.arcile.core.ui.PasteConflictDialog
-import dev.qtremors.arcile.core.ui.asString
-import dev.qtremors.arcile.core.ui.dialogs.ClipboardContentsDialog
-import dev.qtremors.arcile.core.ui.dialogs.DeleteConfirmationDialog
-import dev.qtremors.arcile.core.ui.dialogs.PropertiesDialog
-import dev.qtremors.arcile.core.ui.dialogs.RenameDialog
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.scrollbar.ArcileFastScrollbar
 import dev.qtremors.arcile.core.ui.scrollbar.LazyGridScrollbarState
 import dev.qtremors.arcile.core.ui.scrollbar.LazyListScrollbarState
 import dev.qtremors.arcile.core.ui.scrollbar.ScrollbarState
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import kotlin.math.floor
-import kotlin.math.max
-import kotlin.math.roundToInt
+import dev.qtremors.arcile.core.ui.theme.LocalSemanticColors
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -254,7 +197,7 @@ internal fun CategoryFilesContent(
                 } else {
                     groups.forEach { (group, groupFiles) ->
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            CategorySectionHeader(group.label)
+                            CategorySectionHeader(group.label, horizontalPadding = 0.dp)
                         }
                         items(groupFiles, key = FileModel::reference) { file ->
                             fileItem(
@@ -388,20 +331,22 @@ private fun CategoryFolderWithPasteAction(
     Box(modifier = modifier.fillMaxWidth()) {
         folderItem(folder, { onOpenFolder(folder) }, Modifier.fillMaxWidth())
         if (clipboardAvailable) {
-            Surface(
+            FilledIconButton(
                 onClick = { onPasteToFolder(folder.path) },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                tonalElevation = 3.dp,
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(8.dp)
+                    .size(38.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.ContentPaste,
                     contentDescription = stringResource(R.string.action_paste_here),
-                    modifier = Modifier.padding(9.dp).size(20.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -434,7 +379,7 @@ internal fun CategoryClipboardToolbar(
         } ?: 0f
         val displayedProgress = if (operation?.terminalStatus != null) 1f else rawProgress
         val progressColor = when (operation?.terminalStatus) {
-            OperationCompletionStatus.SUCCESS -> androidx.compose.ui.graphics.Color(0xFF4CAF50)
+            OperationCompletionStatus.SUCCESS -> LocalSemanticColors.current.success
                 .copy(alpha = 0.25f)
             OperationCompletionStatus.FAILED,
             OperationCompletionStatus.CANCELLED -> MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
@@ -477,25 +422,22 @@ internal fun CategoryClipboardToolbar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = when {
-                        operation?.type == BulkFileOperationType.MOVE ||
-                            clipboard?.operation ==
-                            dev.qtremors.arcile.core.storage.domain.ClipboardOperation.CUT ->
-                            Icons.Default.ContentCut
-                        operation?.type == BulkFileOperationType.CREATE_ARCHIVE ->
-                            Icons.Default.FolderZip
-                        else -> Icons.Default.ContentCopy
-                    },
+                    imageVector = fileOperationPillIcon(
+                        operation?.type,
+                        isCut = clipboard?.operation == dev.qtremors.arcile.core.storage.domain.ClipboardOperation.CUT
+                    ),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = fileOperationPillIconTint(operation?.type)
                 )
                 Column(Modifier.weight(1f)) {
                     val itemCount = operation?.totalItems ?: clipboard?.files?.size ?: 0
-                    val accessibleCount = androidx.compose.ui.res.pluralStringResource(
-                        if (operation == null) R.plurals.clipboard_items_ready_to_paste else R.plurals.clipboard_item_count,
-                        itemCount,
-                        itemCount
-                    )
+                    val accessibleCount = fileOperationPillTitle(operation?.type) {
+                        androidx.compose.ui.res.pluralStringResource(
+                            if (operation == null) R.plurals.clipboard_items_ready_to_paste else R.plurals.clipboard_item_count,
+                            itemCount,
+                            itemCount
+                        )
+                    }
                     Text(
                         text = androidx.compose.ui.res.pluralStringResource(
                             R.plurals.clipboard_item_count,

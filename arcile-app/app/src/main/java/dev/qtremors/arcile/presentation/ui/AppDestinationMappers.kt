@@ -11,7 +11,7 @@ internal class AppDestinationMappers(
 ) {
     val archive = ArchiveDestinationMapper(navigateToBrowser)
     val gallery = GalleryDestinationMapper(openGalleryPath)
-    val quickAccess = QuickAccessDestinationMapper(navigateToBrowser, openExternalFolder)
+    val quickAccess = QuickAccessDestinationMapper(navigateToBrowser, openExternalFolder, openPath)
     val recentFiles = RecentFilesDestinationMapper(navigateToBrowser)
     val storageCleaner = StorageCleanerDestinationMapper(navigateToBrowser, openPath)
 }

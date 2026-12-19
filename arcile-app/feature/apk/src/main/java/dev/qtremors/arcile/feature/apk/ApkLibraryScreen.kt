@@ -1,43 +1,27 @@
 package dev.qtremors.arcile.feature.apk
 
+import dev.qtremors.arcile.core.ui.category.detailLine
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.qtremors.arcile.core.presentation.formatFileSize
@@ -64,7 +48,6 @@ import dev.qtremors.arcile.core.storage.domain.CategoryLibraryPage
 import dev.qtremors.arcile.core.ui.image.ApkPresentationMetadata
 import dev.qtremors.arcile.core.ui.image.ApkPresentationMetadataReader
 import dev.qtremors.arcile.core.ui.image.ThumbnailKey
-import java.io.File
 
 @Composable
 internal fun ApkLibraryScreen(
@@ -88,6 +71,8 @@ internal fun ApkLibraryScreen(
     onOpenFolder: (CategoryFolderSummary) -> Unit,
     onShareSelection: () -> Unit,
     onOpenSelectionWith: () -> Unit,
+    onOpenSelectionAs: ((dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit)? = null,
+    onSendSelectionToOnlyFiles: (() -> Unit)? = null,
     onClearError: () -> Unit,
     onFeedback: (ArcileFeedbackEvent) -> Unit,
     fileActions: CategoryLibraryFileActionCallbacks
@@ -102,7 +87,6 @@ internal fun ApkLibraryScreen(
             onClearError()
         }
     }
-    val resources = LocalResources.current
     val labels = CategoryLibraryLabels(
         searchPlaceholder = stringResource(R.string.apk_search),
         filesTab = stringResource(R.string.apk_all),
@@ -113,8 +97,7 @@ internal fun ApkLibraryScreen(
         emptyFoldersTitle = stringResource(R.string.apk_folders_empty),
         emptyFoldersDescription = stringResource(R.string.apk_folders_empty_description),
         viewSortFilesTitle = stringResource(R.string.apk_view_sort),
-        viewSortFoldersTitle = stringResource(R.string.apk_view_sort_folders),
-        selectedCount = { count -> resources.getQuantityString(R.plurals.apk_selected, count, count) }
+        viewSortFoldersTitle = stringResource(R.string.apk_view_sort_folders)
     )
     FileCategoryLibrary(
         state = CategoryLibraryState(
@@ -153,6 +136,8 @@ internal fun ApkLibraryScreen(
             onInvertSelection = onInvertSelection,
             onShareSelection = onShareSelection,
             onOpenSelectionWith = onOpenSelectionWith,
+            onOpenSelectionAs = onOpenSelectionAs,
+            onSendSelectionToOnlyFiles = onSendSelectionToOnlyFiles,
             fileActions = fileActions,
             onOpenFile = onInstall,
             onOpenFolder = onOpenFolder
@@ -227,29 +212,35 @@ private fun ApkItem(
             onLongClick = onLongClick,
             modifier = modifier
         ) {
-            ApkPreview(file, showThumbnail, Modifier.fillMaxSize())
+            ApkPreview(file, showThumbnail, Modifier.fillMaxSize(), inRow = true)
         }
     }
 }
 
+/** An APK's app icon once read; until then a generic one, drawn like the browser's in a list row. */
 @Composable
 private fun ApkPreview(
     file: FileModel,
     showThumbnail: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inRow: Boolean = false
 ) {
+    var iconLoaded by remember(file.reference) { androidx.compose.runtime.mutableStateOf(false) }
     Box(modifier, contentAlignment = Alignment.Center) {
-        Icon(
-            Icons.Outlined.Android,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(34.dp)
-        )
+        if (!iconLoaded) {
+            Icon(
+                Icons.Outlined.Android,
+                contentDescription = null,
+                tint = if (inRow) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                modifier = if (inRow) Modifier.fillMaxSize(0.5f) else Modifier.size(34.dp)
+            )
+        }
         if (showThumbnail) {
             AsyncImage(
                 model = ThumbnailKey.from(file),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
+                onSuccess = { iconLoaded = true },
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -266,7 +257,7 @@ private fun ApkFolderItem(
     CategoryFolderGridItem(
         info = CategoryItemInfo(
             title = folder.label,
-            detailLines = listOf(androidx.compose.ui.res.pluralStringResource(R.plurals.apk_folder_count, folder.itemCount, folder.itemCount))
+            detailLines = listOf(folder.detailLine(androidx.compose.ui.res.pluralStringResource(R.plurals.apk_folder_count, folder.itemCount, folder.itemCount)))
         ),
         onClick = onClick,
         modifier = modifier
@@ -304,13 +295,3 @@ private fun packageKind(file: FileModel): String =
             R.string.apk_split_bundle
         }
     )
-
-@Composable
-private fun SelectionMark(modifier: Modifier = Modifier) {
-    Icon(
-        Icons.Default.CheckCircle,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-        modifier = modifier.size(24.dp)
-    )
-}

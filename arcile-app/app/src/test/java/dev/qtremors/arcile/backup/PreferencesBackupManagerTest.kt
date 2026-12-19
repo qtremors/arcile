@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.qtremors.arcile.core.storage.data.filePreferencesDataStore
 import dev.qtremors.arcile.core.storage.data.utilityDataStore
 import dev.qtremors.arcile.core.ui.theme.AccentColor
+import dev.qtremors.arcile.core.ui.theme.SecondPaneStart
 import dev.qtremors.arcile.core.ui.theme.ThemeMode
 import dev.qtremors.arcile.core.ui.theme.UiPreferencesStore
 import dev.qtremors.arcile.core.ui.theme.FileDetailVisibility
@@ -57,8 +58,11 @@ class PreferencesBackupManagerTest {
             UiPreferences(
                 themeMode = ThemeMode.DARK,
                 accentColor = AccentColor.GREEN,
+                customAccentColorHex = "#009688",
                 harmonizeColors = false,
                 landscapeDualPaneEnabled = true,
+                secondPaneStart = SecondPaneStart.FOLDER,
+                secondPaneFolder = "/storage/emulated/0/DCIM",
                 specialFolderIconsEnabled = true,
                 appFolderIconsEnabled = false,
                 fileDetails = FileDetailVisibility(itemCount = false, time = false)
@@ -85,8 +89,11 @@ class PreferencesBackupManagerTest {
         assertEquals("utility-backup", context.utilityDataStore.data.first()[utilityValue])
         assertEquals(ThemeMode.DARK, uiPreferencesStore.uiPreferences.first().themeMode)
         assertEquals(AccentColor.GREEN, uiPreferencesStore.uiPreferences.first().accentColor)
+        assertEquals("#009688", uiPreferencesStore.uiPreferences.first().customAccentColorHex)
         assertEquals(false, uiPreferencesStore.uiPreferences.first().harmonizeColors)
         assertTrue(uiPreferencesStore.uiPreferences.first().landscapeDualPaneEnabled)
+        assertEquals(SecondPaneStart.FOLDER, uiPreferencesStore.uiPreferences.first().secondPaneStart)
+        assertEquals("/storage/emulated/0/DCIM", uiPreferencesStore.uiPreferences.first().secondPaneFolder)
         assertTrue(uiPreferencesStore.uiPreferences.first().specialFolderIconsEnabled)
         assertFalse(uiPreferencesStore.uiPreferences.first().appFolderIconsEnabled)
         assertEquals(

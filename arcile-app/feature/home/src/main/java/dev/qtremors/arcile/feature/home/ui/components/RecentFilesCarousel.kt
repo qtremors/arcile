@@ -2,8 +2,8 @@ package dev.qtremors.arcile.feature.home.ui.components
 
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -19,14 +19,8 @@ import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,14 +32,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,26 +46,32 @@ import coil3.request.CachePolicy
 import coil3.request.crossfade
 import coil3.request.ImageRequest
 import coil3.size.Precision
+import dev.qtremors.arcile.core.ui.containHorizontalScroll
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.FileCategories
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.storageParentPath
-import dev.qtremors.arcile.core.storage.domain.storagePathName
+import dev.qtremors.arcile.core.ui.category.storageLocationLabel
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import dev.qtremors.arcile.core.ui.image.ThumbnailKey
 import dev.qtremors.arcile.core.ui.image.ThumbnailPolicy
 import dev.qtremors.arcile.core.ui.image.ThumbnailTargetSize
 import dev.qtremors.arcile.core.ui.image.ThumbnailType
-import dev.qtremors.arcile.core.ui.theme.menuGroupFirst
-import dev.qtremors.arcile.core.ui.theme.menuGroupLast
-import dev.qtremors.arcile.core.ui.theme.menuGroupMiddle
-import dev.qtremors.arcile.core.ui.theme.menuGroupSingle
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
+import dev.qtremors.arcile.core.ui.fileNameSemantics
+import dev.qtremors.arcile.core.ui.withFileNameBreaks
 import java.io.File
 import kotlin.math.roundToInt
 
 private const val HomeRecentFilesCarouselWidthFraction = 0.5f
 private const val HomeRecentFilesCarouselHeightRatio = 1.25f
+/** Cards stop growing here, so tablets show more of them instead of giant ones. */
+private const val HomeRecentFilesCarouselMaxItemWidthDp = 280f
+
+/** Width of the main carousel card for the space the carousel gets. */
+internal fun homeCarouselItemWidthDp(availableWidthDp: Float): Float =
+    (availableWidthDp * HomeRecentFilesCarouselWidthFraction)
+        .coerceIn(1f, HomeRecentFilesCarouselMaxItemWidthDp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,34 +83,36 @@ internal fun RecentFilesCarousel(
     onShareFile: (String) -> Unit = {}
 ) {
     val density = LocalDensity.current.density
-    val screenWidthDp = (LocalWindowInfo.current.containerSize.width / density).roundToInt()
-    val primaryWidth = screenWidthDp.dp / 2
-    val itemHeight = primaryWidth * 1.25f
-    val renderedThumbnailSizePx = remember(screenWidthDp, density) {
-        homeCarouselRenderedThumbnailSizePx(
-            screenWidthDp = screenWidthDp,
-            density = density
-        )
-    }
+    BoxWithConstraints(modifier = modifier.containHorizontalScroll().fillMaxWidth()) {
+        val availableWidthDp = maxWidth.value.roundToInt()
+        val primaryWidth = homeCarouselItemWidthDp(availableWidthDp.toFloat()).dp
+        val itemHeight = primaryWidth * HomeRecentFilesCarouselHeightRatio
+        val renderedThumbnailSizePx = remember(availableWidthDp, density) {
+            homeCarouselRenderedThumbnailSizePx(
+                screenWidthDp = availableWidthDp,
+                density = density
+            )
+        }
 
-    val state = rememberCarouselState { files.size }
-    HorizontalMultiBrowseCarousel(
-        state = state,
-        preferredItemWidth = primaryWidth,
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        itemSpacing = 8.dp
-    ) { index ->
-        val file = files[index]
-        RecentFileCarouselItem(
-            file = file,
-            onClick = { onOpenFile(file.reference) },
-            onNavigateToPath = onNavigateToPath,
-            onShareFile = onShareFile,
-            itemHeight = itemHeight,
-            renderedThumbnailSizePx = renderedThumbnailSizePx,
-            modifier = Modifier.maskClip(RoundedCornerShape(24.dp))
-        )
+        val state = rememberCarouselState { files.size }
+        HorizontalMultiBrowseCarousel(
+            state = state,
+            preferredItemWidth = primaryWidth,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            itemSpacing = 8.dp
+        ) { index ->
+            val file = files[index]
+            RecentFileCarouselItem(
+                file = file,
+                onClick = { onOpenFile(file.reference) },
+                onNavigateToPath = onNavigateToPath,
+                onShareFile = onShareFile,
+                itemHeight = itemHeight,
+                renderedThumbnailSizePx = renderedThumbnailSizePx,
+                modifier = Modifier.maskClip(RoundedCornerShape(24.dp))
+            )
+        }
     }
 }
 
@@ -162,14 +162,17 @@ internal fun RecentFileCarouselItem(
             .build()
     }
 
-    Card(
+    var showMenu by remember { mutableStateOf(false) }
+    Surface(
         modifier = modifier
             .height(itemHeight)
-            .bounceClickable { onClick() },
+            .arcileCombinedClickable(
+                onLongClickLabel = stringResource(R.string.action_more_options),
+                onLongClick = { showMenu = true },
+                onClick = onClick
+            ),
         shape = RoundedCornerShape(0.dp), // Let maskClip handle the shape
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-        )
+        color = MaterialTheme.colorScheme.surfaceContainerHighest
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (usesFullBleedThumbnail) {
@@ -239,11 +242,15 @@ internal fun RecentFileCarouselItem(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp)
+                    // Tall enough for a two-line name, and dark from the name's first line down: white text
+                    // keeps 4.5:1 even over the light theme's pale placeholder or a bright photo.
+                    .height(120.dp)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))
+                            0f to Color.Transparent,
+                            0.3f to Color.Black.copy(alpha = 0.55f),
+                            1f to Color.Black.copy(alpha = 0.8f)
                         )
                     )
             )
@@ -255,15 +262,15 @@ internal fun RecentFileCarouselItem(
                     .padding(12.dp)
             ) {
                 Text(
-                    text = file.name,
+                    text = file.name.withFileNameBreaks(),
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fileNameSemantics(file.name)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                val parentFolderName = storageParentPath(file.reference)
-                    ?.let(::storagePathName)
+                val parentFolderName = storageParentPath(file.reference)?.let { storageLocationLabel(it) }
                     ?: stringResource(R.string.unknown_folder)
                 Text(
                     text = parentFolderName,
@@ -273,8 +280,6 @@ internal fun RecentFileCarouselItem(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-
-            var showMenu by remember { mutableStateOf(false) }
 
             FileTypeBadge(
                 icon = previewIcon,
@@ -289,22 +294,6 @@ internal fun RecentFileCarouselItem(
                     .align(Alignment.TopEnd)
                     .padding(8.dp)
             ) {
-                Surface(
-                    onClick = { showMenu = true },
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.4f),
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.action_more_options),
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                
                 val menuActions = remember(onClick, file, onNavigateToPath, onShareFile) {
                     mutableListOf<@Composable () -> Unit>().apply {
                         add {
@@ -395,7 +384,7 @@ private fun FileTypeBadge(
 internal fun homeCarouselRenderedThumbnailSizePx(screenWidthDp: Int, density: Float): Int {
     val safeScreenWidthDp = screenWidthDp.coerceAtLeast(1)
     val safeDensity = density.takeIf { it.isFinite() && it > 0f } ?: 1f
-    val widthPx = safeScreenWidthDp * HomeRecentFilesCarouselWidthFraction * safeDensity
+    val widthPx = homeCarouselItemWidthDp(safeScreenWidthDp.toFloat()) * safeDensity
     val heightPx = widthPx * HomeRecentFilesCarouselHeightRatio
     return ThumbnailTargetSize.fromBounds(
         widthPx = widthPx.roundToInt(),

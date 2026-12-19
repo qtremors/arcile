@@ -9,16 +9,17 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.qtremors.arcile.feature.storageusage.ui.StorageDashboardScreen
 import dev.qtremors.arcile.feature.storageusage.ui.StorageManagementScreen
 import dev.qtremors.arcile.navigation.AppRoutes
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 sealed interface StorageDashboardDestination {
     data class Category(val name: String, val volumeId: String?) : StorageDashboardDestination
     data class Path(val path: String) : StorageDashboardDestination
     data class File(val path: String) : StorageDashboardDestination
+    data object Trash : StorageDashboardDestination
 }
 
 fun NavGraphBuilder.registerStorageDashboardRoute(
@@ -29,7 +30,7 @@ fun NavGraphBuilder.registerStorageDashboardRoute(
     onNavigateBack: () -> Unit,
     onDestination: (StorageDashboardDestination) -> Unit
 ) {
-    composable<AppRoutes.StorageDashboard>(
+    depthComposable<AppRoutes.StorageDashboard>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,
@@ -41,6 +42,7 @@ fun NavGraphBuilder.registerStorageDashboardRoute(
         val usageViewModel = hiltViewModel<StorageUsageViewModel>()
         val overviewState by overviewViewModel.state.collectAsStateWithLifecycle()
         val usageState by usageViewModel.state.collectAsStateWithLifecycle()
+        val showSegmentLabels by usageViewModel.showSegmentLabels.collectAsStateWithLifecycle()
 
         LaunchedEffect(selectedVolumeId) {
             overviewViewModel.load(selectedVolumeId)
@@ -55,12 +57,15 @@ fun NavGraphBuilder.registerStorageDashboardRoute(
             },
             onOpenPath = { onDestination(StorageDashboardDestination.Path(it)) },
             onOpenFile = { onDestination(StorageDashboardDestination.File(it)) },
+            onOpenTrash = { onDestination(StorageDashboardDestination.Trash) },
             onLoadUsage = usageViewModel::load,
             onSelectUsageNode = usageViewModel::selectNode,
             onDrillIntoUsageNode = usageViewModel::drillInto,
             onUsageBreadcrumbClick = usageViewModel::navigateToBreadcrumb,
             onResetUsageOverview = usageViewModel::resetToOverview,
-            onRefreshUsage = { usageViewModel.refresh() }
+            onRefreshUsage = { usageViewModel.refresh() },
+            showSegmentLabels = showSegmentLabels,
+            onShowSegmentLabelsChange = usageViewModel::setShowSegmentLabels
         )
 
     }
@@ -73,7 +78,7 @@ fun NavGraphBuilder.registerStorageManagementRoute(
     popExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition,
     onNavigateBack: () -> Unit
 ) {
-    composable<AppRoutes.StorageManagement>(
+    depthComposable<AppRoutes.StorageManagement>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,

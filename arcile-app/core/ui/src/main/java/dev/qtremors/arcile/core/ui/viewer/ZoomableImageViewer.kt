@@ -3,7 +3,6 @@ package dev.qtremors.arcile.core.ui.viewer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -66,6 +67,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 
@@ -108,10 +111,7 @@ fun ZoomableImageViewer(
     // Visual rotation degree transition
     val animatedRotation by animateFloatAsState(
         targetValue = rotation,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = ArcileMotion.spatialSpring(),
         label = "rotation"
     )
 
@@ -290,9 +290,9 @@ fun ZoomableImageViewer(
                         if (timeDiff < doubleTapTimeout && distDiff < touchSlop * 2) {
                             coroutineScope.launch {
                                 if (abs(scale.value - 1f) > 0.05f) {
-                                    launch { scale.animateTo(1f, spring(stiffness = Spring.StiffnessMedium)) }
-                                    launch { offsetX.animateTo(0f, spring(stiffness = Spring.StiffnessMedium)) }
-                                    launch { offsetY.animateTo(0f, spring(stiffness = Spring.StiffnessMedium)) }
+                                    launch { scale.animateTo(1f, ArcileMotion.spring(stiffness = Spring.StiffnessMedium)) }
+                                    launch { offsetX.animateTo(0f, ArcileMotion.spring(stiffness = Spring.StiffnessMedium)) }
+                                    launch { offsetY.animateTo(0f, ArcileMotion.spring(stiffness = Spring.StiffnessMedium)) }
                                     latestOnScaleChanged(1f)
                                 } else {
                                     val targetScale = 2.5f
@@ -306,17 +306,17 @@ fun ZoomableImageViewer(
                                     val contentSize = fittedContentSize()
                                     val maxX = viewerPanLimit(targetScale, contentSize.width, size.width.toFloat())
                                     val maxY = viewerPanLimit(targetScale, contentSize.height, size.height.toFloat())
-                                    launch { scale.animateTo(targetScale, spring(stiffness = Spring.StiffnessMedium)) }
+                                    launch { scale.animateTo(targetScale, ArcileMotion.spring(stiffness = Spring.StiffnessMedium)) }
                                     launch {
                                         offsetX.animateTo(
                                             targetOffset.x.coerceIn(-maxX, maxX),
-                                            spring(stiffness = Spring.StiffnessMedium)
+                                            ArcileMotion.spring(stiffness = Spring.StiffnessMedium)
                                         )
                                     }
                                     launch {
                                         offsetY.animateTo(
                                             targetOffset.y.coerceIn(-maxY, maxY),
-                                            spring(stiffness = Spring.StiffnessMedium)
+                                            ArcileMotion.spring(stiffness = Spring.StiffnessMedium)
                                         )
                                     }
                                     latestOnScaleChanged(targetScale)
@@ -340,7 +340,7 @@ fun ZoomableImageViewer(
                         coroutineScope.launch {
                             val targetScale = viewerReleaseScale(gestureScale)
                             if (scale.value != targetScale) {
-                                launch { scale.animateTo(targetScale, spring(stiffness = Spring.StiffnessMedium)) }
+                                launch { scale.animateTo(targetScale, ArcileMotion.spring(stiffness = Spring.StiffnessMedium)) }
                                 latestOnScaleChanged(targetScale)
                             }
                             
@@ -351,10 +351,10 @@ fun ZoomableImageViewer(
                             val targetY = offsetY.value.coerceIn(-maxY, maxY)
                             
                             if (offsetX.value != targetX) {
-                                launch { offsetX.animateTo(targetX, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
+                                launch { offsetX.animateTo(targetX, ArcileMotion.spatialSpring()) }
                             }
                             if (offsetY.value != targetY) {
-                                launch { offsetY.animateTo(targetY, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
+                                launch { offsetY.animateTo(targetY, ArcileMotion.spatialSpring()) }
                             }
                         }
                     } else if (dragStarted && dragDirection == ArcileGestureAxis.Vertical) {
@@ -376,21 +376,21 @@ fun ZoomableImageViewer(
                             )
                         ) {
                             ArcileSwipeDirection.Down -> coroutineScope.launch {
-                                offsetY.animateTo(screenHeightPx, spring(stiffness = Spring.StiffnessMedium))
+                                offsetY.animateTo(screenHeightPx, ArcileMotion.spring(stiffness = Spring.StiffnessMedium))
                                 latestOnDismiss()
                             }
                             ArcileSwipeDirection.Up -> {
                                 coroutineScope.launch {
-                                    launch { offsetY.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
-                                    launch { offsetX.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
+                                    launch { offsetY.animateTo(0f, ArcileMotion.spatialSpring()) }
+                                    launch { offsetX.animateTo(0f, ArcileMotion.spatialSpring()) }
                                 }
                                 latestOnSwipeUp()
                             }
                             ArcileSwipeDirection.Left,
                             ArcileSwipeDirection.Right,
                             null -> coroutineScope.launch {
-                                launch { offsetY.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
-                                launch { offsetX.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
+                                launch { offsetY.animateTo(0f, ArcileMotion.spatialSpring()) }
+                                launch { offsetX.animateTo(0f, ArcileMotion.spatialSpring()) }
                             }
                         }
                     }
@@ -440,26 +440,68 @@ fun ZoomableImageViewer(
         )
 
         if (renderFailed) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(24.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.Black.copy(alpha = 0.7f))
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            ImageRenderFailure(
+                onOpenWith = dev.qtremors.arcile.core.ui.withTapHaptic(onOpenWith),
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+    }
+}
+
+/** Shown in place of an image the platform decoder can't read (TIFF, damaged files). */
+@Composable
+internal fun ImageRenderFailure(onOpenWith: () -> Unit, modifier: Modifier = Modifier) {
+    ViewerFailure(
+        title = stringResource(R.string.cannot_render_image),
+        onOpenWith = onOpenWith,
+        modifier = modifier
+    )
+}
+
+/**
+ * What every viewer shows for a file it can't show: a plain title, Open with for another app,
+ * and Retry where trying again can help, such as a video that stalled.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ViewerFailure(
+    title: String,
+    onOpenWith: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null
+) {
+    Column(
+        modifier = modifier
+            .padding(24.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.Black.copy(alpha = 0.7f))
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = title,
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center
+        )
+        if (onOpenWith != null || onRetry != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            androidx.compose.foundation.layout.Row(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.cannot_render_image),
-                    color = Color.White,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(onClick = onOpenWith) {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.viewer_open_with))
+                if (onRetry != null) {
+                    androidx.compose.material3.FilledTonalButton(onClick = dev.qtremors.arcile.core.ui.withTapHaptic(onRetry), shapes = ButtonDefaults.shapes()) {
+                        Icon(Icons.Default.Replay, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.video_player_retry))
+                    }
+                }
+                if (onOpenWith != null) {
+                    Button(onClick = dev.qtremors.arcile.core.ui.withTapHaptic(onOpenWith), shapes = ButtonDefaults.shapes()) {
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.viewer_open_with))
+                    }
                 }
             }
         }

@@ -52,8 +52,8 @@ class EmptyStateTest {
             }
         }
 
-        composeRule.onNodeWithText("Empty Directory").assertExists()
-        composeRule.onNodeWithText("This folder doesn't have any files yet. You can create one using the + button.").assertExists()
+        composeRule.onNodeWithText("Empty Folder").assertExists()
+        composeRule.onNodeWithText("Add files or folders with the + button.").assertExists()
     }
 
     @Test
@@ -66,7 +66,7 @@ class EmptyStateTest {
             }
         }
 
-        composeRule.onNodeWithText("Archive is empty").assertExists()
+        composeRule.onNodeWithText("Empty Archive").assertExists()
         composeRule.onNodeWithText("This archive does not contain any files or folders.").assertExists()
     }
 

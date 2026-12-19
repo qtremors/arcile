@@ -23,6 +23,7 @@ import dev.qtremors.arcile.core.storage.data.DefaultStorageQueryRepository
 import dev.qtremors.arcile.core.storage.data.DefaultAudioLibraryRepository
 import dev.qtremors.arcile.core.storage.data.DefaultTrashRepository
 import dev.qtremors.arcile.core.storage.data.DefaultVolumeRepository
+import dev.qtremors.arcile.core.storage.data.MediaFolderReindexer
 import dev.qtremors.arcile.core.storage.data.MutationFinalizer
 import dev.qtremors.arcile.core.storage.data.DefaultMutationJournal
 import dev.qtremors.arcile.core.storage.data.MutationJournal
@@ -64,6 +65,7 @@ import dev.qtremors.arcile.core.storage.domain.AudioLibraryRepository
 import dev.qtremors.arcile.core.storage.domain.StorageAnalyticsRepository
 import dev.qtremors.arcile.core.storage.domain.StorageClassificationStore
 import dev.qtremors.arcile.core.storage.domain.StorageCleanerScanner
+import dev.qtremors.arcile.core.storage.domain.StorageMutationFinalizer
 import dev.qtremors.arcile.core.storage.domain.StorageMutationNotifier
 import dev.qtremors.arcile.core.storage.domain.StorageUsageScanner
 import dev.qtremors.arcile.core.storage.domain.StorageWorkCoordinator
@@ -213,6 +215,7 @@ object StorageDataModule {
     @Provides
     @Singleton
     fun provideArchiveManager(
+        @ApplicationContext context: Context,
         volumeProvider: VolumeProvider,
         mutationFinalizer: MutationFinalizer,
         mutationJournal: MutationJournal,
@@ -222,7 +225,10 @@ object StorageDataModule {
             volumeProvider,
             mutationFinalizer,
             dispatchers = dispatchers,
-            mutationJournal = mutationJournal
+            mutationJournal = mutationJournal,
+            // Where files opened from inside an archive are staged (ExternalFileAccessHelper.archiveEntryStagingDir),
+            // so an archive found inside another can be browsed in turn.
+            readOnlyRoots = listOf(java.io.File(context.cacheDir, "external_access/archive_entry").absolutePath)
         )
     }
 
@@ -259,6 +265,10 @@ object StorageDataModule {
     ): MutationFinalizer {
         return MutationFinalizer(context, storageQueryClient, volumeProvider, folderStatsStore, thumbnailCacheStore, storageNodeDao, storageMutationNotifier)
     }
+
+    @Provides
+    @Singleton
+    fun provideStorageMutationFinalizer(finalizer: MutationFinalizer): StorageMutationFinalizer = finalizer
 
     @Provides
     @Singleton
@@ -303,11 +313,17 @@ object StorageDataModule {
     @Provides
     @Singleton
     fun provideFileBrowserRepository(
+        @ApplicationContext context: Context,
         fileSystemDataSource: FileSystemDataSource,
         folderStatsStore: FolderStatsStore,
+        mutationFinalizer: MutationFinalizer,
         dispatchers: ArcileDispatchers
-    ): FileBrowserRepository =
-        DefaultFileBrowserRepository(fileSystemDataSource, folderStatsStore, dispatchers)
+    ): FileBrowserRepository = DefaultFileBrowserRepository(
+        fileSystemDataSource,
+        folderStatsStore,
+        dispatchers,
+        MediaFolderReindexer(context, mutationFinalizer, dispatchers)
+    )
 
     @Provides
     @Singleton
@@ -315,12 +331,14 @@ object StorageDataModule {
         fileSystemDataSource: FileSystemDataSource,
         volumeRepository: VolumeRepository,
         trashRepository: TrashRepository,
-        dispatchers: ArcileDispatchers
+        dispatchers: ArcileDispatchers,
+        storageWorkCoordinator: StorageWorkCoordinator
     ): FileMutationRepository = DefaultFileMutationRepository(
         fileSystemDataSource,
         volumeRepository,
         trashRepository,
-        dispatchers
+        dispatchers,
+        storageWorkCoordinator
     )
 
     @Provides

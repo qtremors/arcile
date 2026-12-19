@@ -3,6 +3,7 @@ package dev.qtremors.arcile.core.storage.data
 import dev.qtremors.arcile.core.runtime.di.ArcileDispatchers
 import dev.qtremors.arcile.core.storage.data.source.FileSystemDataSource
 import dev.qtremors.arcile.core.storage.domain.FileModel
+import dev.qtremors.arcile.core.storage.domain.FileOperationProgress
 import dev.qtremors.arcile.core.storage.domain.TrashRepository
 import dev.qtremors.arcile.core.storage.domain.VolumeRepository
 import io.mockk.coEvery
@@ -10,6 +11,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -53,6 +55,24 @@ class DefaultFileMutationRepositoryBatchRenameTest {
         assertTrue(result.isFailure)
         assertTrue(calls.contains(temporaryPaths.getValue("b") to "b.txt"))
         assertTrue(calls.contains(temporaryPaths.getValue("a") to "a.txt"))
+    }
+
+    @Test
+    fun `progress counts each file as it reaches its final name`() = runTest {
+        val dataSource = mockk<FileSystemDataSource>()
+        coEvery { dataSource.renameFile(any(), any()) } answers {
+            renamed("/folder/${secondArg<String>()}")
+        }
+        val progress = mutableListOf<FileOperationProgress>()
+
+        val result = repository(dataSource).batchRenameFiles(
+            listOf("/folder/a.txt" to "one.txt", "/folder/b.txt" to "two.txt")
+        ) { progress += it }
+
+        assertTrue(result.isSuccess)
+        assertEquals(listOf(0, 1, 2), progress.map { it.completedItems })
+        assertEquals(listOf(2, 2, 2), progress.map { it.totalItems })
+        assertEquals("/folder/two.txt", progress.last().currentPath)
     }
 
     @Test

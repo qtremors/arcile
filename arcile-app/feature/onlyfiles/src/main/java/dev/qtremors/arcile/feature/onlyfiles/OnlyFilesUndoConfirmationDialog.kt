@@ -1,11 +1,11 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
@@ -32,7 +32,7 @@ internal fun OnlyFilesUndoConfirmationDialog(
         icon = { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null) },
         title = { Text(stringResource(R.string.onlyfiles_undo_confirm_title)) },
         text = { Text(stringResource(message)) },
-        confirmButton = { FilledTonalButton(onClick = onConfirm) { Text(stringResource(UiR.string.undo)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } }
+        confirmButton = { DialogConfirmButton(text = stringResource(UiR.string.undo), onClick = onConfirm) },
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(UiR.string.cancel)) }
     )
 }

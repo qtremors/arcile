@@ -50,8 +50,25 @@ class AudioPlayerPreferences(context: Context) {
         awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
+    /** Whether Home and Browse show playing audio as a button in their top bars. */
+    var topBarButtonEnabled: Boolean
+        get() = preferences.getBoolean(KEY_TOP_BAR_BUTTON, true)
+        set(enabled) {
+            preferences.edit().putBoolean(KEY_TOP_BAR_BUTTON, enabled).apply()
+        }
+
+    val topBarButtonEnabledFlow = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_TOP_BAR_BUTTON) trySend(topBarButtonEnabled)
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        trySend(topBarButtonEnabled)
+        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
     private companion object {
         const val KEY_VISUALIZER = "visualizer_enabled"
+        const val KEY_TOP_BAR_BUTTON = "top_bar_button_enabled"
     }
 }
 
@@ -64,5 +81,9 @@ fun rememberAudioPlayerPreferences(): AudioPlayerPreferences {
 @Composable
 fun AudioPlayerPreferences.visualizerEnabledState() =
     visualizerEnabledFlow.collectAsStateWithLifecycle(initialValue = visualizerEnabled)
+
+@Composable
+fun AudioPlayerPreferences.topBarButtonEnabledState() =
+    topBarButtonEnabledFlow.collectAsStateWithLifecycle(initialValue = topBarButtonEnabled)
 
 private fun safePlaybackParameter(value: Float): Float = value.takeIf { it.isFinite() }?.coerceIn(0.5f, 2f) ?: 1f

@@ -5,6 +5,7 @@ import dev.qtremors.arcile.core.storage.domain.CategoryGrouping
 import dev.qtremors.arcile.core.storage.domain.CategoryLibraryPage
 import dev.qtremors.arcile.core.storage.domain.FileListingPreferences
 import dev.qtremors.arcile.core.storage.domain.FileModel
+import dev.qtremors.arcile.core.storage.domain.FileOpenAsType
 import dev.qtremors.arcile.core.storage.domain.SearchFilters
 
 @Stable
@@ -48,5 +49,8 @@ data class CategoryLibraryActions(
     val onOpenSelectionWith: () -> Unit,
     val fileActions: CategoryLibraryFileActionCallbacks,
     val onOpenFile: (FileModel) -> Unit,
-    val onOpenFolder: (CategoryFolderSummary) -> Unit
+    val onOpenFolder: (CategoryFolderSummary) -> Unit,
+    /** Opens the one selected file as a chosen type; null leaves Open as out of the menu. */
+    val onOpenSelectionAs: ((FileOpenAsType) -> Unit)? = null,
+    val onSendSelectionToOnlyFiles: (() -> Unit)? = null
 )

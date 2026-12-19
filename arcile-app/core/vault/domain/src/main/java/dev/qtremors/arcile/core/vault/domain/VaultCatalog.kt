@@ -29,7 +29,9 @@ data class VaultSummary(
     val isUnlocked: Boolean,
     val isAvailable: Boolean = true,
     val availability: VaultAvailability = if (isAvailable) VaultAvailability.AVAILABLE else VaultAvailability.FOLDER_MISSING,
-    val headerFingerprint: String? = null
+    val headerFingerprint: String? = null,
+    /** Where a folder vault lives, for showing; null for app storage or when the folder is missing. */
+    val folderPath: String? = null
 )
 
 data class VaultCreationRequest(

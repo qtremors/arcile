@@ -29,4 +29,20 @@ class StoragePathTest {
         assertFalse(isStorageDescendantOrSelf("/storage/Photos-old", "/storage/Photos"))
         assertFalse(isStorageDescendantOrSelf("/storage/Photos", ""))
     }
+
+    @Test
+    fun `primary storage root is recognized for any user`() {
+        assertTrue(isPrimaryStorageRoot("/storage/emulated/0"))
+        assertTrue(isPrimaryStorageRoot("/storage/emulated/10/"))
+        assertFalse(isPrimaryStorageRoot("/storage/emulated/0/DCIM"))
+        assertFalse(isPrimaryStorageRoot("/storage/1234-ABCD"))
+    }
+
+    @Test
+    fun `path within volume drops the volume root`() {
+        assertEquals("ArcileTest/Ops", storagePathWithinVolume("/storage/emulated/0/ArcileTest/Ops"))
+        assertEquals("Music", storagePathWithinVolume("/storage/1A2B-3C4D/Music/"))
+        assertEquals("", storagePathWithinVolume("/storage/emulated/0"))
+        assertEquals("data/local/tmp", storagePathWithinVolume("/data/local/tmp"))
+    }
 }

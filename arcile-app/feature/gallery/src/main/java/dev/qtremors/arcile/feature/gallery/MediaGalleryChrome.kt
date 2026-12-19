@@ -58,7 +58,9 @@ internal fun FloatingGalleryTopBar(
                 )
             )
         }
-        if (state.displayedFiles.isNotEmpty()) {
+        // The folder list shows no photos, so Select all there would pick every photo unseen.
+        val showsPhotos = currentTab == CategoryLibraryPage.ITEMS || state.selectedFolderPath != null
+        if (showsPhotos && state.displayedFiles.isNotEmpty()) {
             add(
                 CategoryMenuAction(
                     label = stringResource(R.string.select_all),

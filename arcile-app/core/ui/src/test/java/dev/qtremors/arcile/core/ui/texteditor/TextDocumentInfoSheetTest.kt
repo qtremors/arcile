@@ -17,7 +17,7 @@ class TextDocumentInfoSheetTest {
     @get:Rule val composeRule = createComposeRule()
 
     @Test
-    fun `short information fits its content and closes from its back button`() {
+    fun `short information fits its content and closes from its close button`() {
         var closed = false
         var density = 1f
         composeRule.setContent {
@@ -27,7 +27,7 @@ class TextDocumentInfoSheetTest {
         val bounds = composeRule.onNodeWithTag("text-document-info").fetchSemanticsNode().boundsInRoot
         assertTrue(bounds.width <= 560f * density + 1f)
         assertTrue(bounds.height < 600f * density)
-        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithContentDescription("Close").performClick()
         assertTrue(closed)
     }
 
@@ -38,6 +38,6 @@ class TextDocumentInfoSheetTest {
             ArcileTestTheme { TextDocumentInfoSheet("Notes.md", "/Download/" + "folder/".repeat(100), 16, "hello world", {}) }
         }
         composeRule.onNodeWithText("Characters").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Back").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Close").assertIsDisplayed()
     }
 }

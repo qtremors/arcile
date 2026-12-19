@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.feature.audio
 
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -9,13 +11,10 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -47,6 +45,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -62,19 +62,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
@@ -82,10 +77,20 @@ import dev.qtremors.arcile.core.ui.ArcileGestureAxis
 import dev.qtremors.arcile.core.ui.ArcileSwipeDirection
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
+import dev.qtremors.arcile.core.ui.CategorySelectionBar
+import dev.qtremors.arcile.core.ui.FileSelectionMenuActions
+import dev.qtremors.arcile.core.ui.SelectionMenuItem
+import dev.qtremors.arcile.core.ui.fileSelectionToolbarActions
 import dev.qtremors.arcile.core.ui.arcileSwipeDirection
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material.icons.filled.GraphicEq
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -108,6 +113,9 @@ internal fun AudioMiniPlayer(
     val flingThresholdPxPerSecond = with(LocalDensity.current) { 800.dp.toPx() }
     val gestureScope = rememberCoroutineScope()
     var dismissCommitted by remember(track.file.reference) { mutableStateOf(false) }
+    val expand = withTapHaptic(onExpand)
+    val togglePlayback = withTapHaptic(onTogglePlayback)
+    val reducedMotion = LocalReducedMotionEnabled.current
     val containerModifier = with(sharedTransitionScope) {
         Modifier
             .fillMaxWidth()
@@ -117,7 +125,7 @@ internal fun AudioMiniPlayer(
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ ->
-                    spring(
+                    ArcileMotion.spring(
                         dampingRatio = Spring.DampingRatioNoBouncy,
                         stiffness = Spring.StiffnessMediumLow
                     )
@@ -174,7 +182,7 @@ internal fun AudioMiniPlayer(
                                         try {
                                             dragOffset.animateTo(
                                                 targetValue = gestureThresholdPx * 2.5f,
-                                                animationSpec = spring(
+                                                animationSpec = ArcileMotion.spring(
                                                     stiffness = Spring.StiffnessMedium,
                                                     dampingRatio = Spring.DampingRatioNoBouncy
                                                 )
@@ -230,7 +238,7 @@ internal fun AudioMiniPlayer(
                             if (direction != 0) {
                                 swipeOffset.animateTo(
                                     direction * horizontalThresholdPx * 2f,
-                                    spring(stiffness = Spring.StiffnessMediumLow)
+                                    ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow)
                                 )
                                 if (direction > 0) onPrevious() else onNext()
                                 swipeOffset.snapTo(-direction * horizontalThresholdPx)
@@ -247,7 +255,8 @@ internal fun AudioMiniPlayer(
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
-        modifier = containerModifier.clickable(onClick = onExpand)
+        onClick = expand,
+        modifier = containerModifier
     ) {
         Row(
             modifier = Modifier
@@ -260,8 +269,6 @@ internal fun AudioMiniPlayer(
                 playback.positionMs.toFloat(),
                 playback.durationMs.takeIf { it > 0L } ?: track.durationMs
             )
-            val progressColor = MaterialTheme.colorScheme.primary
-            val progressTrackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
             Box(
                 modifier = Modifier.size(48.dp),
                 contentAlignment = Alignment.Center
@@ -278,7 +285,7 @@ internal fun AudioMiniPlayer(
                                 ),
                                 animatedVisibilityScope = animatedVisibilityScope,
                                 boundsTransform = { _, _ ->
-                                    spring(
+                                    ArcileMotion.spring(
                                         dampingRatio = Spring.DampingRatioNoBouncy,
                                         stiffness = Spring.StiffnessMediumLow
                                     )
@@ -286,46 +293,56 @@ internal fun AudioMiniPlayer(
                             )
                             .clickable(
                                 onClickLabel = stringResource(if (playback.isPlaying) R.string.audio_pause else R.string.audio_play),
-                                onClick = onTogglePlayback
+                                onClick = togglePlayback
                             )
                     }
                 )
                 if (!playback.isPlaying) {
-                    Box(Modifier.size(40.dp).clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.36f))
-                        .clickable(onClick = onTogglePlayback), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.PlayArrow, stringResource(R.string.audio_play),
-                            tint = Color.White, modifier = Modifier.size(22.dp))
+                    FilledIconButton(
+                        onClick = togglePlayback,
+                        shapes = IconButtonDefaults.shapes(),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = Color.Black.copy(alpha = 0.36f),
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, stringResource(R.string.audio_play), modifier = Modifier.size(22.dp))
                     }
                 }
-                Canvas(Modifier.size(48.dp)) {
-                    val stroke = Stroke(3.dp.toPx(), cap = StrokeCap.Round)
-                    val arcSize = Size(size.width - stroke.width, size.height - stroke.width)
-                    val topLeft = Offset(stroke.width / 2f, stroke.width / 2f)
-                    drawArc(progressTrackColor, 0f, 360f, false, topLeft, arcSize, style = stroke)
-                    drawArc(progressColor, -90f, 360f * progress, false, topLeft, arcSize, style = stroke)
-                }
+                val ringStroke = Stroke(
+                    width = with(LocalDensity.current) { 3.dp.toPx() },
+                    cap = StrokeCap.Round
+                )
+                CircularWavyProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.size(48.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.secondaryContainer,
+                    stroke = ringStroke,
+                    trackStroke = ringStroke,
+                    amplitude = { if (playback.isPlaying && !reducedMotion) 1f else 0f }
+                )
             }
             Spacer(Modifier.width(16.dp))
             AnimatedContent(
                 targetState = track,
-                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                transitionSpec = { fadeIn(ArcileMotion.tween(180)) togetherWith fadeOut(ArcileMotion.tween(120)) },
                 label = "mini player track",
                 modifier = Modifier.weight(1f)
             ) { displayedTrack ->
-                Column(Modifier.fillMaxWidth().clickable(onClick = onExpand)) {
+                Column(Modifier.fillMaxWidth()) {
                     Text(
                         displayedTrack.displayTitle,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000)
                     )
                     Text(
                         displayedTrack.artist ?: stringResource(R.string.audio_unknown_artist),
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000)
@@ -387,7 +404,7 @@ internal fun resolveAudioMiniPlayerGesture(
 private suspend fun Animatable<Float, *>.settleMiniDrag() {
     animateTo(
         targetValue = 0f,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             stiffness = Spring.StiffnessMediumLow,
             dampingRatio = Spring.DampingRatioNoBouncy
         )
@@ -410,189 +427,52 @@ internal fun AudioSelectionActionsBar(
     onProperties: () -> Unit,
     onCreateZip: () -> Unit,
     onOpenWith: () -> Unit,
+    onOpenAs: (dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit,
+    onSendToOnlyFiles: () -> Unit,
     onToggleFavorite: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onEditTags: () -> Unit,
     onEditAudio: () -> Unit
 ) {
-    var showMenu by rememberSaveable { mutableStateOf(false) }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SplitButtonGroup(
-            actions = listOf(
-                ToolbarAction(
-                    icon = Icons.Default.PlayArrow,
-                    contentDescription = stringResource(R.string.audio_play_selected),
-                    onClick = onPlay
-                ),
-                ToolbarAction(
-                    icon = Icons.Default.ContentCopy,
-                    contentDescription = stringResource(R.string.audio_copy),
-                    onClick = onCopy
-                ),
-                ToolbarAction(
-                    icon = Icons.Default.ContentCut,
-                    contentDescription = stringResource(R.string.audio_cut),
-                    onClick = onCut
-                ),
-                ToolbarAction(
-                    icon = Icons.Default.Delete,
-                    contentDescription = stringResource(
-                        dev.qtremors.arcile.core.ui.R.string.action_delete_selected
-                    ),
-                    tint = MaterialTheme.colorScheme.error,
-                    onClick = onDelete
-                ),
-                *if (canUseSingleTrackActions) {
-                    arrayOf(
-                        ToolbarAction(
-                            icon = Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.audio_rename),
-                            onClick = onRename
-                        )
-                    )
-                } else {
-                    emptyArray()
-                }
-            ),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            height = 48.dp,
-            minWidth = 48.dp,
-            iconSize = 24.dp
-        )
-        Box {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .size(48.dp)
-                    .bounceClickable { showMenu = true }
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.audio_more)
-                    )
-                }
-            }
-            ArcileDropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false },
-                items = buildList {
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(R.string.audio_add_to_playlist),
-                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
-                            onClick = {
-                                showMenu = false
-                                onAddToPlaylist()
-                            }
-                        )
-                    }
-                    if (canUseSingleTrackActions) add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(R.string.audio_edit_tags),
-                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                            onClick = {
-                                showMenu = false
-                                onEditTags()
-                            }
-                        )
-                    }
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(R.string.audio_edit),
-                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                            onClick = {
-                                showMenu = false
-                                onEditAudio()
-                            }
-                        )
-                    }
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(
-                                if (allSelectedFavorite) {
-                                    R.string.audio_remove_from_favorites
-                                } else {
-                                    R.string.audio_add_to_favorites
-                                }
-                            ),
-                            leadingIcon = {
-                                Icon(
-                                    if (allSelectedFavorite) {
-                                        Icons.Default.Favorite
-                                    } else {
-                                        Icons.Default.FavoriteBorder
-                                    },
-                                    contentDescription = null
-                                )
-                            },
-                            onClick = {
-                                showMenu = false
-                                onToggleFavorite()
-                            }
-                        )
-                    }
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(
-                                dev.qtremors.arcile.core.ui.R.string.archive_create_menu_action
-                            ),
-                            leadingIcon = {
-                                Icon(Icons.Default.FolderZip, contentDescription = null)
-                            },
-                            onClick = {
-                                showMenu = false
-                                onCreateZip()
-                            }
-                        )
-                    }
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(R.string.audio_share),
-                            leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
-                            onClick = {
-                                showMenu = false
-                                onShare()
-                            }
-                        )
-                    }
-                    add {
-                        ArcileDropdownMenuItem(
-                            text = stringResource(
-                                dev.qtremors.arcile.core.ui.R.string.properties_title
-                            ),
-                            leadingIcon = {
-                                Icon(Icons.Default.Info, contentDescription = null)
-                            },
-                            onClick = {
-                                showMenu = false
-                                onProperties()
-                            }
-                        )
-                    }
-                    if (canUseSingleTrackActions) {
-                        add {
-                            ArcileDropdownMenuItem(
-                                text = stringResource(R.string.audio_open_with),
-                                leadingIcon = {
-                                    Icon(Icons.Default.Headphones, contentDescription = null)
-                                },
-                                onClick = {
-                                    showMenu = false
-                                    onOpenWith()
-                                }
-                            )
-                        }
-                    }
-                }
+    // Play leads; the rest are the same actions and menu as every other file selection.
+    CategorySelectionBar(
+        actions = listOf(
+            ToolbarAction(
+                icon = Icons.Default.PlayArrow,
+                contentDescription = stringResource(R.string.audio_play_selected),
+                onClick = onPlay
             )
-        }
-    }
+        ) + fileSelectionToolbarActions(
+            onCopy = onCopy,
+            onCut = onCut,
+            onDelete = onDelete,
+            onRename = onRename.takeIf { canUseSingleTrackActions }
+        ),
+        menu = FileSelectionMenuActions(
+            openWith = onOpenWith.takeIf { canUseSingleTrackActions },
+            openAs = onOpenAs.takeIf { canUseSingleTrackActions },
+            screenItems = listOfNotNull(
+                SelectionMenuItem(
+                    Icons.AutoMirrored.Filled.QueueMusic,
+                    stringResource(R.string.audio_add_to_playlist),
+                    onAddToPlaylist
+                ),
+                if (canUseSingleTrackActions) {
+                    SelectionMenuItem(Icons.Default.Edit, stringResource(R.string.audio_edit_tags), onEditTags)
+                } else null,
+                SelectionMenuItem(Icons.Default.GraphicEq, stringResource(R.string.audio_edit), onEditAudio),
+                SelectionMenuItem(
+                    if (allSelectedFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    stringResource(
+                        if (allSelectedFavorite) R.string.audio_remove_from_favorites else R.string.audio_add_to_favorites
+                    ),
+                    onToggleFavorite
+                )
+            ),
+            createArchive = onCreateZip,
+            sendToOnlyFiles = onSendToOnlyFiles,
+            share = onShare,
+            properties = onProperties
+        )
+    )
 }

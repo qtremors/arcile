@@ -136,7 +136,7 @@ internal class OnlyFilesVideoInteraction(
                 }
                 when (action) {
                     ViewerFileAction.CreateArchive -> VaultCreateZipDialog(listOf(node), state.nodes.mapTo(mutableSetOf(), VaultNodeMetadata::name),
-                        onDismiss = ::dismiss, destinationPath = state.directoryStack.joinToString("/") { it.name }) { name, level, message, password ->
+                        onDismiss = ::dismiss, destinationPath = state.folderDisplayPath()) { name, level, message, password ->
                         dismiss()
                         viewModel.createZip(listOf(node), name, level, message, password)
                     }

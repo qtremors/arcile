@@ -46,9 +46,9 @@ class DeleteConfirmationDialogTest {
             }
         }
 
-        composeRule.onNodeWithText("Destination: Trash Bin").assertExists()
-        composeRule.onNodeWithText("Selected items will be moved to the Trash Bin. You can restore them later.").assertExists()
-        composeRule.onNodeWithText("2 items • 2.0 kB • Folders: 1").assertExists()
+        composeRule.onNodeWithText("Move to Trash?").assertExists()
+        composeRule.onNodeWithText("You can restore from the Trash Bin.").assertExists()
+        composeRule.onNodeWithText("1 file • 1 folder • 2.0 kB").assertExists()
         composeRule.onNodeWithText("Permanently delete").performClick()
 
         assertEquals(1, toggleCount)
@@ -77,9 +77,9 @@ class DeleteConfirmationDialogTest {
             }
         }
 
-        composeRule.onNodeWithText("Destination: Permanent delete").assertExists()
-        composeRule.onNodeWithText("Selected items will be permanently deleted. This action cannot be undone.").assertExists()
-        composeRule.onNodeWithText("Irreversible: files cannot be restored from Arcile Trash.").assertExists()
+        composeRule.onNodeWithText("Delete Permanently?").assertExists()
+        composeRule.onNodeWithText("Skips the Trash Bin.").assertExists()
+        composeRule.onNodeWithText("This can't be undone.").assertExists()
         composeRule.onNodeWithTag("permanent_delete_switch", useUnmergedTree = true).assertExists()
     }
 
@@ -101,7 +101,7 @@ class DeleteConfirmationDialogTest {
         }
 
         composeRule.onNodeWithText("Securely shred files").assertExists()
-        composeRule.onNodeWithText("Overwrite files before deleting when storage permits; unsupported files will be reported as failed").assertExists()
+        composeRule.onNodeWithText("Overwrites contents first. Files that can't be overwritten fail.").assertExists()
     }
 
     @Test
@@ -127,7 +127,7 @@ class DeleteConfirmationDialogTest {
             }
         }
 
-        composeRule.onNodeWithText("Mixed delete blocked").assertExists()
-        composeRule.onNodeWithText("This selection combines reversible trash and permanent delete destinations. Delete these groups separately to avoid accidental data loss.").assertExists()
+        composeRule.onNodeWithText("Can't Delete Together").assertExists()
+        composeRule.onNodeWithText("Some of these items would go to the Trash Bin and others would be deleted permanently. Delete them separately.").assertExists()
     }
 }

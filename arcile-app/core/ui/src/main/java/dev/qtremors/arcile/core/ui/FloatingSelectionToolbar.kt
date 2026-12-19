@@ -6,24 +6,32 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.animation.core.Spring
 import dev.qtremors.arcile.core.ui.theme.spacing
 
 data class ToolbarAction(
@@ -31,6 +39,9 @@ data class ToolbarAction(
     val contentDescription: String,
     val tint: Color? = null,
     val containerColor: Color? = null,
+    val enabled: Boolean = true,
+    /** Shows a loading indicator in place of the icon; the button is disabled meanwhile. */
+    val loading: Boolean = false,
     val onClick: () -> Unit
 )
 
@@ -50,27 +61,23 @@ fun fileSelectionToolbarActions(
     if (onRename != null) add(ToolbarAction(Icons.Default.Edit, stringResource(R.string.action_rename), onClick = onRename))
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FloatingSelectionOverflowButton(onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shadowElevation = 4.dp,
-        tonalElevation = 4.dp,
-        modifier = Modifier.size(48.dp)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                Icons.Default.MoreVert,
-                contentDescription = stringResource(R.string.action_more_options),
-                modifier = Modifier.size(24.dp)
-            )
+    val haptics = rememberArcileHaptics()
+    // Vibrant (tertiary) rather than standard (primary container): selected rows use the primary
+    // container too, and the button vanished over a fully selected list.
+    FloatingToolbarDefaults.VibrantFloatingActionButton(
+        onClick = {
+            haptics.tap()
+            onClick()
         }
+    ) {
+        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more_options))
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FloatingSelectionToolbar(
     isVisible: Boolean,
@@ -83,13 +90,13 @@ fun FloatingSelectionToolbar(
         visible = isVisible,
         enter = slideInVertically(
             initialOffsetY = { it * 2 },
-            animationSpec = ArcileMotion.rememberSpring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)
+            animationSpec = ArcileMotion.rememberSpatialSpring()
         ) + fadeIn(
             animationSpec = ArcileMotion.rememberTween(durationMillis = ArcileMotion.Medium2)
         ),
         exit = slideOutVertically(
             targetOffsetY = { it * 2 },
-            animationSpec = ArcileMotion.rememberSpring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)
+            animationSpec = ArcileMotion.rememberSpatialSpring()
         ) + fadeOut(
             animationSpec = ArcileMotion.rememberTween(durationMillis = ArcileMotion.Short3)
         ),
@@ -99,28 +106,64 @@ fun FloatingSelectionToolbar(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = if (startContent != null || moreContent != null) Arrangement.SpaceBetween else Arrangement.Start,
+            horizontalArrangement = if (startContent != null) Arrangement.SpaceBetween else Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (startContent != null) {
-                startContent()
-            }
+            startContent?.invoke()
+            SelectionToolbar(actions, moreContent)
+        }
+    }
+}
 
-            // Action buttons (left group in selection mode)
-            if (actions.isNotEmpty()) {
-                SplitButtonGroup(
-                    actions = actions,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    height = 48.dp,
-                    minWidth = 48.dp,
-                    iconSize = 24.dp
-                )
-            }
+/**
+ * The selection toolbar itself: the actions in a floating toolbar with the more button docked
+ * at its end. Shared by every file selection, floating or in a category's bottom bar.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SelectionToolbar(
+    actions: List<ToolbarAction>,
+    moreContent: (@Composable () -> Unit)? = null
+) {
+    if (moreContent != null) {
+        HorizontalFloatingToolbar(
+            expanded = true,
+            floatingActionButton = moreContent
+        ) { ToolbarActionButtons(actions) }
+    } else if (actions.isNotEmpty()) {
+        HorizontalFloatingToolbar(expanded = true) { ToolbarActionButtons(actions) }
+    }
+}
 
-            // Overflow menu (right-aligned in selection mode)
-            if (moreContent != null) {
-                moreContent()
-            }
+@Composable
+private fun ToolbarActionButtons(actions: List<ToolbarAction>) {
+    val haptics = rememberArcileHaptics()
+    actions.forEach { action ->
+        val onClick = {
+            haptics.tap()
+            action.onClick()
+        }
+        val content: @Composable () -> Unit = {
+            Icon(action.icon, contentDescription = action.contentDescription)
+        }
+        val contentColor = action.tint ?: LocalContentColor.current
+        if (action.containerColor != null) {
+            FilledIconButton(
+                onClick = onClick,
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = action.containerColor,
+                    contentColor = contentColor
+                ),
+                content = content
+            )
+        } else {
+            IconButton(
+                onClick = onClick,
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.iconButtonColors(contentColor = contentColor),
+                content = content
+            )
         }
     }
 }

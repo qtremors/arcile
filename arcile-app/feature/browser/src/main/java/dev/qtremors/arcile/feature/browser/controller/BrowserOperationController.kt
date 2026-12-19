@@ -22,6 +22,7 @@ import dev.qtremors.arcile.core.ui.completedFileOperationMessage
 import dev.qtremors.arcile.feature.browser.BrowserOperationState
 import dev.qtremors.arcile.feature.browser.BrowserUndoAction
 import dev.qtremors.arcile.feature.browser.MoveUndoEntry
+import dev.qtremors.arcile.feature.browser.RenameUndoEntry
 import dev.qtremors.arcile.feature.browser.toBrowserRecoveryUiState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -329,6 +330,7 @@ internal class BrowserOperationController(
                 event.request.sourcePaths.singleOrNull(),
                 event.request.destinationPath
             )
+            BulkFileOperationType.BATCH_RENAME -> batchRenameUndoActionFor(event.request)
             else -> null
         }
         finishOperation(event.request)
@@ -458,6 +460,17 @@ internal class BrowserOperationController(
                 MoveUndoEntry(it, joinStoragePath(destinationPath, storagePathName(it)))
             }.toPersistentList()
         )
+    }
+
+    private fun batchRenameUndoActionFor(
+        request: dev.qtremors.arcile.core.operation.BulkFileOperationRequest
+    ): BrowserUndoAction.BatchRename? {
+        val entries = request.sourcePaths.mapNotNull { path ->
+            request.renames[path]?.let { name ->
+                RenameUndoEntry(path, joinStoragePath(path.substringBeforeLast('/', ""), name))
+            }
+        }
+        return entries.takeIf { it.isNotEmpty() }?.let { BrowserUndoAction.BatchRename(it.toPersistentList()) }
     }
 
     private fun createdUndoActionFor(

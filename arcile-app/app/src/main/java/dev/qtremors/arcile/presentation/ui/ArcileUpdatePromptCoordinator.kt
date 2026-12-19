@@ -1,9 +1,10 @@
 package dev.qtremors.arcile.presentation.ui
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import android.content.Context
-import androidx.compose.material3.AlertDialog
+import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -141,7 +142,8 @@ internal fun ArcileUpdatePromptCoordinator(
             )
         },
         confirmButton = {
-            TextButton(
+            DialogConfirmButton(
+                text = stringResource(R.string.arcile_update_action),
                 onClick = {
                     candidate = null
                     coroutineScope.launch {
@@ -158,14 +160,13 @@ internal fun ArcileUpdatePromptCoordinator(
                         }
                     }
                 }
-            ) {
-                Text(stringResource(R.string.arcile_update_action))
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = dismissPrompt) {
-                Text(stringResource(R.string.arcile_update_dismiss))
-            }
+            DialogDismissButton(
+                onClick = dismissPrompt,
+                text = stringResource(R.string.arcile_update_dismiss)
+            )
         }
     )
 }

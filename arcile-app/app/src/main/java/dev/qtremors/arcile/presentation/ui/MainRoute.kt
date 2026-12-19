@@ -8,11 +8,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.automirrored.filled.MenuOpen
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailValue
+import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,6 +40,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -56,6 +69,10 @@ import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.core.ui.ArcileFeedbackSeverity
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.theme.SecondPaneStart
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.separatingVerticalHingeBounds
@@ -73,6 +90,8 @@ internal fun MainRoute(
     appStartPage: AppStartPage,
     onAppStartPageChange: (AppStartPage) -> Unit,
     landscapeDualPaneEnabled: Boolean,
+    secondPaneStart: SecondPaneStart,
+    secondPaneFolder: String?,
     onRecordPageVisited: (ActivityLogPage, String?) -> Unit,
     onFeedback: (ArcileFeedbackEvent) -> Unit
 ) {
@@ -117,6 +136,7 @@ internal fun MainRoute(
         browserPage = SECONDARY_BROWSER_PAGE,
         backStackEntry = backStackEntry,
         requestedEntry = null,
+        defaultEntry = secondPaneEntry(secondPaneStart, secondPaneFolder),
         persistedPinnedTabs = restoredPinnedTabs,
         onPersistentTabsChanged = browserTabsViewModel::persistPinnedTabs
     )
@@ -148,6 +168,20 @@ internal fun MainRoute(
             }
         }
     }
+    // "Same folder" means the folder the first pane shows when the second one comes into view,
+    // such as on turning the phone, not the one it showed at launch. Once per session.
+    var secondPaneFollowedFirst by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(secondPaneStart, dualPaneEnabled) {
+        if (secondPaneStart != SecondPaneStart.SAME_FOLDER || secondPaneFollowedFirst) return@LaunchedEffect
+        snapshotFlow {
+            val page = coordinator.pagerState.settledPage
+            page == SECONDARY_BROWSER_PAGE || (dualPaneEnabled && page == BROWSER_PAGE)
+        }.first { it }
+        secondPaneFollowedFirst = true
+        primaryTabs.browserStatuses[primaryTabs.activeBrowserTabId]?.entry
+            ?.takeIf { it !is BrowserEntry.Root }
+            ?.let(secondaryTabs::requestBrowser)
+    }
     LaunchedEffect(dualPaneEnabled) {
         if (dualPaneEnabled) {
             focusedBrowserPage = lastSinglePaneBrowserPage
@@ -169,22 +203,11 @@ internal fun MainRoute(
 
     Row(modifier = Modifier.fillMaxSize()) {
         if (adaptation.persistentNavigation) {
-            NavigationRail {
-                Spacer(modifier = Modifier.weight(1f))
-                NavigationRailItem(
-                    selected = coordinator.pagerState.currentPage == HOME_PAGE,
-                    onClick = coordinator::showHome,
-                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                    label = { Text(stringResource(R.string.home_title)) }
-                )
-                NavigationRailItem(
-                    selected = coordinator.pagerState.currentPage != HOME_PAGE,
-                    onClick = coordinator::showPrimaryBrowser,
-                    icon = { Icon(Icons.Default.Folder, contentDescription = null) },
-                    label = { Text(stringResource(R.string.browse_title)) }
-                )
-                Spacer(modifier = Modifier.weight(1f))
-            }
+            MainNavigationRail(
+                homeSelected = coordinator.pagerState.currentPage == HOME_PAGE,
+                onShowHome = coordinator::showHome,
+                onShowBrowser = coordinator::showPrimaryBrowser
+            )
         }
         HorizontalPager(
             state = coordinator.pagerState,
@@ -202,6 +225,18 @@ internal fun MainRoute(
                 }
             }
         ) { page ->
+            // Pages next to the visible one stay composed; keep focus out of them, or focus arriving
+            // in the window (a dialog closing from the keyboard) lands on Home and the pager scrolls there.
+            Box(
+                modifier = Modifier
+                    .focusProperties {
+                        onEnter = {
+                            val visible = coordinator.pagerState.layoutInfo.visiblePagesInfo
+                            if (visible.none { it.index == page }) cancelFocusChange()
+                        }
+                    }
+                    .focusGroup()
+            ) {
             when (page) {
             HOME_PAGE -> HomeRoute(
                 appStartPage = appStartPage,
@@ -349,7 +384,64 @@ internal fun MainRoute(
                 }
             )
             }
+            }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MainNavigationRail(
+    homeSelected: Boolean,
+    onShowHome: () -> Unit,
+    onShowBrowser: () -> Unit
+) {
+    val railState = rememberWideNavigationRailState()
+    val scope = rememberCoroutineScope()
+    val expanded = railState.targetValue == WideNavigationRailValue.Expanded
+    val toggleLabel = stringResource(
+        if (expanded) R.string.navigation_rail_collapse else R.string.navigation_rail_expand
+    )
+    WideNavigationRail(
+        state = railState,
+        arrangement = Arrangement.Center,
+        header = {
+            IconButton(
+                onClick = withTapHaptic { scope.launch { railState.toggle() } },
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.padding(start = 24.dp)
+            ) {
+                Icon(
+                    imageVector = if (expanded) Icons.AutoMirrored.Filled.MenuOpen else Icons.Default.Menu,
+                    contentDescription = toggleLabel
+                )
+            }
+        }
+    ) {
+        WideNavigationRailItem(
+            railExpanded = expanded,
+            selected = homeSelected,
+            onClick = withTapHaptic(onShowHome),
+            icon = {
+                Icon(
+                    imageVector = if (homeSelected) Icons.Filled.Home else Icons.Outlined.Home,
+                    contentDescription = null
+                )
+            },
+            label = { Text(stringResource(R.string.home_title)) }
+        )
+        WideNavigationRailItem(
+            railExpanded = expanded,
+            selected = !homeSelected,
+            onClick = withTapHaptic(onShowBrowser),
+            icon = {
+                Icon(
+                    imageVector = if (!homeSelected) Icons.Filled.Folder else Icons.Outlined.Folder,
+                    contentDescription = null
+                )
+            },
+            label = { Text(stringResource(R.string.browse_title)) }
+        )
     }
 }
 
@@ -481,6 +573,7 @@ private fun BrowserWorkspacePage(
                         }
                     },
                     workspaceOptions = BrowserWorkspaceOptions(
+                        isOnScreen = isActiveTab && isPageDisplayed,
                         tabsEnabled = tabsEnabled,
                         onTabsEnabledChange = onTabsEnabledChange,
                         sharedTopAppBarState = sharedTopAppBarState,
@@ -496,6 +589,14 @@ private fun BrowserWorkspacePage(
             }
         }
     }
+}
+
+/** Where the second pane starts when it has no saved location. A missing folder falls back to Internal Storage. */
+internal fun secondPaneEntry(start: SecondPaneStart, folder: String?): BrowserEntry = when (start) {
+    SecondPaneStart.INTERNAL_STORAGE -> BrowserEntry.PrimaryStorage
+    SecondPaneStart.SAME_FOLDER -> BrowserEntry.Root(restorePersistentLocation = true)
+    SecondPaneStart.FOLDER -> folder?.takeIf(String::isNotBlank)?.let { BrowserEntry.Path(path = it) }
+        ?: BrowserEntry.PrimaryStorage
 }
 
 internal fun browserEntryTabTitle(
@@ -532,7 +633,10 @@ internal fun AppRoutes.Main.initialBrowserEntry(requestId: Long): BrowserEntryRe
     val requestedPath = path
     val requestedCategory = category
     val entry = when {
-        !requestedArchivePath.isNullOrEmpty() -> BrowserEntry.Archive(requestedArchivePath)
+        !requestedArchivePath.isNullOrEmpty() -> BrowserEntry.Archive(
+            path = requestedArchivePath,
+            seedHistory = seedInitialPathHistory
+        )
         !requestedPath.isNullOrEmpty() -> BrowserEntry.Path(
             path = requestedPath,
             seedInitialPathHistory = seedInitialPathHistory,

@@ -1,5 +1,16 @@
 package dev.qtremors.arcile.feature.storageusage.ui
-import androidx.compose.foundation.background
+
+import dev.qtremors.arcile.core.ui.TopBarActionGroup
+import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
+import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
+import dev.qtremors.arcile.core.ui.ArcilePagerTabRow
+import dev.qtremors.arcile.core.ui.TopBarOverflowButton
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.automirrored.filled.LabelOff
+import dev.qtremors.arcile.core.ui.ToolbarAction
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,71 +23,78 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import dev.qtremors.arcile.core.ui.ExpressiveTab
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.storage.MultiColorStorageBar
+import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.CategoryStorage
-import dev.qtremors.arcile.core.storage.domain.StorageVolume
 import dev.qtremors.arcile.core.storage.domain.RootStorageUsage
-import dev.qtremors.arcile.core.storage.domain.isIndexed
-import dev.qtremors.arcile.feature.storageusage.StorageOverviewState
 import dev.qtremors.arcile.core.storage.domain.StorageUsageNode
-import dev.qtremors.arcile.feature.storageusage.StorageUsageUiState
+import dev.qtremors.arcile.core.storage.domain.StorageVolume
+import dev.qtremors.arcile.core.storage.domain.isIndexed
 import dev.qtremors.arcile.core.ui.EmptyState
 import dev.qtremors.arcile.core.ui.EmptyStateVariant
-import dev.qtremors.arcile.feature.storageusage.ui.StorageUsageMap
+import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
+import dev.qtremors.arcile.core.ui.storage.MultiColorStorageBar
 import dev.qtremors.arcile.core.ui.theme.LocalCategoryColors
-import dev.qtremors.arcile.core.ui.theme.bodyLargeMedium
-import dev.qtremors.arcile.core.ui.theme.bodyMediumBold
-import dev.qtremors.arcile.core.ui.theme.bodyMediumMedium
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
+import dev.qtremors.arcile.core.ui.theme.getCategoryColor
 import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.core.ui.theme.titleLargeBold
 import dev.qtremors.arcile.core.ui.theme.titleMediumBold
 import dev.qtremors.arcile.core.ui.theme.titleSmallSemiBold
-import dev.qtremors.arcile.core.presentation.formatFileSize
-import dev.qtremors.arcile.core.ui.theme.getCategoryColor
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.feature.storageusage.StorageOverviewState
+import dev.qtremors.arcile.feature.storageusage.StorageUsageUiState
 import kotlinx.coroutines.delay
+import dev.qtremors.arcile.core.ui.ReadableLazyColumn
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun StorageDashboardScreen(
@@ -88,15 +106,18 @@ internal fun StorageDashboardScreen(
     onCategoryClick: (String, String?) -> Unit,
     onOpenPath: (String) -> Unit,
     onOpenFile: (String) -> Unit,
+    onOpenTrash: () -> Unit,
     onLoadUsage: (String?) -> Unit,
     onSelectUsageNode: (StorageUsageNode) -> Unit,
     onDrillIntoUsageNode: (StorageUsageNode) -> Unit,
     onUsageBreadcrumbClick: (Int) -> Unit,
     onResetUsageOverview: () -> Unit,
-    onRefreshUsage: () -> Unit
+    onRefreshUsage: () -> Unit,
+    showSegmentLabels: Boolean = true,
+    onShowSegmentLabelsChange: (Boolean) -> Unit = {}
 ) {
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val allVolumes = state.allStorageVolumes
     val selectedVolume = selectedVolumeId?.let { requestedId ->
         allVolumes.firstOrNull { it.id == requestedId }
@@ -134,9 +155,12 @@ internal fun StorageDashboardScreen(
     val unassignedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
 
     var showLoading by remember { mutableStateOf(false) }
-    var selectedTabIndex by remember(explicitScope) {
-        mutableIntStateOf(if (explicitScope) 1 else 0)
-    }
+    // Summary and Usage Map side by side: tap a tab or swipe between them.
+    val pagerState = rememberPagerState { 2 }
+    // The page being headed for, so the bar's actions follow a tap at once. Read only where it's
+    // used: read here, a switch would rebuild the whole screen, map included, mid-slide.
+    val isMapShown: () -> Boolean = { explicitScope || pagerState.targetPage == 1 }
+    val currentOnLoadUsage by rememberUpdatedState(onLoadUsage)
 
     LaunchedEffect(state.isLoading, state.isCalculatingStorage) {
         if (state.isLoading || state.isCalculatingStorage) {
@@ -146,9 +170,9 @@ internal fun StorageDashboardScreen(
             showLoading = false
         }
     }
-    LaunchedEffect(selectedTabIndex, selectedVolumeId, explicitScope) {
-        if (explicitScope || selectedTabIndex == 1) {
-            onLoadUsage(selectedVolumeId)
+    LaunchedEffect(pagerState, selectedVolumeId, explicitScope) {
+        snapshotFlow { isMapShown() }.collect { shown ->
+            if (shown) currentOnLoadUsage(selectedVolumeId)
         }
     }
 
@@ -168,31 +192,74 @@ internal fun StorageDashboardScreen(
         }
 
     Scaffold(
+        modifier = Modifier.arcileTopAppBarNestedScroll(scrollBehavior),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
+            ArcileLargeTopAppBar(
                 title = { Text(stringResource(R.string.storage_dashboard_title)) },
                 navigationIcon = {
                     IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .bounceClickable(onClick = onNavigateBack)
+                        onClick = withTapHaptic(onNavigateBack),
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
-                    if (explicitScope || selectedTabIndex == 1) {
-                        IconButton(onClick = onRefreshUsage) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.refresh)
+                    // The map's actions stay built and fade with the page: adding and removing
+                    // them on every switch cost a dropped frame. Hidden, they do nothing and
+                    // aren't announced.
+                    val mapShown = isMapShown()
+                    val actionsAlpha by animateFloatAsState(
+                        targetValue = if (mapShown) 1f else 0f,
+                        animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "dashboardActionsAlpha"
+                    )
+                    var showMenu by remember { mutableStateOf(false) }
+                    LaunchedEffect(mapShown) { if (!mapShown) showMenu = false }
+                    TopBarActionGroup(
+                        modifier = Modifier
+                            .graphicsLayer { alpha = actionsAlpha }
+                            .then(if (mapShown) Modifier else Modifier.clearAndSetSemantics {}),
+                        actions = listOf(
+                            ToolbarAction(
+                                icon = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.refresh),
+                                onClick = { if (isMapShown()) onRefreshUsage() }
                             )
+                        ),
+                        trailing = {
+                            Box {
+                                TopBarOverflowButton(
+                                    checked = showMenu,
+                                    onCheckedChange = { if (isMapShown()) showMenu = it }
+                                )
+                                ArcileDropdownMenu(
+                                    expanded = showMenu,
+                                    onDismissRequest = { showMenu = false },
+                                    items = listOf {
+                                        ArcileDropdownMenuItem(
+                                            text = stringResource(R.string.storage_usage_map_show_labels),
+                                            isSelected = showSegmentLabels,
+                                            leadingIcon = {
+                                                Icon(
+                                                    if (showSegmentLabels) Icons.AutoMirrored.Filled.Label
+                                                    else Icons.AutoMirrored.Filled.LabelOff,
+                                                    contentDescription = null
+                                                )
+                                            },
+                                            onClick = {
+                                                showMenu = false
+                                                onShowSegmentLabelsChange(!showSegmentLabels)
+                                            }
+                                        )
+                                    }
+                                )
+                            }
                         }
-                    }
+                    )
                 },
-                scrollBehavior = scrollBehavior
+                scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior)
             )
         }
     ) { padding ->
@@ -201,29 +268,8 @@ internal fun StorageDashboardScreen(
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding())
         ) {
-            if (!explicitScope) {
-                PrimaryTabRow(
-                    selectedTabIndex = selectedTabIndex
-                ) {
-                    ExpressiveTab(
-                        selected = selectedTabIndex == 0,
-                        onClick = { selectedTabIndex = 0 },
-                        index = 0,
-                        selectedIndex = selectedTabIndex,
-                        text = { Text(stringResource(R.string.storage_dashboard_summary_tab)) }
-                    )
-                    ExpressiveTab(
-                        selected = selectedTabIndex == 1,
-                        onClick = { selectedTabIndex = 1 },
-                        index = 1,
-                        selectedIndex = selectedTabIndex,
-                        text = { Text(stringResource(R.string.storage_dashboard_usage_map_tab)) }
-                    )
-                }
-            }
-
-            Box(modifier = Modifier.weight(1f)) {
-                if (!explicitScope && selectedTabIndex == 0) {
+            val summaryPage: @Composable () -> Unit = {
+                Box(modifier = Modifier.fillMaxSize()) {
                     StorageSummaryTab(
                         state = state,
                         selectedVolume = selectedVolume,
@@ -240,6 +286,7 @@ internal fun StorageDashboardScreen(
                         singleIndexedVolumeId = singleIndexedVolumeId,
                         unassignedColor = unassignedColor,
                         onCategoryClick = onCategoryClick,
+                        onOpenTrash = onOpenTrash,
                         onOpenRootStorage = { onOpenPath("/") }
                     )
 
@@ -251,24 +298,59 @@ internal fun StorageDashboardScreen(
                             LoadingIndicator()
                         }
                     }
-                } else {
-                    StorageUsageMap(
-                        state = usageState,
-                        onSelectNode = onSelectUsageNode,
-                        onDrillInto = onDrillIntoUsageNode,
-                        onBreadcrumbClick = onUsageBreadcrumbClick,
-                        onResetToOverview = onResetUsageOverview,
-                        onOpenPath = onOpenPath,
-                        onOpenFile = onOpenFile,
-                        onRefresh = onRefreshUsage,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = 12.dp)
+                }
+            }
+            val usageMapPage: @Composable () -> Unit = {
+                // Back climbs out of an opened folder before it leaves the dashboard, like Browse.
+                val crumbs = usageState.breadcrumbs.size
+                ScopedBackHandler(enabled = { crumbs > 1 && isMapShown() }) {
+                    if (crumbs == 2) onResetUsageOverview() else onUsageBreadcrumbClick(crumbs - 2)
+                }
+                StorageUsageMap(
+                    state = usageState,
+                    onSelectNode = onSelectUsageNode,
+                    onDrillInto = onDrillIntoUsageNode,
+                    onBreadcrumbClick = onUsageBreadcrumbClick,
+                    onResetToOverview = onResetUsageOverview,
+                    onOpenPath = onOpenPath,
+                    onOpenFile = onOpenFile,
+                    onRefresh = onRefreshUsage,
+                    showSegmentLabels = showSegmentLabels,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 12.dp)
+                )
+            }
+
+            if (explicitScope) {
+                Box(modifier = Modifier.weight(1f)) { usageMapPage() }
+            } else {
+                ArcilePagerTabRow(
+                    pagerState = pagerState,
+                    titles = listOf(
+                        stringResource(R.string.storage_dashboard_summary_tab),
+                        stringResource(R.string.storage_dashboard_usage_map_tab)
                     )
+                )
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.weight(1f),
+                    // Both pages stay built, so a switch only moves them: building the map mid-way
+                    // would cost the frames the spring is drawn in.
+                    beyondViewportPageCount = 1,
+                    verticalAlignment = Alignment.Top
+                ) { page ->
+                    if (page == 0) summaryPage() else usageMapPage()
                 }
             }
         }
     }
+}
+
+/** [BackHandler] whose condition is read in its own scope, so a change rebuilds nothing else. */
+@Composable
+private fun ScopedBackHandler(enabled: () -> Boolean, onBack: () -> Unit) {
+    BackHandler(enabled = enabled(), onBack = onBack)
 }
 
 @Composable
@@ -288,13 +370,14 @@ private fun StorageSummaryTab(
     singleIndexedVolumeId: String?,
     unassignedColor: Color,
     onCategoryClick: (String, String?) -> Unit,
+    onOpenTrash: () -> Unit,
     onOpenRootStorage: () -> Unit
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + MaterialTheme.spacing.screenGutter
-        )
+    ReadableLazyColumn(
+        minHorizontalPadding = 0.dp,
+        topPadding = 8.dp,
+        bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + MaterialTheme.spacing.screenGutter,
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
     ) {
         if (isTemporarySelection && selectedVolume != null) {
             item { TemporaryDashboardUnavailableCard(selectedVolume) }
@@ -329,7 +412,8 @@ private fun StorageSummaryTab(
                 )
             }
         } else {
-            items(volumes) { volume ->
+            val summaryCount = volumes.size + if (rootStorageUsage != null) 1 else 0
+            itemsIndexed(volumes) { index, volume ->
                 val used = volume.totalBytes - volume.freeBytes
                 val volumeCategoryBreakdown = state.categoryStoragesByVolume[volume.id]
                     ?: if (volume.id == singleIndexedVolumeId) state.categoryStorages else null
@@ -340,130 +424,117 @@ private fun StorageSummaryTab(
                 } else {
                     0L
                 }
-                Column(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .padding(horizontal = 16.dp),
+                    shape = expressiveSegmentedShapes(index, summaryCount).shape,
+                    color = MaterialTheme.colorScheme.surfaceContainer
                 ) {
-                    Text(
-                        text = volume.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    val context = androidx.compose.ui.platform.LocalContext.current
-                    Text(
-                        text = stringResource(R.string.used_of, formatFileSize(context, used), formatFileSize(context, volume.totalBytes)),
-                        style = MaterialTheme.typography.titleLargeBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    if (volume.totalBytes > 0) {
-                        MultiColorStorageBar(
-                            totalBytes = volume.totalBytes,
-                            freeBytes = volume.freeBytes,
-                            categoryStorages = volumeCategoryBreakdown.orEmpty(),
-                            trashBytes = volumeTrashBytes,
-                            isCalculating = state.isCalculatingStorage || !isVolumeBreakdownReady
+                    Column(
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = volume.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val context = LocalContext.current
+                        Text(
+                            text = stringResource(R.string.used_of, formatFileSize(context, used), formatFileSize(context, volume.totalBytes)),
+                            style = MaterialTheme.typography.titleLargeBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        if (volume.totalBytes > 0) {
+                            MultiColorStorageBar(
+                                totalBytes = volume.totalBytes,
+                                freeBytes = volume.freeBytes,
+                                categoryStorages = volumeCategoryBreakdown.orEmpty(),
+                                trashBytes = volumeTrashBytes,
+                                isCalculating = state.isCalculatingStorage || !isVolumeBreakdownReady
+                            )
+                        }
                     }
                 }
-                androidx.compose.material3.HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
             }
 
             rootStorageUsage?.let { usage ->
                 item {
                     RootStorageSummary(
                         usage = usage,
+                        index = summaryCount - 1,
+                        count = summaryCount,
                         onClick = onOpenRootStorage
                     )
-                    androidx.compose.material3.HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
                 }
             }
 
-            if (trashBytes > 0) {
-                item {
-                    Text(
-                        text = stringResource(R.string.storage_usage_title),
-                        style = MaterialTheme.typography.titleMediumBold,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-                    )
-                }
-                item {
-                    val percentage = if (totalBytes > 0) {
-                        (trashBytes.toFloat() / totalBytes.toFloat() * 100).toInt()
-                    } else {
-                        0
-                    }
-                    StorageUsageTile(
-                        name = stringResource(R.string.trash_bin),
-                        sizeBytes = trashBytes,
-                        percentage = percentage,
-                        icon = Icons.Default.Delete,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+            val visibleCategories = displayCategories.filter { (cat, _, _) ->
+                cat.sizeBytes > 0 || totalBytes == 0L
             }
-
-            if (displayCategories.isNotEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.categories_title),
-                        style = MaterialTheme.typography.titleMediumBold,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-                    )
-                }
-
-                items(displayCategories.size) { index ->
-                    val (cat, icon, color) = displayCategories[index]
-                    if (cat.sizeBytes > 0 || totalBytes == 0L) {
-                        val percentage = if (totalBytes > 0) {
-                            (cat.sizeBytes.toFloat() / totalBytes.toFloat() * 100).toInt()
-                        } else {
-                            0
-                        }
-
-                        CategoryListTile(
-                            name = cat.name,
-                            sizeBytes = cat.sizeBytes,
-                            percentage = percentage,
-                            icon = icon,
-                            color = color,
-                            onClick = { onCategoryClick(cat.name, selectedVolumeId) }
-                        )
-                    }
-                }
-            }
-
             val categorizedBytes = categoryStorages.sumOf { it.sizeBytes }
             val actualUsedBytes = totalBytes - freeBytes
             val otherUsedBytes = (actualUsedBytes - categorizedBytes - trashBytes).coerceAtLeast(0)
+            val categoryRowCount = visibleCategories.size
 
+            if (categoryRowCount > 0) {
+                item {
+                    StorageSectionHeader(stringResource(R.string.categories_title))
+                }
+            }
+
+            itemsIndexed(visibleCategories) { index, (cat, icon, color) ->
+                StorageUsageTile(
+                    name = cat.name,
+                    sizeBytes = cat.sizeBytes,
+                    totalBytes = totalBytes,
+                    icon = icon,
+                    color = color,
+                    index = index,
+                    count = categoryRowCount,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    onClick = { onCategoryClick(cat.name, selectedVolumeId) }
+                )
+            }
+
+            // What no category holds, after the categories it would otherwise sit between.
+            val otherRowCount = (if (trashBytes > 0) 1 else 0) + (if (otherUsedBytes > 0) 1 else 0)
+            if (otherRowCount > 0) {
+                item {
+                    StorageSectionHeader(stringResource(R.string.storage_other_title))
+                }
+            }
+            if (trashBytes > 0) {
+                item {
+                    StorageUsageTile(
+                        name = stringResource(R.string.trash_bin),
+                        sizeBytes = trashBytes,
+                        totalBytes = totalBytes,
+                        icon = Icons.Default.Delete,
+                        color = MaterialTheme.colorScheme.error,
+                        index = 0,
+                        count = otherRowCount,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        onClick = onOpenTrash
+                    )
+                }
+            }
             if (otherUsedBytes > 0) {
                 item {
-                    val percentage = if (totalBytes > 0) {
-                        (otherUsedBytes.toFloat() / totalBytes.toFloat() * 100).toInt()
-                    } else {
-                        0
-                    }
-
-                    CategoryListTile(
+                    StorageUsageTile(
                         name = stringResource(R.string.other_files_system),
                         sizeBytes = otherUsedBytes,
-                        percentage = percentage,
-                        icon = Icons.Default.Android,
+                        totalBytes = totalBytes,
+                        // Not the APKs icon: this is space Arcile can't see into.
+                        icon = Icons.Default.Lock,
                         color = unassignedColor,
-                        onClick = { }
+                        index = otherRowCount - 1,
+                        count = otherRowCount,
+                        modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
             }
@@ -472,48 +543,65 @@ private fun StorageSummaryTab(
 }
 
 @Composable
+private fun StorageSectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMediumBold,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 6.dp)
+    )
+}
+
+@Composable
 private fun RootStorageSummary(
     usage: RootStorageUsage,
+    index: Int,
+    count: Int,
     onClick: () -> Unit
 ) {
-    Column(
+    Surface(
+        onClick = withTapHaptic(onClick),
         modifier = Modifier
             .fillMaxWidth()
-            .bounceClickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 16.dp),
+        shape = expressiveSegmentedShapes(index, count).shape,
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Default.AccountTree,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.size(8.dp))
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.AccountTree,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(
+                    text = stringResource(R.string.root_storage),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            val context = LocalContext.current
             Text(
-                text = stringResource(R.string.root_storage),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = stringResource(
+                    R.string.used_of,
+                    formatFileSize(context, usage.usedBytes),
+                    formatFileSize(context, usage.totalBytes)
+                ),
+                style = MaterialTheme.typography.titleLargeBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            MultiColorStorageBar(
+                totalBytes = usage.totalBytes,
+                freeBytes = usage.freeBytes,
+                categoryStorages = emptyList()
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        val context = androidx.compose.ui.platform.LocalContext.current
-        Text(
-            text = stringResource(
-                R.string.used_of,
-                formatFileSize(context, usage.usedBytes),
-                formatFileSize(context, usage.totalBytes)
-            ),
-            style = MaterialTheme.typography.titleLargeBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        MultiColorStorageBar(
-            totalBytes = usage.totalBytes,
-            freeBytes = usage.freeBytes,
-            categoryStorages = emptyList()
-        )
     }
 }
 

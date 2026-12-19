@@ -29,7 +29,14 @@ class DefaultSaveDestinationBrowser @Inject constructor(
                 val resolved = File(path).toValidDirectory(volumes)
                     ?: error("Save destination is unavailable")
                 val directory = File(resolved.path)
-                directory.listFiles { child -> child.isDirectory && child.canRead() }
+                val atVolumeRoot = volumes.any { volume ->
+                    runCatchingPreservingCancellation { File(volume.path).canonicalFile }.getOrNull() == directory.canonicalFile
+                }
+                directory.listFiles { child ->
+                    child.isDirectory && child.canRead() &&
+                        // Arcile's own Trash Bin and metadata; anything saved there would be buried.
+                        !(atVolumeRoot && child.name == ARCILE_DATA_DIRECTORY)
+                }
                     ?.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, File::getName))
                     ?.mapNotNull { it.toValidDirectory(volumes) }
                     .orEmpty()
@@ -59,6 +66,10 @@ class DefaultSaveDestinationBrowser @Inject constructor(
             directory.toPath().startsWith(root.toPath())
         }
         return directory.takeIf { belongsToVolume }?.toSaveDirectory()
+    }
+
+    private companion object {
+        const val ARCILE_DATA_DIRECTORY = ".arcile"
     }
 
     private fun File.toSaveDirectory() = SaveDestinationDirectory(

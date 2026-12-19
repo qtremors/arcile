@@ -1,12 +1,14 @@
 package dev.qtremors.arcile.core.ui.category
 
+import dev.qtremors.arcile.core.ui.ArcileTopBar
+import dev.qtremors.arcile.core.ui.ArcileTopBarActions
+import dev.qtremors.arcile.core.ui.TopBarAction
+
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,15 +38,22 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.FlipToBack
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +62,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -71,8 +79,8 @@ import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.lists.ActiveFiltersRow
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.storage.domain.SearchFilters
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 /**
  * A category-specific action shown in the shared floating overflow menu.
@@ -118,7 +126,8 @@ fun CategoryFloatingTopBar(
     modifier: Modifier = Modifier,
     searchFilters: SearchFilters? = null,
     onSearchFiltersChange: ((SearchFilters) -> Unit)? = null,
-    showCategoryFilter: Boolean = false
+    showCategoryFilter: Boolean = false,
+    showNowPlaying: Boolean = true
 ) {
     val haptics = rememberArcileHaptics()
     var showOverflow by rememberSaveable { mutableStateOf(false) }
@@ -165,31 +174,30 @@ fun CategoryFloatingTopBar(
     Box(
         modifier = modifier
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            // Same spot as the search bar it turns into: 12 dp sides, 64 dp tall.
+            .padding(horizontal = 12.dp, vertical = 4.dp)
             .height(56.dp)
     ) {
         val navigateBack = {
             haptics.selectionChanged()
             onNavigateBack()
         }
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 4.dp,
-            shadowElevation = 4.dp,
+        FilledTonalIconButton(
+            onClick = navigateBack,
+            shapes = IconButtonDefaults.shapes(),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ),
             modifier = Modifier
                 .size(48.dp)
                 .align(Alignment.CenterStart)
-                .bounceClickable(onClick = navigateBack)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+                modifier = Modifier.size(24.dp)
+            )
         }
 
         Box(
@@ -198,6 +206,7 @@ fun CategoryFloatingTopBar(
                 .align(Alignment.CenterEnd)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (showNowPlaying) dev.qtremors.arcile.core.ui.LocalTopBarNowPlaying.current?.invoke()
                 SplitButtonGroup(
                     actions = listOf(
                         ToolbarAction(
@@ -223,25 +232,24 @@ fun CategoryFloatingTopBar(
                     minWidth = 48.dp,
                     iconSize = 24.dp
                 )
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .bounceClickable {
-                            haptics.toggleMenu()
-                            showOverflow = true
-                        }
+                FilledTonalIconToggleButton(
+                    checked = showOverflow,
+                    onCheckedChange = {
+                        haptics.toggleMenu()
+                        showOverflow = it
+                    },
+                    shapes = IconButtonDefaults.toggleableShapes(),
+                    colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.action_more_options),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.action_more_options),
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
 
@@ -290,146 +298,40 @@ fun CategoryFloatingTopBar(
 }
 
 /**
- * Shared selection chrome matching the gallery count/size and selection controls.
+ * A category library's selection header: the browser's selection bar itself, so the clear
+ * button, "N selected • size" and the segmented Select all and Invert pair match it exactly.
  */
 @Composable
 fun CategorySelectionTopBar(
-    selectedCountText: String,
+    selectedCount: Int,
     selectedSizeText: String,
     onClearSelection: () -> Unit,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptics = rememberArcileHaptics()
-    BoxWithConstraints(
-        modifier = modifier
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .height(56.dp)
-    ) {
-        val compactText = maxWidth < 420.dp || LocalDensity.current.fontScale > 1.3f
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                tonalElevation = 6.dp,
-                shadowElevation = 6.dp,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(56.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 6.dp, end = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val clearSelection = {
-                        haptics.selectionChanged()
-                        onClearSelection()
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .bounceClickable(onClick = clearSelection),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.Start
-                    ) {
-                        Text(
-                            text = selectedCountText,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!compactText) {
-                            Text(
-                                text = selectedSizeText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+    Box(modifier) {
+        ArcileTopBar(
+            title = "",
+            selectionCount = selectedCount,
+            selectedSize = selectedSizeText.takeIf(String::isNotBlank),
+            expandable = false,
+            actions = ArcileTopBarActions(
+                onClearSelection = onClearSelection,
+                onSearchClick = {},
+                onSortClick = {},
+                onActionSelected = { action ->
+                    when (action) {
+                        TopBarAction.SelectAll -> onSelectAll()
+                        TopBarAction.InvertSelection -> onInvertSelection()
+                        else -> Unit
                     }
                 }
-            }
-
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                tonalElevation = 6.dp,
-                shadowElevation = 6.dp,
-                modifier = Modifier.height(56.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    CategorySelectionIconButton(
-                        icon = Icons.Default.GridView,
-                        description = stringResource(R.string.select_all)
-                    ) {
-                        haptics.selectionChanged()
-                        onSelectAll()
-                    }
-                    CategorySelectionIconButton(
-                        icon = Icons.Default.SelectAll,
-                        description = stringResource(R.string.invert_selection)
-                    ) {
-                        haptics.selectionChanged()
-                        onInvertSelection()
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CategorySelectionIconButton(
-    icon: ImageVector,
-    description: String,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .bounceClickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = description,
-            modifier = Modifier.size(22.dp)
+            )
         )
     }
 }
 
-/**
- * Shared gallery-style tab navigation used inside floating category bottom chrome.
- */
 @Composable
 fun CategoryNavigationBar(
     tabs: List<CategoryTabSpec>,
@@ -452,61 +354,56 @@ fun CategoryNavigationBar(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CategoryTabItem(tab: CategoryTabSpec) {
-    val backgroundColor by animateColorAsState(
-        targetValue = if (tab.selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            Color.Transparent
-        },
-        label = "categoryTabBackground"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (tab.selected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        label = "categoryTabContent"
-    )
+    val haptics = rememberArcileHaptics()
     val horizontalPadding by animateDpAsState(
         targetValue = if (tab.selected) 16.dp else 12.dp,
         label = "categoryTabPadding"
     )
 
-    Surface(
-        shape = CircleShape,
-        color = backgroundColor,
-        contentColor = contentColor,
-        modifier = Modifier
-            .height(44.dp)
-            .clip(CircleShape)
-            .bounceClickable(onClick = tab.onClick)
+    ToggleButton(
+        checked = tab.selected,
+        onCheckedChange = {
+            if (!tab.selected) haptics.selectionChanged()
+            tab.onClick()
+        },
+        shapes = ToggleButtonShapes(
+            shape = CircleShape,
+            pressedShape = ToggleButtonDefaults.pressedShape,
+            checkedShape = CircleShape
+        ),
+        colors = ToggleButtonDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ),
+        contentPadding = PaddingValues(horizontal = horizontalPadding),
+        modifier = Modifier.height(44.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = horizontalPadding),
-            verticalAlignment = Alignment.CenterVertically
+        Icon(
+            imageVector = tab.icon,
+            contentDescription = if (tab.selected) null else tab.label,
+            modifier = Modifier.size(20.dp)
+        )
+        AnimatedVisibility(
+            visible = tab.selected,
+            enter = expandHorizontally() + fadeIn(),
+            exit = shrinkHorizontally() + fadeOut()
         ) {
-            Icon(
-                imageVector = tab.icon,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
-            AnimatedVisibility(
-                visible = tab.selected,
-                enter = expandHorizontally() + fadeIn(),
-                exit = shrinkHorizontally() + fadeOut()
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = tab.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    // A tab can carry an open folder's name, so long ones end in an ellipsis.
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 200.dp)
+                )
             }
         }
     }
@@ -531,17 +428,17 @@ fun CategoryBottomChrome(
 ) {
     val bottomOffset by animateDpAsState(
         targetValue = if (visible || selectionMode) 0.dp else 160.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow),
         label = "categoryBottomOffset"
     )
     val bottomAlpha by animateFloatAsState(
         targetValue = if (visible || selectionMode) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow),
         label = "categoryBottomAlpha"
     )
     val rotationX by animateFloatAsState(
         targetValue = if (selectionMode) 180f else 0f,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessLow
         ),
@@ -584,6 +481,7 @@ fun CategoryBottomChrome(
                 if (rotationX <= 90f) {
                     normalContent()
                 } else {
+                    // The selection toolbar brings its own container, as in the browser.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

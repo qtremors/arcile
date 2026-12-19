@@ -11,5 +11,4 @@ internal fun SearchFilters.hasActiveAdvancedFilters(): Boolean =
         minSize != null ||
         maxSize != null ||
         minDateMillis != null ||
-        maxDateMillis != null ||
-        savedPresetName != null
+        maxDateMillis != null

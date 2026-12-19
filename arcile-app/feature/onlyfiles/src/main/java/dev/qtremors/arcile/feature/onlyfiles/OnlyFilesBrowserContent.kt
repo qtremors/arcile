@@ -1,22 +1,13 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.graphics.graphicsLayer
-import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material.icons.filled.Settings
 import dev.qtremors.arcile.core.ui.ArcileSectionHeader
-import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import androidx.compose.material.icons.filled.PushPin
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
-import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,14 +23,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -78,7 +70,6 @@ import dev.qtremors.arcile.core.ui.scrollbar.LazyListScrollbarState
 import androidx.compose.foundation.layout.size
 import dev.qtremors.arcile.core.ui.EmptyState
 import dev.qtremors.arcile.core.ui.EmptyStateVariant
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.storageCard
 import dev.qtremors.arcile.core.vault.domain.VaultId
 import dev.qtremors.arcile.core.vault.domain.VaultFolderTotals
@@ -90,13 +81,17 @@ import dev.qtremors.arcile.core.vault.domain.VaultImportState
 import dev.qtremors.arcile.core.vault.domain.VaultLocationKind
 import dev.qtremors.arcile.core.vault.domain.VaultNodeMetadata
 import dev.qtremors.arcile.core.vault.domain.VaultSummary
+import dev.qtremors.arcile.core.ui.category.storagePathLabel
 import java.text.DateFormat
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun VaultBrowser(
     state: OnlyFilesUiState,
     listingScroll: VaultListingScroll,
+    pullRefreshing: Boolean = false,
     loadFolderTotals: suspend (VaultNodeRef) -> Result<VaultFolderTotals>,
     onOpen: (VaultNodeMetadata) -> Unit,
     onToggleSelection: (String) -> Unit,
@@ -140,6 +135,32 @@ internal fun VaultBrowser(
         }
         scroll.pendingViewport.value = null
         scroll.requestedToken = null
+    }
+    // Lazy lists keep the old first row anchored when rows change, so a re-sort or a new item that
+    // sorts first would land above the fold. A new order starts at its first item, and a list that
+    // was at the very top stays there. requestScrollToItem overrides the anchor on the measure that
+    // applies the new rows; a saved position or a reveal scrolls afterwards and still wins.
+    val order = Triple(state.sortField, state.sortDirection, state.viewOptions.foldersFirst)
+    val topAnchor = remember(scroll) { TopAnchor(order, displayedNodes) }
+    SideEffect {
+        val rowsChanged = displayedNodes !== topAnchor.lastNodes
+        if (order != topAnchor.order) {
+            topAnchor.order = order
+            topAnchor.reordered = true
+        }
+        if (rowsChanged && !state.isListing) {
+            val atTop = if (state.viewOptions.grid) {
+                scroll.grid.firstVisibleItemIndex == 0 && scroll.grid.firstVisibleItemScrollOffset == 0
+            } else {
+                scroll.list.firstVisibleItemIndex == 0 && scroll.list.firstVisibleItemScrollOffset == 0
+            }
+            if (topAnchor.reordered || atTop) {
+                scroll.list.requestScrollToItem(0)
+                scroll.grid.requestScrollToItem(0)
+            }
+            topAnchor.reordered = false
+        }
+        topAnchor.lastNodes = displayedNodes
     }
     val revealIndex = displayedNodes.indexOfFirst { it.ref.nodeId.value == state.revealNodeId }
     val revealPath = models.getOrNull(revealIndex)?.reference
@@ -210,12 +231,12 @@ internal fun VaultBrowser(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             FilledTonalButton(
-                                onClick = onImportFiles,
-                                modifier = Modifier.bounceClickable { onImportFiles() }
+                                onClick = withTapHaptic(onImportFiles),
+                                shapes = ButtonDefaults.shapes()
                             ) { Text(stringResource(R.string.onlyfiles_import_files)) }
                             TextButton(
-                                onClick = onImportFolder,
-                                modifier = Modifier.bounceClickable { onImportFolder() }
+                                onClick = withTapHaptic(onImportFolder),
+                                shapes = ButtonDefaults.shapes()
                             ) { Text(stringResource(R.string.onlyfiles_import_folder)) }
                         }
                     }
@@ -239,7 +260,7 @@ internal fun VaultBrowser(
                     ?: folderLabel.takeIf { file.isDirectory && file.reference !in folderStats }
             },
             thumbnailData = { file, size ->
-                byOpaquePath[file.reference]?.takeIf { it.isViewableImage() || it.isViewableVideo() }?.let { node ->
+                byOpaquePath[file.reference]?.takeIf { it.hasThumbnail() }?.let { node ->
                     node.thumbnailRequest(size)
                 }
             }
@@ -294,10 +315,10 @@ internal fun VaultBrowser(
         )
         }
         val hasMore = if (state.hasSearch) state.searchNextPageToken != null else state.nextPageToken != null
-        if (hasMore) TextButton(onClick = onLoadMore, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        if (hasMore) TextButton(onClick = withTapHaptic(onLoadMore), modifier = Modifier.align(Alignment.CenterHorizontally), shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.onlyfiles_load_more))
         }
-        if (state.isLoadingRows) {
+        if (state.isLoadingRows && !pullRefreshing) {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                 contentAlignment = Alignment.Center
@@ -438,7 +459,6 @@ internal fun VaultList(
 }
 
 /** One vault. Tap opens it; long-press shows its options, the same gesture files use. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun VaultCard(
     vault: VaultSummary,
@@ -452,49 +472,33 @@ private fun VaultCard(
     onCancelImport: (VaultId) -> Unit
 ) {
     var showOptions by remember(vault.id) { mutableStateOf(false) }
-    val haptics = rememberArcileHaptics()
     val optionsLabel = stringResource(R.string.onlyfiles_vault_actions, vault.name)
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val reducedMotion = LocalReducedMotionEnabled.current
-    // The same springy press as Arcile's other cards; long-press support rules out bounceClickable.
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed && !reducedMotion) 0.97f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "vaultCardPress"
-    )
     Box {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
                 .clip(MaterialTheme.shapes.storageCard)
-                .combinedClickable(
-                    interactionSource = interaction,
-                    indication = LocalIndication.current,
-                    onClick = { onOpen(vault) },
-                    onLongClick = {
-                        haptics.selectionStart()
-                        showOptions = true
-                    },
-                    onLongClickLabel = optionsLabel
+                .arcileCombinedClickable(
+                    onLongClickLabel = optionsLabel,
+                    onLongClick = { showOptions = true },
+                    onClick = { onOpen(vault) }
                 ),
             shape = MaterialTheme.shapes.storageCard,
             color = if (vault.isUnlocked) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = if (vault.isUnlocked) 1.dp else 0.dp
+            else MaterialTheme.colorScheme.surfaceContainer
         ) {
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            // Same insets and round badge as the other list rows.
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Surface(
-                        shape = MaterialTheme.shapes.medium,
+                        shape = CircleShape,
                         color = if (vault.isUnlocked) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.secondaryContainer
                     ) {
                         Icon(
                             if (vault.isUnlocked) Icons.Outlined.FolderOpen else Icons.Outlined.Lock,
                             null,
-                            Modifier.padding(12.dp),
+                            Modifier.padding(8.dp),
                             tint = if (vault.isUnlocked) MaterialTheme.colorScheme.onPrimary
                             else MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -503,28 +507,29 @@ private fun VaultCard(
                         Text(vault.name, style = MaterialTheme.typography.titleMedium)
                         Text(
                             if (vault.isAvailable) {
-                                stringResource(
+                                // A folder vault shows where it is, so two vaults never read the same.
+                                (vault.folderPath?.let { storagePathLabel(it) } ?: stringResource(
                                     if (vault.locationKind == VaultLocationKind.APP_PRIVATE) R.string.onlyfiles_app_storage
                                     else R.string.onlyfiles_user_folder
-                                ) + " \u00b7 " + DateFormat.getDateInstance().format(vault.createdAtMillis)
+                                )) + " \u2022 " + DateFormat.getDateInstance().format(vault.createdAtMillis)
                             } else stringResource(R.string.onlyfiles_folder_unavailable),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (biometricEnrolled && !vault.isUnlocked) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                                .bounceClickable { onUnlockBiometric(vault) },
-                            contentAlignment = Alignment.Center
+                        FilledIconButton(
+                            onClick = withTapHaptic { onUnlockBiometric(vault) },
+                            shapes = IconButtonDefaults.shapes(),
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                contentColor = MaterialTheme.colorScheme.primary
+                            ),
+                            modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Fingerprint,
                                 contentDescription = stringResource(R.string.onlyfiles_biometric_enabled),
-                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -535,14 +540,14 @@ private fun VaultCard(
                     val progress = active.progress
                     val total = progress?.totalBytes
                     if (total != null && total > 0L) {
-                        LinearProgressIndicator({ progress.bytesProcessed.toFloat() / total }, Modifier.fillMaxWidth().clip(CircleShape))
-                    } else LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape))
+                        LinearWavyProgressIndicator({ progress.bytesProcessed.toFloat() / total }, Modifier.fillMaxWidth())
+                    } else LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             stringResource(R.string.onlyfiles_importing, progress?.completedItems ?: 0, progress?.totalItems ?: 0),
                             Modifier.weight(1f), style = MaterialTheme.typography.bodySmall
                         )
-                        TextButton(onClick = { onCancelImport(vault.id) }, enabled = !active.isCancelling) {
+                        TextButton(onClick = withTapHaptic { onCancelImport(vault.id) }, enabled = !active.isCancelling, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(R.string.onlyfiles_cancel_import))
                         }
                     }
@@ -573,4 +578,9 @@ private fun VaultCard(
             }
         })
     }
+}
+
+/** The order and rows of the last frame; [reordered] until the re-sorted rows arrive. */
+private class TopAnchor(var order: Any, var lastNodes: List<VaultNodeMetadata>) {
+    var reordered = false
 }

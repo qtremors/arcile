@@ -2,6 +2,8 @@
 
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.audio.AudioTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,9 +35,8 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +54,9 @@ import dev.qtremors.arcile.core.ui.scrollbar.ArcileFastScrollbar
 import dev.qtremors.arcile.core.ui.scrollbar.LazyGridScrollbarState
 import dev.qtremors.arcile.core.ui.scrollbar.LazyListScrollbarState
 import dev.qtremors.arcile.core.ui.scrollbar.ScrollbarState
+import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
+import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 
 @Composable
 internal fun AudioCollectionsContent(
@@ -110,7 +114,7 @@ internal fun AudioCollectionsContent(
                 else R.string.audio_playlist_empty_description),
             action = if (!searching) {
                 {
-                    FilledTonalButton(onClick = { playlistName = ""; showCreatePlaylist = true }) {
+                    FilledTonalButton(onClick = withTapHaptic { playlistName = ""; showCreatePlaylist = true }, shapes = ButtonDefaults.shapes()) {
                         Icon(Icons.Default.Add, null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.audio_new_playlist))
@@ -130,23 +134,24 @@ internal fun AudioCollectionsContent(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (state.selectedPaths.isNotEmpty() && state.playlists.isNotEmpty()) {
                                 Box {
-                                    TextButton(onClick = { showPlaylistPicker = true }) {
+                                    TextButton(onClick = withTapHaptic { showPlaylistPicker = true }, shapes = ButtonDefaults.shapes()) {
                                         Text(stringResource(R.string.audio_add_selected))
                                     }
-                                    DropdownMenu(
+                                    ArcileDropdownMenu(
                                         expanded = showPlaylistPicker,
-                                        onDismissRequest = { showPlaylistPicker = false }
-                                    ) {
-                                        state.playlists.forEach { playlist ->
-                                            DropdownMenuItem(
-                                                text = { Text(playlist.name) },
-                                                onClick = {
-                                                    showPlaylistPicker = false
-                                                    onAddSelectionToPlaylist(playlist.id)
-                                                }
-                                            )
+                                        onDismissRequest = { showPlaylistPicker = false },
+                                        items = state.playlists.map { playlist ->
+                                            @Composable {
+                                                ArcileDropdownMenuItem(
+                                                    text = playlist.name,
+                                                    onClick = {
+                                                        showPlaylistPicker = false
+                                                        onAddSelectionToPlaylist(playlist.id)
+                                                    }
+                                                )
+                                            }
                                         }
-                                    }
+                                    )
                                 }
                             }
                         }
@@ -173,10 +178,21 @@ internal fun AudioCollectionsContent(
                         showDetails = state.showFileDetails,
                         canPaste = state.clipboardState != null && collection.isDirectory,
                         onClick = {
-                            if (state.selectedPaths.isEmpty()) onOpenCollection(collection)
-                            else onTogglePaths(paths)
+                            if (state.selectedPaths.isEmpty()) {
+                                onOpenCollection(collection)
+                            } else {
+                                onTogglePaths(paths)
+                                haptics.selectionChanged()
+                            }
                         },
-                        onLongClick = { onSelectPaths(paths) },
+                        onLongClick = {
+                            onSelectPaths(paths)
+                            if (state.selectedPaths.isEmpty()) {
+                                haptics.selectionStart()
+                            } else {
+                                haptics.selectionChanged()
+                            }
+                        },
                         onPaste = { onPasteToFolder(collection.key) },
                         onTogglePin = { onTogglePinnedFolder(collection) },
                         onChooseCover = { onChooseFolderCover(collection) },
@@ -186,7 +202,8 @@ internal fun AudioCollectionsContent(
                             renamePlaylistId = collection.key
                         },
                         onDeletePlaylist = { deletePlaylistId = collection.key },
-                        onEditPlaylist = { editPlaylistId = collection.key }
+                        onEditPlaylist = { editPlaylistId = collection.key },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }
@@ -223,23 +240,24 @@ internal fun AudioCollectionsContent(
                     if (state.collectionKind == AudioCollectionKind.PLAYLISTS) {
                         if (state.selectedPaths.isNotEmpty() && state.playlists.isNotEmpty()) {
                             Box {
-                                TextButton(onClick = { showPlaylistPicker = true }) {
+                                TextButton(onClick = withTapHaptic { showPlaylistPicker = true }, shapes = ButtonDefaults.shapes()) {
                                     Text(stringResource(R.string.audio_add_selected))
                                 }
-                                DropdownMenu(
+                                ArcileDropdownMenu(
                                     expanded = showPlaylistPicker,
-                                    onDismissRequest = { showPlaylistPicker = false }
-                                ) {
-                                    state.playlists.forEach { playlist ->
-                                        DropdownMenuItem(
-                                            text = { Text(playlist.name) },
-                                            onClick = {
-                                                showPlaylistPicker = false
-                                                onAddSelectionToPlaylist(playlist.id)
-                                            }
-                                        )
+                                    onDismissRequest = { showPlaylistPicker = false },
+                                    items = state.playlists.map { playlist ->
+                                        @Composable {
+                                            ArcileDropdownMenuItem(
+                                                text = playlist.name,
+                                                onClick = {
+                                                    showPlaylistPicker = false
+                                                    onAddSelectionToPlaylist(playlist.id)
+                                                }
+                                            )
+                                        }
                                     }
-                                }
+                                )
                             }
                         }
                     }
@@ -310,7 +328,7 @@ internal fun AudioCollectionsContent(
     }
     if (showCreationFab) {
         ExtendedFloatingActionButton(
-            onClick = { playlistName = ""; showCreatePlaylist = true },
+            onClick = withTapHaptic { playlistName = ""; showCreatePlaylist = true },
             icon = { Icon(Icons.Default.Add, null) },
             text = { Text(stringResource(R.string.audio_new_playlist)) },
             modifier = Modifier.align(Alignment.BottomEnd)
@@ -321,59 +339,55 @@ internal fun AudioCollectionsContent(
     if (showCreatePlaylist) {
         AlertDialog(
             onDismissRequest = { showCreatePlaylist = false },
-            title = { Text(stringResource(R.string.audio_new_playlist)) },
+            title = { Text(stringResource(R.string.audio_new_playlist_title)) },
             text = {
                 AudioTextField(
                     value = playlistName,
                     onValueChange = { playlistName = it },
                     label = { Text(stringResource(R.string.audio_playlist_name)) },
-                    singleLine = true
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
             },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    text = stringResource(R.string.audio_create),
                     onClick = {
                         onCreatePlaylist(playlistName)
                         playlistName = ""
                         showCreatePlaylist = false
                     },
                     enabled = playlistName.isNotBlank()
-                ) { Text(stringResource(R.string.audio_create)) }
+                )
             },
-            dismissButton = {
-                TextButton(onClick = { showCreatePlaylist = false }) {
-                    Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { showCreatePlaylist = false }) }
         )
     }
     renamePlaylistId?.let { id ->
         AlertDialog(
             onDismissRequest = { renamePlaylistId = null },
-            title = { Text(stringResource(R.string.audio_rename_playlist)) },
+            title = { Text(stringResource(R.string.audio_rename_playlist_title)) },
             text = {
                 AudioTextField(
                     value = playlistName,
                     onValueChange = { playlistName = it },
                     label = { Text(stringResource(R.string.audio_playlist_name)) },
-                    singleLine = true
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
             },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    text = stringResource(R.string.audio_save),
                     onClick = {
                         onRenamePlaylist(id, playlistName)
                         renamePlaylistId = null
                         playlistName = ""
                     },
                     enabled = playlistName.isNotBlank()
-                ) { Text(stringResource(R.string.audio_save)) }
+                )
             },
-            dismissButton = {
-                TextButton(onClick = { renamePlaylistId = null }) {
-                    Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { renamePlaylistId = null }) }
         )
     }
     deletePlaylistId?.let { id ->
@@ -382,16 +396,16 @@ internal fun AudioCollectionsContent(
             title = { Text(stringResource(R.string.audio_delete_playlist_question)) },
             text = { Text(stringResource(R.string.audio_delete_playlist_note)) },
             confirmButton = {
-                TextButton(onClick = {
-                    onDeletePlaylist(id)
-                    deletePlaylistId = null
-                }) { Text(stringResource(R.string.audio_delete)) }
+                DialogConfirmButton(
+                    text = stringResource(R.string.audio_delete),
+                    onClick = {
+                        onDeletePlaylist(id)
+                        deletePlaylistId = null
+                    },
+                    destructive = true
+                )
             },
-            dismissButton = {
-                TextButton(onClick = { deletePlaylistId = null }) {
-                    Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { deletePlaylistId = null }) }
         )
     }
     editPlaylistId?.let { id ->

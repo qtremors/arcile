@@ -2,11 +2,11 @@ package dev.qtremors.arcile.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+/** Light or dark. Pure black is a separate switch on top of dark; stored "OLED" reads as dark plus pure black. */
 enum class ThemeMode {
     SYSTEM,
     LIGHT,
-    DARK,
-    OLED
+    DARK
 }
 
 enum class AccentColor(val color: Color?) {
@@ -42,14 +42,23 @@ enum class AccentColor(val color: Color?) {
     GREY(AccentGrey),
     BLACK(AccentBlack),
 
-    MONOCHROME(null) // Handled as a true neutral scheme
+    MONOCHROME(null), // Handled as a true neutral scheme
+
+    /** Any color the user picks, kept in [UiPreferences.customAccentColorHex]. */
+    CUSTOM(null)
 }
 
 
 
+/** NONE is the default theme (wallpaper, Material accents or monochrome); CUSTOM is a saved theme. */
 enum class ThemePreset {
     NONE,
+    CATPPUCCIN,
     DRACULA,
     TOKYO_NIGHT,
+    ROSE_PINE,
+    GRUVBOX,
+    SOLARIZED,
+    EVERFOREST,
     CUSTOM
 }

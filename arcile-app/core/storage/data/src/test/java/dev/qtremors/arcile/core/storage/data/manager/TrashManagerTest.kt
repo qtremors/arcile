@@ -200,6 +200,18 @@ class TrashManagerTest {
     }
 
     @Test
+    fun `a trashed folder lists the size of everything inside it`() = runTest {
+        val folder = File(root, "sized").apply { mkdirs() }
+        File(folder, "a.txt").writeText("12345")
+        File(folder, "inner").mkdirs()
+        File(folder, "inner/b.txt").writeText("123")
+        trashManager.moveToTrash(listOf(folder.absolutePath)).getOrThrow()
+        val item = trashManager.getTrashFiles().getOrThrow().single()
+        assertTrue(item.fileModel.isDirectory)
+        assertEquals(8L, item.fileModel.size)
+    }
+
+    @Test
     fun `getTrashFiles returns correct metadata`() = runTest {
         val file = File(root, "file1.txt").apply { createNewFile() }
         trashManager.moveToTrash(listOf(file.absolutePath))
@@ -274,7 +286,7 @@ class TrashManagerTest {
 
         assertTrue(restoreResult.isSuccess)
         assertEquals("new file", File(originalPath).readText())
-        val restoredConflict = root.listFiles()?.single { it.name.startsWith("conflict.restore-conflict-") && it.name.endsWith(".txt") }
+        val restoredConflict = File(root, "conflict (1).txt")
         assertEquals("trashed", restoredConflict?.readText())
     }
 

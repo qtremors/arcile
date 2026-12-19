@@ -35,7 +35,7 @@ class TrashViewModelTest {
     fun `restore undo uses repository outputs including partial destination restores`() = runTest(mainDispatcherRule.dispatcher) {
         for (partial in listOf(false, true)) {
             val bundle = FakeStorageRepositoryBundle().apply { trashFilesResult = Result.success(emptyList()) }
-            val output = dev.qtremors.arcile.core.storage.domain.RestoredTrashItem("1", "/picked/report.restore-conflict.txt", "verified-token", true)
+            val output = dev.qtremors.arcile.core.storage.domain.RestoredTrashItem("1", "/picked/report (1).txt", "verified-token", true)
             bundle.trashRepository.restoreBatchProvider = { _, _ ->
                 dev.qtremors.arcile.core.storage.domain.TrashRestoreBatch(
                     if (partial) StorageMutationResult.Failed(java.io.IOException("second item failed")) else StorageMutationResult.Completed,
@@ -47,6 +47,12 @@ class TrashViewModelTest {
             model.restoreToDestination(listOf("1", "2"), "/picked")
             advanceUntilIdle()
             assertEquals(listOf(output), model.state.value.pendingRestoreUndoItems)
+            if (!partial) assertEquals(
+                dev.qtremors.arcile.core.presentation.UiText.StringResource(
+                    dev.qtremors.arcile.core.ui.R.string.trash_restored_as, listOf("report (1).txt")
+                ),
+                model.state.value.snackbarMessage
+            )
             model.undoLastRestore()
             advanceUntilIdle()
             assertEquals(listOf(output), bundle.trashRepository.undoRestoreRequests.single())
@@ -101,6 +107,8 @@ class TrashViewModelTest {
 
         assertEquals(listOf("Photo.jpg", "photo-backup.png"), viewModel.state.value.searchResults.map { it.fileModel.name })
         assertFalse(viewModel.state.value.isSearching)
+        // The volume root in every path is not a match.
+        assertTrue(searchMatches(viewModel.state.value.trashFiles, "emulated").isEmpty())
 
         viewModel.updateSearchQuery("")
 
@@ -439,8 +447,15 @@ class TrashViewModelTest {
         viewModel.openPropertiesForSelection()
 
         assertTrue(viewModel.state.value.isPropertiesVisible)
-        assertEquals("Photo.jpg", viewModel.state.value.properties?.title)
-        assertTrue(viewModel.state.value.properties?.rows?.any { it.first == "Trash payload" } == true)
+        assertEquals("Photo.jpg", viewModel.state.value.properties?.single?.fileModel?.name)
+    }
+
+    @Test
+    fun `trash search matches the folder an item came from`() {
+        val inFolder = trashItem("1", "report.pdf").copy(originalPath = "/storage/emulated/0/Work/Reports/report.pdf")
+        val elsewhere = trashItem("2", "notes.txt")
+        assertEquals(listOf("1"), searchMatches(listOf(inFolder, elsewhere), "reports").map { it.id })
+        assertEquals(listOf("1"), searchMatches(listOf(inFolder, elsewhere), " work/rep ").map { it.id })
     }
 }
 

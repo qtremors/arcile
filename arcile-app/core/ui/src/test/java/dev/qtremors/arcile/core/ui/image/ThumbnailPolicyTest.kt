@@ -143,6 +143,29 @@ class ThumbnailPolicyTest {
         assertTrue(key.cacheKey.contains("content://media/external_primary/file/12"))
     }
 
+    @Test
+    fun `sensitive rows keep thumbnail state in memory and never persist it`() {
+        val recorded = mutableListOf<String>()
+        val previous = GlobalThumbnailStatePersistence.delegate
+        GlobalThumbnailStatePersistence.delegate = object : ThumbnailStatePersistence {
+            override fun recordLoaded(key: ThumbnailKey, thumbnailSizePx: Int) { recorded += "loaded" }
+            override fun recordFailure(key: ThumbnailKey, thumbnailSizePx: Int) { recorded += "failed" }
+            override fun clearFailure(key: ThumbnailKey) { recorded += "cleared" }
+            override fun clear() { recorded += "clear" }
+        }
+        try {
+            val policy = ThumbnailPolicy(ThumbnailFailureCache(), ThumbnailLoadStateStore(), persist = false)
+            val vaultKey = key(path = "${StorageNodeRef.ONLYFILES_PATH_ROOT}/vault/node", extension = "mp3")
+            policy.recordFailure(vaultKey, 96)
+            assertFalse(policy.shouldLoad(input(key = vaultKey)))
+            policy.clearFailure(vaultKey)
+            policy.recordLoaded(vaultKey, 96)
+            assertTrue(recorded.isEmpty())
+        } finally {
+            GlobalThumbnailStatePersistence.delegate = previous
+        }
+    }
+
     private fun input(
         userEnabled: Boolean = true,
         viewMode: FileViewMode = FileViewMode.LIST,

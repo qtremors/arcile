@@ -32,6 +32,15 @@ fun rememberDateTimeFormatter(): DateFormat {
     }
 }
 
+/** Date and time with seconds, for telling apart copies made within the same minute. */
+@Composable
+fun rememberPreciseDateTimeFormatter(): DateFormat {
+    val configuration = LocalConfiguration.current
+    return remember(configuration) {
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, configuration.primaryLocale())
+    }
+}
+
 @Composable
 fun rememberDateOnlyFormatter(): DateFormat {
     val configuration = LocalConfiguration.current
@@ -53,7 +62,10 @@ internal fun android.content.res.Configuration.primaryLocale(): Locale {
     return if (!locales.isEmpty) locales.get(0) ?: Locale.getDefault() else Locale.getDefault()
 }
 
-fun getPresetRanges(anyLabel: String): List<Pair<String, Pair<Long?, Long?>>> {
+fun getPresetRanges(
+    resources: android.content.res.Resources,
+    anyLabel: String
+): List<Pair<String, Pair<Long?, Long?>>> {
     val cal = java.util.Calendar.getInstance()
     
     fun toMidnight(c: java.util.Calendar) {
@@ -167,20 +179,20 @@ fun getPresetRanges(anyLabel: String): List<Pair<String, Pair<Long?, Long?>>> {
 
     val presets = mutableListOf<Pair<String, Pair<Long?, Long?>>>()
     presets.add(anyLabel to (null to null))
-    presets.add("Today" to (todayStart to todayEnd))
-    presets.add("Yesterday" to (yesterdayStart to yesterdayEnd))
-    presets.add("This Week" to (thisWeekStart to null))
-    presets.add("Last Week" to (lastWeekStart to lastWeekEnd))
-    presets.add("This Month" to (thisMonthStart to null))
-    presets.add("Last Month" to (lastMonthStart to lastMonthEnd))
-    presets.add("Q1" to q1)
-    presets.add("Q2" to q2)
-    presets.add("Q3" to q3)
-    presets.add("Q4" to q4)
+    presets.add(resources.getString(R.string.today) to (todayStart to todayEnd))
+    presets.add(resources.getString(R.string.yesterday) to (yesterdayStart to yesterdayEnd))
+    presets.add(resources.getString(R.string.date_preset_this_week) to (thisWeekStart to null))
+    presets.add(resources.getString(R.string.date_preset_last_week) to (lastWeekStart to lastWeekEnd))
+    presets.add(resources.getString(R.string.date_preset_this_month) to (thisMonthStart to null))
+    presets.add(resources.getString(R.string.date_preset_last_month) to (lastMonthStart to lastMonthEnd))
+    presets.add(resources.getString(R.string.date_preset_quarter, 1) to q1)
+    presets.add(resources.getString(R.string.date_preset_quarter, 2) to q2)
+    presets.add(resources.getString(R.string.date_preset_quarter, 3) to q3)
+    presets.add(resources.getString(R.string.date_preset_quarter, 4) to q4)
     
     months.forEach { presets.add(it) }
     
-    presets.add("This Year" to (thisYearStart to null))
+    presets.add(resources.getString(R.string.date_preset_this_year) to (thisYearStart to null))
     years.forEach {
         if (it.first != currentYear.toString()) {
             presets.add(it.first to it.second)

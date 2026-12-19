@@ -23,11 +23,11 @@ internal fun VaultConflictDialog(
             FileConflict(
                 sourcePath = id,
                 sourceFile = FileModel(
-                    conflict.sourceName, "incoming/$id", conflict.sourceSize,
+                    conflict.sourceName, "incoming-$id", conflict.sourceSize,
                     conflict.sourceModifiedAt, conflict.sourceIsDirectory
                 ),
                 existingFile = FileModel(
-                    conflict.destinationName, "existing/$id", conflict.destinationSize,
+                    conflict.destinationName, "existing-$id", conflict.destinationSize,
                     conflict.destinationModifiedAt, conflict.destinationIsDirectory
                 )
             )

@@ -5,7 +5,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.qtremors.arcile.core.ui.keyboardInputField
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
 @Composable
 fun AudioTextField(
@@ -29,6 +29,6 @@ fun AudioTextField(
         minLines = minLines,
         enabled = enabled,
         keyboardOptions = keyboardOptions,
-        shape = ExpressiveShapes.medium
+        shape = FieldShape
     )
 }

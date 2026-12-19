@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.audio.AudioQueuePlacement
 import dev.qtremors.arcile.core.ui.audio.AudioLyricsScreen
 import dev.qtremors.arcile.core.ui.audio.AudioMetadataEditorSheet
 import dev.qtremors.arcile.core.ui.audio.AudioPlayerLyrics
@@ -8,7 +9,6 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +29,7 @@ import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.viewer.ViewerActionHost
 import dev.qtremors.arcile.core.ui.viewer.ViewerSourceScope
 import dev.qtremors.arcile.core.ui.viewer.rememberViewerActionController
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -70,6 +71,24 @@ internal fun AudioNowPlayingScreen(
     onFileRenamed: (String, FileModel) -> Unit = { _, _ -> },
     onFileDeleted: (String) -> Unit = {}
 ) {
+    val queuePanel: @Composable (Boolean, () -> Unit, Modifier) -> Unit = { docked, dismiss, panelModifier ->
+        val queueById = queue.associateBy { it.file.reference }
+        val orderedIds = playback.shuffleMediaIds.takeIf { playback.shuffleEnabled && it.isNotEmpty() }
+            ?: playback.queueMediaIds
+        AudioQueueSheet(
+            queue = orderedIds.mapNotNull(queueById::get),
+            currentMediaId = playback.currentMediaId,
+            shuffleEnabled = playback.shuffleEnabled,
+            onTrackClick = onQueueTrack,
+            onMoveTrack = onMoveQueueTrack,
+            onRemoveTrack = onRemoveQueueTrack,
+            onClearQueue = onClearQueue,
+            onSaveQueue = onSaveQueue,
+            onDismiss = dismiss,
+            docked = docked,
+            modifier = panelModifier
+        )
+    }
     var showMetadata by remember { mutableStateOf(false) }
     var showTags by remember { mutableStateOf(false) }
     var lyricsEditorOnly by remember { mutableStateOf(false) }
@@ -89,7 +108,7 @@ internal fun AudioNowPlayingScreen(
     val containerModifier = with(sharedTransitionScope) {
         Modifier.fillMaxSize().sharedBounds(
             rememberSharedContentState(AUDIO_PLAYER_CONTAINER_TRANSITION_KEY), animatedVisibilityScope,
-            boundsTransform = { _, _ -> spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) }
+            boundsTransform = { _, _ -> ArcileMotion.spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) }
         )
     }
     dev.qtremors.arcile.core.ui.audio.AudioNowPlayingScreen(
@@ -97,27 +116,17 @@ internal fun AudioNowPlayingScreen(
         onPlaybackParametersChange, onSleepTimerChange, onSeek,
         onShowMetadata = { showMetadata = true },
         artwork = { item, artworkModifier -> AudioArtwork(item, artworkModifier, RoundedCornerShape(24.dp)) },
-        queueContent = { dismissQueue ->
-        val queueById = queue.associateBy { it.file.reference }
-        val orderedIds = playback.shuffleMediaIds.takeIf { playback.shuffleEnabled && it.isNotEmpty() }
-            ?: playback.queueMediaIds
-        AudioQueueSheet(
-            queue = orderedIds.mapNotNull(queueById::get),
-            currentMediaId = playback.currentMediaId,
-            shuffleEnabled = playback.shuffleEnabled,
-            onTrackClick = onQueueTrack,
-            onMoveTrack = onMoveQueueTrack,
-            onRemoveTrack = onRemoveQueueTrack,
-            onClearQueue = onClearQueue,
-            onSaveQueue = onSaveQueue,
-            onDismiss = dismissQueue
-        )
+        queueContent = { placement ->
+            when (placement) {
+                is AudioQueuePlacement.Sheet -> queuePanel(false, placement.onDismiss, Modifier)
+                is AudioQueuePlacement.Docked -> queuePanel(true, {}, placement.modifier)
+            }
         },
         modifier = containerModifier,
         artworkModifier = { modifier -> with(sharedTransitionScope) {
             modifier.sharedBounds(
                 rememberSharedContentState(AUDIO_PLAYER_ARTWORK_TRANSITION_KEY), animatedVisibilityScope,
-                boundsTransform = { _, _ -> spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) }
+                boundsTransform = { _, _ -> ArcileMotion.spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) }
             )
         } },
         coverLyrics = { modifier, showArtwork, expand ->

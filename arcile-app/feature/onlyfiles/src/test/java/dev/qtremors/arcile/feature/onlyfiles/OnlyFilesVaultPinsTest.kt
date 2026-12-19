@@ -61,8 +61,8 @@ class OnlyFilesVaultPinsTest {
         assertTrue(top(second.name) < top(first.name))
         // Pinned vaults get their own section above the rest.
         assertTrue(top("Pinned") < top(second.name))
-        assertTrue(top(second.name) < top("Other vaults"))
-        assertTrue(top("Other vaults") < top(first.name))
+        assertTrue(top(second.name) < top("Other Vaults"))
+        assertTrue(top("Other Vaults") < top(first.name))
         compose.onNodeWithText(second.name).performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.runOnIdle { assertEquals(listOf(second), opened) }
 

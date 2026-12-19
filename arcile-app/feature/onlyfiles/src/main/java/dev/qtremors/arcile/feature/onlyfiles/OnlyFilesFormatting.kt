@@ -22,6 +22,10 @@ internal fun VaultNodeMetadata.isViewableImage(): Boolean = builtInOpen() == Bui
 internal fun VaultNodeMetadata.isViewableVideo(): Boolean = builtInOpen() == BuiltInFileOpen.VIDEO
 internal fun VaultNodeMetadata.isViewableText(): Boolean = builtInOpen() == BuiltInFileOpen.TEXT
 
+/** Images, video frames and embedded audio artwork; files without art fall back to their type icon. */
+internal fun VaultNodeMetadata.hasThumbnail(): Boolean =
+    when (builtInOpen()) { BuiltInFileOpen.IMAGE, BuiltInFileOpen.VIDEO, BuiltInFileOpen.AUDIO -> true; else -> false }
+
 private fun VaultNodeMetadata.category() = FileCategories.getCategoryForFile(extension, mimeType)
 
 internal fun VaultNodeMetadata.prefersExternalOpen(behaviors: Map<String, FileOpenBehavior>): Boolean =

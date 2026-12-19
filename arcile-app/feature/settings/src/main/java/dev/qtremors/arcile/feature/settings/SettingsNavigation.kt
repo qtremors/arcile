@@ -5,9 +5,9 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import dev.qtremors.arcile.navigation.AppRoutes
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 sealed interface SettingsDestination {
     data object StorageManagement : SettingsDestination
@@ -26,7 +26,7 @@ fun NavGraphBuilder.registerSettingsRoute(
     onDestination: (SettingsDestination) -> Unit,
     onRestartApp: () -> Unit
 ) {
-    composable<AppRoutes.Settings>(
+    depthComposable<AppRoutes.Settings>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,

@@ -49,5 +49,17 @@ class FolderStatsCalculatorStressTest {
 
         assertEquals(FolderStatsStatus.Partial, stats.status)
     }
-}
 
+    @Test
+    fun `other apps' Android data folders count as limited, not empty`() = runTest {
+        File(root, "Android/data/com.example").mkdirs()
+        File(root, "Android/obb").mkdirs()
+
+        val android = FolderStatsCalculator.calculate(File(root, "Android"), now = 123L)
+        val data = FolderStatsCalculator.calculate(File(root, "Android/data"), now = 123L)
+
+        assertEquals(FolderStatsStatus.Partial, android.status)
+        assertEquals(FolderStatsStatus.Partial, data.status)
+        assertEquals(0L, android.fileCount)
+    }
+}

@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.recentfiles.ui
 
+import dev.qtremors.arcile.core.ui.readableHorizontalInset
+import dev.qtremors.arcile.core.ui.ArcileAdaptiveContainer
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,22 +92,118 @@ internal fun RecentFilesContent(
 
     val isGroupingEnabled = shouldGroupRecentFiles(showSearchBar, state.presentation)
 
-    if (state.presentation.viewMode == FileViewMode.GRID) {
-        val gridState = rememberLazyGridState()
-        val shouldLoadMore by remember {
-            derivedStateOf {
-                val totalItems = gridState.layoutInfo.totalItemsCount
-                val lastVisibleItem = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                totalItems > 0 && lastVisibleItem >= totalItems - 5
+    ArcileAdaptiveContainer { containerWidth ->
+        // Lists center on large screens; the grid already adds columns as it widens.
+        val listInset = readableHorizontalInset(containerWidth, 0.dp)
+        if (state.presentation.viewMode == FileViewMode.GRID) {
+            val gridState = rememberLazyGridState()
+            val shouldLoadMore by remember {
+                derivedStateOf {
+                    val totalItems = gridState.layoutInfo.totalItemsCount
+                    val lastVisibleItem = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    totalItems > 0 && lastVisibleItem >= totalItems - 5
+                }
             }
-        }
-        LaunchedEffect(shouldLoadMore, state.isLoadingMore, state.hasMore, showSearchBar) {
-            if (shouldLoadMore && !state.isLoadingMore && state.hasMore && !showSearchBar) {
-                onLoadMore()
+            LaunchedEffect(shouldLoadMore, state.isLoadingMore, state.hasMore, showSearchBar) {
+                if (shouldLoadMore && !state.isLoadingMore && state.hasMore && !showSearchBar) {
+                    onLoadMore()
+                }
             }
-        }
-        
-        if (isGroupingEnabled) {
+            
+            if (isGroupingEnabled) {
+                val currentYearFormat = rememberDateFormatter("EEEE, MMM d")
+                val olderYearFormat = rememberDateFormatter("EEEE, MMM d, yyyy")
+                val groupedFiles = remember(
+                    filesToDisplay,
+                    state.todayStart,
+                    state.yesterdayStart,
+                    currentYearFormat,
+                    olderYearFormat,
+                    todayLabel,
+                    yesterdayLabel
+                ) {
+                    groupRecentFilesByCalendarDay(
+                        files = filesToDisplay,
+                        todayStart = state.todayStart,
+                        yesterdayStart = state.yesterdayStart,
+                        todayLabel = todayLabel,
+                        yesterdayLabel = yesterdayLabel,
+                        currentYearFormatter = currentYearFormat,
+                        olderYearFormatter = olderYearFormat
+                    )
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = state.presentation.gridMinCellSize.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = topPadding),
+                    state = gridState,
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)
+                ) {
+                    groupedFiles.forEach { group ->
+                        stickyHeader {
+                            RecentDateHeaderPill(dateHeader = group.label)
+                        }
+                        gridItemsIndexed(
+                            items = group.files,
+                            key = { index, file ->
+                                "${group.dayStartMillis}-$index-${file.reference}"
+                            },
+                            contentType = { _, file -> if (file.isDirectory) "directory" else "file" }
+                        ) { _, file ->
+                            dev.qtremors.arcile.core.ui.lists.FileGridItem(
+                                modifier = Modifier.animateItem(),
+                                file = file,
+                                formattedDate = formatter.format(Date(file.lastModified)),
+                                isSelected = state.selectedFiles.contains(file.reference),
+                                isInSelectionMode = isSelectionMode,
+                                presentation = FileItemPresentation(
+                                    showThumbnails = state.presentation.showThumbnails,
+                                    openFileFromThumbnailInSelectionMode = true
+                                ),
+                                onClick = { onGroupedClick(file.reference) },
+                                onLongClick = { onGroupedLongClick(file.reference) },
+                                onOpenDirectly = { onOpenFile(file.reference) }
+                            )
+                        }
+                    }
+                    if (state.isLoadingMore) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                LoadingIndicator()
+                            }
+                        }
+                    }
+                }
+            } else {
+                FileGrid(
+                    files = filesToDisplay,
+                    selectedFiles = state.selectedFiles,
+                    onNavigateTo = {},
+                    onOpenFile = onOpenFile,
+                    onToggleSelection = onToggleSelection,
+                    onSelectMultiple = onSelectMultiple,
+                    gridState = gridState,
+                    minCellSize = state.presentation.gridMinCellSize.dp,
+                    presentation = FileItemPresentation(
+                        showThumbnails = state.presentation.showThumbnails,
+                        openFileFromThumbnailInSelectionMode = true
+                    ),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = topPadding),
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding)
+                )
+            }
+        } else if (isGroupingEnabled) {
+            val listState = rememberLazyListState()
             val currentYearFormat = rememberDateFormatter("EEEE, MMM d")
             val olderYearFormat = rememberDateFormatter("EEEE, MMM d, yyyy")
             val groupedFiles = remember(
@@ -127,34 +225,44 @@ internal fun RecentFilesContent(
                     olderYearFormatter = olderYearFormat
                 )
             }
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = state.presentation.gridMinCellSize.dp),
+            val shouldLoadMore by remember {
+                derivedStateOf {
+                    val totalItems = listState.layoutInfo.totalItemsCount
+                    val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    totalItems > 0 && lastVisibleItem >= totalItems - 5
+                }
+            }
+            LaunchedEffect(shouldLoadMore, state.isLoadingMore, state.hasMore, showSearchBar) {
+                if (shouldLoadMore && !state.isLoadingMore && state.hasMore && !showSearchBar) {
+                    onLoadMore()
+                }
+            }
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = topPadding),
-                state = gridState,
-                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)
+                state = listState,
+                contentPadding = PaddingValues(start = listInset, end = listInset, bottom = bottomPadding)
             ) {
                 groupedFiles.forEach { group ->
                     stickyHeader {
                         RecentDateHeaderPill(dateHeader = group.label)
                     }
-                    gridItemsIndexed(
+                    itemsIndexed(
                         items = group.files,
                         key = { index, file ->
                             "${group.dayStartMillis}-$index-${file.reference}"
                         },
                         contentType = { _, file -> if (file.isDirectory) "directory" else "file" }
                     ) { _, file ->
-                        dev.qtremors.arcile.core.ui.lists.FileGridItem(
+                        FileItemRow(
                             modifier = Modifier.animateItem(),
                             file = file,
                             formattedDate = formatter.format(Date(file.lastModified)),
                             isSelected = state.selectedFiles.contains(file.reference),
                             isInSelectionMode = isSelectionMode,
                             presentation = FileItemPresentation(
+                                zoom = state.presentation.listZoom,
                                 showThumbnails = state.presentation.showThumbnails,
                                 openFileFromThumbnailInSelectionMode = true
                             ),
@@ -165,7 +273,7 @@ internal fun RecentFilesContent(
                     }
                 }
                 if (state.isLoadingMore) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
+                    item {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -178,139 +286,38 @@ internal fun RecentFilesContent(
                 }
             }
         } else {
-            FileGrid(
+            val listState = rememberLazyListState()
+            val shouldLoadMore by remember {
+                derivedStateOf {
+                    val totalItems = listState.layoutInfo.totalItemsCount
+                    val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    totalItems > 0 && lastVisibleItem >= totalItems - 5
+                }
+            }
+            LaunchedEffect(shouldLoadMore, state.isLoadingMore, state.hasMore, showSearchBar) {
+                if (shouldLoadMore && !state.isLoadingMore && state.hasMore && !showSearchBar) {
+                    onLoadMore()
+                }
+            }
+            FileList(
                 files = filesToDisplay,
                 selectedFiles = state.selectedFiles,
                 onNavigateTo = {},
                 onOpenFile = onOpenFile,
                 onToggleSelection = onToggleSelection,
                 onSelectMultiple = onSelectMultiple,
-                gridState = gridState,
-                minCellSize = state.presentation.gridMinCellSize.dp,
+                listState = listState,
                 presentation = FileItemPresentation(
+                    zoom = state.presentation.listZoom,
                     showThumbnails = state.presentation.showThumbnails,
                     openFileFromThumbnailInSelectionMode = true
                 ),
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = topPadding),
-                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding)
+                contentPadding = PaddingValues(start = listInset, end = listInset, bottom = bottomPadding)
             )
         }
-    } else if (isGroupingEnabled) {
-        val listState = rememberLazyListState()
-        val currentYearFormat = rememberDateFormatter("EEEE, MMM d")
-        val olderYearFormat = rememberDateFormatter("EEEE, MMM d, yyyy")
-        val groupedFiles = remember(
-            filesToDisplay,
-            state.todayStart,
-            state.yesterdayStart,
-            currentYearFormat,
-            olderYearFormat,
-            todayLabel,
-            yesterdayLabel
-        ) {
-            groupRecentFilesByCalendarDay(
-                files = filesToDisplay,
-                todayStart = state.todayStart,
-                yesterdayStart = state.yesterdayStart,
-                todayLabel = todayLabel,
-                yesterdayLabel = yesterdayLabel,
-                currentYearFormatter = currentYearFormat,
-                olderYearFormatter = olderYearFormat
-            )
-        }
-        val shouldLoadMore by remember {
-            derivedStateOf {
-                val totalItems = listState.layoutInfo.totalItemsCount
-                val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                totalItems > 0 && lastVisibleItem >= totalItems - 5
-            }
-        }
-        LaunchedEffect(shouldLoadMore, state.isLoadingMore, state.hasMore, showSearchBar) {
-            if (shouldLoadMore && !state.isLoadingMore && state.hasMore && !showSearchBar) {
-                onLoadMore()
-            }
-        }
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = topPadding),
-            state = listState,
-            contentPadding = PaddingValues(bottom = bottomPadding)
-        ) {
-            groupedFiles.forEach { group ->
-                stickyHeader {
-                    RecentDateHeaderPill(dateHeader = group.label)
-                }
-                itemsIndexed(
-                    items = group.files,
-                    key = { index, file ->
-                        "${group.dayStartMillis}-$index-${file.reference}"
-                    },
-                    contentType = { _, file -> if (file.isDirectory) "directory" else "file" }
-                ) { _, file ->
-                    FileItemRow(
-                        file = file,
-                        formattedDate = formatter.format(Date(file.lastModified)),
-                        isSelected = state.selectedFiles.contains(file.reference),
-                        isInSelectionMode = isSelectionMode,
-                        presentation = FileItemPresentation(
-                            zoom = state.presentation.listZoom,
-                            showThumbnails = state.presentation.showThumbnails,
-                            openFileFromThumbnailInSelectionMode = true
-                        ),
-                        onClick = { onGroupedClick(file.reference) },
-                        onLongClick = { onGroupedLongClick(file.reference) },
-                        onOpenDirectly = { onOpenFile(file.reference) }
-                    )
-                }
-            }
-            if (state.isLoadingMore) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        LoadingIndicator()
-                    }
-                }
-            }
-        }
-    } else {
-        val listState = rememberLazyListState()
-        val shouldLoadMore by remember {
-            derivedStateOf {
-                val totalItems = listState.layoutInfo.totalItemsCount
-                val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                totalItems > 0 && lastVisibleItem >= totalItems - 5
-            }
-        }
-        LaunchedEffect(shouldLoadMore, state.isLoadingMore, state.hasMore, showSearchBar) {
-            if (shouldLoadMore && !state.isLoadingMore && state.hasMore && !showSearchBar) {
-                onLoadMore()
-            }
-        }
-        FileList(
-            files = filesToDisplay,
-            selectedFiles = state.selectedFiles,
-            onNavigateTo = {},
-            onOpenFile = onOpenFile,
-            onToggleSelection = onToggleSelection,
-            onSelectMultiple = onSelectMultiple,
-            listState = listState,
-            presentation = FileItemPresentation(
-                zoom = state.presentation.listZoom,
-                showThumbnails = state.presentation.showThumbnails,
-                openFileFromThumbnailInSelectionMode = true
-            ),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = topPadding),
-            contentPadding = PaddingValues(bottom = bottomPadding)
-        )
     }
 }
 

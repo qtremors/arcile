@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.BrowserLocationPreferencesStore
 import dev.qtremors.arcile.core.storage.domain.ArchiveFormat
+import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.ArchiveCompressionLevel
 import dev.qtremors.arcile.core.storage.domain.FileListingPreferences
 import dev.qtremors.arcile.core.storage.domain.ConflictResolution
@@ -25,12 +26,18 @@ import dev.qtremors.arcile.core.storage.domain.usecase.ObserveStorageVolumesUseC
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.feature.browser.controller.BrowserConflictOwner
 import dev.qtremors.arcile.feature.browser.navigation.openArchive
+import dev.qtremors.arcile.feature.browser.navigation.openNestedArchive
 import dev.qtremors.arcile.feature.browser.navigation.submitArchivePassword
 import dev.qtremors.arcile.core.operation.BulkFileOperationCoordinator
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import dev.qtremors.arcile.core.storage.domain.NoOpStorageWorkCoordinator
+import dev.qtremors.arcile.core.storage.domain.StorageWorkCoordinator
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -51,6 +58,7 @@ internal class BrowserViewModel @Inject constructor(
     private val bulkFileCoordinator: BulkFileOperationCoordinator,
     private val activityLogStore: ActivityLogStore,
     private val storageMutationNotifier: StorageMutationNotifier = NoOpStorageMutationNotifier,
+    private val storageWorkCoordinator: StorageWorkCoordinator = NoOpStorageWorkCoordinator,
     private val homeAndUtilityPreferencesStore: dev.qtremors.arcile.core.storage.domain.HomeAndUtilityPreferencesStore = dev.qtremors.arcile.core.storage.domain.NoOpHomeAndUtilityPreferencesStore
 ) : ViewModel() {
     val batchRenameHistory: StateFlow<List<String>> = homeAndUtilityPreferencesStore.batchRenameHistory
@@ -127,6 +135,12 @@ internal class BrowserViewModel @Inject constructor(
         operationController.startObserving()
         archiveController.startObserving()
         viewModelScope.launch {
+            searchController.state
+                .map { search -> search.searchResults.filter(FileModel::isDirectory).map(FileModel::reference) }
+                .distinctUntilChanged()
+                .collect(navigationController::trackFolderStats)
+        }
+        viewModelScope.launch {
             fileBrowserRepository.observeFolderStatUpdates().collectLatest { update ->
                 navigationController.updateFolderStat(update.path, update.stats)
             }
@@ -141,6 +155,9 @@ internal class BrowserViewModel @Inject constructor(
             storageMutationNotifier.events
                 .debounce(300L)
                 .collectLatest { event ->
+                    // A running change (a batch rename, a copy) refreshes when it ends; reloading
+                    // in the middle would list its temporary names.
+                    storageWorkCoordinator.isMutationActive.first { active -> !active }
                     if (
                         initializationState.value == BrowserInitializationState.Ready &&
                         shouldRefreshForStorageMutation(event.paths)
@@ -197,7 +214,9 @@ internal class BrowserViewModel @Inject constructor(
     fun navigateToCategory(categoryName: String, volumeId: String? = null) = navigationController.navigateToCategory(categoryName, volumeId)
     fun navigateToFolder(path: String) = navigationController.navigateToFolder(path)
     fun openArchive(path: String) = navigationController.openArchive(path)
+    fun openNestedArchive(stagedPath: String) = navigationController.openNestedArchive(stagedPath)
     fun submitArchivePassword(password: String) = navigationController.submitArchivePassword(password)
+    fun requestArchivePassword() = navigationController.requestArchivePassword()
     fun navigateBack(allowVolumeRootFallback: Boolean = true): Boolean =
         browserCoordinator.navigateBack(allowVolumeRootFallback)
     fun refresh(pullToRefresh: Boolean = false) = navigationController.refresh(pullToRefresh)
@@ -251,6 +270,8 @@ internal class BrowserViewModel @Inject constructor(
         archiveController.extractSelectedEntries(target, customDestination)
     fun extractCurrentArchiveFolder(target: ArchiveExtractionTarget, customDestination: String?) =
         archiveController.extractCurrentFolder(target, customDestination)
+    fun openArchiveEntry(virtualPath: String, stagingDirPath: String, onReady: (String) -> Unit) =
+        archiveController.openEntry(virtualPath, stagingDirPath, navigationController::requestArchivePassword, onReady)
     fun createArchiveFromSelection(
         archiveName: String,
         format: ArchiveFormat,

@@ -1,10 +1,365 @@
 # Arcile Changelog
 
 > **Project:** Arcile
-> **Version:** 2.5.0
-> **Last Updated:** 2026-11-08
+> **Version:** 2.6.0
+> **Last Updated:** 2026-12-19
 
 ---
+
+## [2.6.0] - 2026-12-19
+
+### Added
+- Custom accent for the default theme, picked from any color.
+- Pin or unpin a file or folder from a selection; it goes to Quick Access, and Home shows it only if switched on.
+- Setting for what the second pane opens: Storage, the same folder, or a chosen folder.
+- Usage Map rings show folder names, with a menu to hide them.
+- Storage Dashboard tabs swipe and spring between Summary and Usage Map.
+- Holding a Usage Map breadcrumb opens that folder in Browse.
+- Storage Dashboard lists Trash Bin and System & Inaccessible Data under Other.
+- An archive that can't be read offers Open with.
+- Archives inside archives open in place and extract to a chosen folder.
+- Files with no extension, such as README, open in the editor when they read as text.
+- Viewers offer the same grouped file menu as a selection.
+- Texts too long to edit, such as big logs, open read-only.
+
+### Changed
+- Quick Access has Folders, Files and Home Screen tabs; pinned files show size and date, sort, search, and mark missing ones.
+- Custom themes and the custom accent share one color picker.
+- Onboarding redesigned: highlights at a glance, then appearance, access and backup on one page.
+- Onboarding's main button asks for storage access until it's granted.
+- Home categories are ordered by size again and slide when sizes change.
+- Typing dialogs fit above the keyboard in landscape.
+- Create archive offers each tar format once.
+- Dropdowns are as wide as their field.
+- One button style across all dialogs.
+- Viewers hide the system bars with their controls.
+- PDF controls float on pills, as in the image viewer.
+- Video fit modes are Fit, Zoom and Stretch, named on screen when changed.
+- Subtitles stay readable on a zoomed video.
+- Viewer details are called Properties everywhere.
+- Text counts use digit grouping.
+- Read-only Markdown switches to Source instead of showing a pencil.
+- Archive passwords submit from the keyboard, flag a wrong password, then open the file.
+- Create archive suggests a free name.
+- Extract here is Extract archive, as it opens the options.
+- Extraction conflicts offer Cancel extraction; skipped files are counted in the result.
+- An archive that can't be opened hides search and sort.
+
+### Fixed
+- Going back to onboarding's first page after granting access no longer skips onboarding.
+- The welcome logo's shapes spin behind it instead of drifting aside.
+- Utilities open in the saved order without reshuffling.
+- Home's storage legend waits for the category scan instead of counting everything as system data.
+- Browse's top bar no longer sticks collapsed after changing folders.
+- Folder sizes refresh right after an extraction.
+- Archive Properties count files in selected folders and close with OK.
+- A PDF that fails to open keeps its file menu, without zoom or page controls.
+- The delete dialog scrolls in landscape.
+- No grey flash when the text editor opens.
+
+## [2.5.9] - 2026-12-18
+
+### Added
+- Settings search, jumping to and highlighting the matching setting.
+- Open as and Send to OnlyFiles in Docs, APKs, Images, Videos and Audio selections.
+- Search filters pick a folder from the folder picker.
+- An empty folder offers to paste when something is copied.
+
+### Changed
+- Light, Dark, System and OLED are one-tap mode tiles.
+- The theme preview shows Home, Browse and the Usage Map at this device's size, with tablet and foldable layouts.
+- Category selections use the browser's header, toolbar and menu.
+- Category rows match Browse rows, with the date at the end and the check on the icon.
+- Docs rows drop the extension line; PDFs show as a page, as in Browse.
+- Image and video rows show their date.
+- Search shows "Search in" the current folder or archive.
+- Storage filter chips appear only with more than one storage.
+- Rename confirms with the new name.
+- Empty states keep their shapes inside the card.
+
+### Removed
+- The unused saved search name field.
+
+### Fixed
+- Narrow phones show the selected size in category selections.
+
+## [2.5.8] - 2026-12-17
+
+### Added
+- Catppuccin, Rosé Pine, Gruvbox, Solarized and Everforest themes.
+- Every theme has official light and dark versions that follow Light, Dark and System.
+- Theme accents and dark styles, such as Mocha or Frappé, kept per theme.
+- Pure black for every theme, keeping each theme's tint in its cards.
+- Saved custom themes, with names, Edit, Duplicate and Delete on long press.
+- New themes start from the current colors, a photo, or scratch.
+- Custom themes follow Light and Dark, with a matching version of their background.
+- A live preview of Arcile in the current theme, named underneath.
+- Named themes color file categories and statuses from their own palette when Harmonize is on.
+- Theme changes ease in, or apply at once with animations off.
+
+### Changed
+- Appearance shows mode, a preview and accent, then Default, the named themes and your own.
+- Themes are miniature Arcile screens; the selected one opens its options in place.
+- Dracula's light version is the official Alucard, and Tokyo Night uses its official colors.
+- OLED is now the Pure black switch; an OLED setting carries over.
+- Backup and restore dialogs are shared by Settings and setup, naming the saved file and only the parts that failed.
+- Restore previews mark only the parts that reset.
+- Restart now reopens Arcile instead of closing it.
+- File Opening extensions sit in an even grid.
+- Storage types describe themselves in one line, without the intro card.
+- Shorter setting descriptions.
+- Grid Size offers more than one column count on every phone.
+- Browse grids line up with the page edges.
+
+### Fixed
+- A custom theme no longer crashes when its hex field is emptied.
+- Cards on a black custom background no longer vanish into it.
+
+## [2.5.7] - 2026-12-16
+
+### Added
+- Ignoring a file in Clean Junk can be undone.
+- Clean Junk's Cleanup Risk shows each risk as its list chip.
+- Trash Bin search matches the folder an item came from.
+- Vault health checks name the damaged or missing file.
+
+### Changed
+- Clean Junk's Move to Trash uses the shared delete dialog, previewing the files going with high-risk ones first.
+- Clean Junk rows show size beside the name, the folder below, and Ignore at the end.
+- Duplicate sets keep the oldest copy, and compare uses a Keep or Trash choice.
+- Select all leaves one copy of each duplicate and the newest of each version.
+- Rescans keep results on screen with one progress indicator.
+- Saved Clean Junk results that changed read "Out of date".
+- `.nomedia` files need review, since removing one shows hidden media.
+- Empty Folders skips Android's standard folders and shows no sizes.
+- Cleaning folders says "folders", and empty sizes are left out.
+- Ignored Items opens from its own icon, with shorter text.
+- Filename Versions and Marker Files have their own icons.
+- Trash Bin sorts without day headers unless sorted by deletion date.
+- Trash Bin Properties use plain labels, and selections show their size.
+- Empty Trash uses the shared delete dialog.
+- A restored item renamed for a conflict is named "name (1)", and the message says so.
+- Trashed folders show their size.
+- A new folder vault goes in its own folder, and the vault list shows where.
+- Add existing vault and Restore backup only accept a vault folder.
+- Vault backups start named after their vault.
+- Vault selections and the clipboard count what is inside folders.
+- Home category tiles grow with the font size, and Quick Access names Root briefly.
+- Recent Files names stay readable over light thumbnails.
+- Trash Bin and Activity rows are centered.
+- The folder picker names storage roots.
+
+### Fixed
+- Deleting permanently from the Trash Bin toolbar asks first.
+- Filename Versions follows its excluded names and locations.
+- Changing one cleaner's rules or ignoring a file no longer clears every cleaner's saved results.
+- Swiping past the end of a Home row no longer switches to Browse.
+- A missing vault file is reported once.
+
+## [2.5.6] - 2026-12-14
+
+### Added
+- One folder picker for Save to Arcile, OnlyFiles, Trash restore, and Quick Access, with breadcrumbs, New folder, and free space.
+- Trash restores can go into any folder, not just a storage's top folder.
+- The vault health check can clean up leftover data.
+- A wrong vault password can be retyped in the unlock dialog.
+
+### Changed
+- Save to Arcile follows the app theme and opens at the default folder.
+- Quick Access adds folders with Arcile's picker and offers each Files shortcut only once.
+- Quick Access, Activity, and Recent Files name Internal Storage instead of showing storage paths.
+- Vault items in the Trash Bin read "From OnlyFiles".
+- Clean Junk titles use Title Case, filename versions list newest first, and dates follow the locale.
+- Clean Junk and the vault confirm a move to the Trash Bin as "Move to Trash".
+- Activity's Clear confirm is red.
+- Renaming a vault file keeps its modified date, and exports keep the file's date.
+- A finished archive or extraction shows a success check.
+- Vault messages sit above the selection and progress toolbars.
+- Camera names don't repeat the make, and coordinates use five decimals.
+- The text editor no longer announces a save the title already shows.
+
+### Fixed
+- Files exported from the vault appear in categories and Recent Files right away.
+- Vault thumbnails are no longer recorded in the shared thumbnail database.
+- Editing vault folders no longer leaves unused data behind.
+- Re-sorting a vault list or adding an item at the top scrolls to the top.
+- Arcile's own `.arcile` folder no longer appears in folder pickers.
+- Export conflict cards no longer show a divider or a made-up path.
+- The PDF viewer's first page no longer sits under the status bar.
+
+## [2.5.5] - 2026-12-12
+
+### Added
+- Files inside archives open in Arcile's viewers or another app.
+- Embedded video subtitles can be turned on from the player menu.
+- TIFF, AVIF, and DNG images appear in Images.
+- Locked archives offer to enter the password again.
+- Folders that share a name show their parent folder in Images, Audio, Docs, and APKs.
+
+### Changed
+- File Opening is a full settings page.
+- Tapping a folder in the storage map opens it; Back goes up one level.
+- Small storage shares read "<1%" instead of "0%".
+- The Home storage card opens its storage root.
+- Settings descriptions that only repeated their options are gone.
+- Accent colors have a See all button.
+- Internal storage no longer shows disabled reclassify buttons.
+- Settings backups are named with the date.
+- Trash shows the original folder without the storage path, and Restore says where an item goes.
+- The thumbnail cache shows only the memory size when nothing is on disk.
+- Activity no longer records visits to Home or to Activity itself.
+- Back sits inside the info pill in the image and video viewers.
+- Capture dates follow the app's date format; coordinates are rounded.
+- Aspect ratios read as common ratios like 16:9.
+- Audio editor waveforms decode faster, shortest file first.
+- The text editor keeps a file's Windows or classic Mac line endings when saving.
+- Missing audio tags are left out instead of reading "Unknown".
+- Sorting by file count appears only for folders.
+- Unplayable videos and unreadable images show a short title.
+
+### Fixed
+- Back from an archive opened from a category returns to the category.
+- Returning to a list no longer scrolls it when the item is already in view.
+- Damaged archives say they can't be opened instead of looking empty.
+- Packages that can't be read say so instead of showing an empty installer.
+- Docs and category lists show new sizes and dates after a text file is saved.
+- Select all is hidden on the gallery folder list.
+- The video player keeps its controls up while its menu is open.
+- Long folder names in browser tabs end in an ellipsis.
+- Right-to-left file names in categories are no longer cut short.
+- A disabled cleanup row dims its icon.
+
+## [2.5.4] - 2026-12-10
+
+### Added
+- Pulling to refresh in a folder rescans it, so files copied in by other apps show up in categories and recent files.
+- Search results show the folder each one is in.
+- Property values can be selected and copied.
+
+### Changed
+- Batch rename runs in the progress pill with a cancel button and Undo, and appears in Activity.
+- Category tiles on Home keep one order.
+- Undo messages stay on screen longer.
+- Grid view shows dates without the time.
+- Archives open with a labelled Extract archive button.
+- The delete dialog lists the files and folders it removes.
+- Reopening a folder moves it up in Activity instead of adding it again; new entries read "Just now".
+- Long file names wrap at underscores, dashes, and before the extension.
+- The selection menu is grouped, and Open as has its own icon.
+- Properties shows the folder an item is in.
+- Dates and times follow one format in lists, viewers, trash, and conflicts.
+- Text editor stats read "2 lines • 4 words • 34 characters".
+- Buttons, labels, and options use sentence case; dialogs and sheets use shorter wording.
+
+### Fixed
+- Extracting to a new folder no longer merges into an existing folder with the same name.
+- Paste conflicts call files identical only after comparing their contents.
+- Copy results count skipped files.
+- Folder search results show their size instead of calculating forever.
+- Recent files no longer list files inside the trash.
+- Names with several dots, like "Wait...mp3", can be created and renamed.
+- Pressing Enter on a keyboard in a dialog no longer jumps to Home.
+- Closing Properties or cancelling a rename keeps the selection.
+- A folder opened from a scrolled list shows its title expanded.
+- The clipboard pill shows its full text and keeps its buttons on screen.
+- Android/data and Android/obb show "Size unavailable"; empty folders say "Empty".
+- The last row in Browse is no longer hidden behind the new button.
+- Home sections no longer pop in after launch.
+- The selection menu button stays visible over a fully selected list.
+- Choice buttons in dialogs no longer look like holes in dark themes.
+
+## [2.5.3] - 2026-12-09
+
+### Added
+- A setting to hide the now-playing button.
+- Tablets and unfolded foldables get their own layouts instead of stretched phone pages.
+- Home shows two columns.
+- Settings and the cleaner show their list beside the open page.
+- The storage map sits beside its folder list.
+- The audio player keeps the queue beside Now Playing.
+- Photo and video details open beside the media; videos keep playing.
+- OnlyFiles settings show their sections in two columns.
+- Sheets open as dialogs.
+- The navigation rail expands to show labels.
+
+### Changed
+- Single-column pages, trash, and recent files center at a readable width on large screens.
+- The mini player shows only in Audio; Home, Browse, file categories, and recent files show a now-playing button in the top bar instead.
+- Playing a song from a folder opens the player.
+- Menus split into labelled groups; the vault menu drops its unlabelled icon row.
+- Page, section, dialog, and empty state titles use Title Case.
+
+### Fixed
+- Recent file cards on Home no longer grow huge on tablets.
+- The second Browse pane loads without being tapped first.
+- Expanded page titles and sheet text are back to their earlier size.
+- Top bar buttons match the search field and use one filled style on every page.
+- Settings rows, section titles, breadcrumbs, and Home section links line up on one edge.
+- Gallery date labels, sheet header buttons, cleaner buttons, and Home's empty recent card line up with the content around them.
+- Settings cards, Quick Access, Utilities, and vault rows share one layout.
+- Trash no longer claims files are deleted after 30 days.
+- Opening a video while music is loaded no longer crashes the app.
+- Page bars and the new folder button are no longer pushed up by the mini player.
+- Recent files, empty folders, menus, onboarding, and the cleaner use clearer wording.
+- Date presets, storage groups, APK install status, photo and archive details, cleaner time left, and audio editor steps are translated.
+
+## [2.5.2] - 2026-12-09
+
+### Changed
+- Toggle rows switch from anywhere on the row.
+- Option lists in Tools, Plugins, storage, backup, the activity log, and trash are connected groups.
+- Selection bars are tinted and close with an X.
+- Selected rows change shape; the playing track stands out in the audio library.
+- Empty states use expressive shapes.
+- Dialogs share one style: tonal confirm, red for anything destructive.
+- The audio mini player ring is wavy while playing and flat when paused.
+- Archive compression and file size units are connected buttons.
+- Open As lists file types as rows with icons.
+- Home layout, restore, and cleaner confirmations list items as rows.
+- Recent files on Home open their menu on long-press.
+- Video player errors and seek feedback are rounded, and the back button is filled.
+- Plugins follow the wallpaper colors.
+- Buttons and toolbar actions give a tap haptic.
+
+### Fixed
+- Pull to refresh inside an OnlyFiles vault uses the expressive indicator.
+- Storage rows no longer vanish in the light theme.
+- The text editor loading indicator shows in the light theme.
+- The Save to Arcile bar no longer sits under the gesture bar.
+- Long-press no longer buzzes twice in gallery and category lists.
+- Trash group labels are translated.
+
+## [2.5.1] - 2026-12-05
+
+### Changed
+- New pages slide in a short way and settle without bouncing.
+- The page underneath recedes, dims and blurs while another page covers it.
+- Closing Settings and other utility pages slides them fully away instead of fading over Home.
+- Swiping between Home and Browse settles without wobbling.
+- Presses bounce slightly and quickly; everything that moves settles calmly.
+- Every button and icon button changes shape when pressed.
+- Activity log, Quick Access, the cleaner, the storage dashboard, the audio editor, the archive viewer, and the OnlyFiles picker have a large top bar that collapses on scroll.
+- Material components use expressive motion.
+- Reduce Motion now applies to nearly every animation in the app.
+- Loading shows the expressive loading indicator, and progress bars are wavy.
+- Taps give a light click instead of a long-press buzz.
+- Switches, stepped sliders, pull to refresh, and the fast scrollbar respond to touch.
+- Menus have their own tone, and the selected item no longer matches the storage card.
+- Category circles on Home take their category's color.
+- Icon circles and empty thumbnails take the tint of what they sit on.
+- Batch rename shows the new names first, with how many change and how many need fixing.
+- Batch rename options, scope, and case are connected buttons.
+- The sleep timer is a row of durations, and extracting an archive marks the choice with a check.
+- Opening a Quick Access folder from Home loads it while the page slides in.
+- Changing folders no longer fades the old list out and the new one in from blank.
+- Scrolling a file list no longer redraws every visible row.
+- Android Gradle Plugin 9.5.3, KSP 2.3.15, Hilt 2.61, Lifecycle 2.11.1, DataStore 1.3.0, Material 3 1.5.0, and Bouncy Castle 1.87.
+
+### Fixed
+- Opening Settings from Home animates instead of cutting.
+
+### Removed
+- The network state permission: Arcile asks for no network access at all.
 
 ## [2.5.0] - 2026-11-08
 

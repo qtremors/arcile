@@ -8,12 +8,15 @@ interface HomeAndUtilityPreferencesStore {
     val homeLayoutPreferences: Flow<HomeLayoutPreferences>
         get() = flowOf(HomeLayoutPreferences())
     val batchRenameHistory: Flow<List<String>> get() = flowOf(emptyList())
+    /** Names written on the Usage Map's segments. */
+    val usageMapLabels: Flow<Boolean> get() = flowOf(true)
 
     suspend fun setHomeUtilityIds(ids: List<String>)
     suspend fun setHomeLayoutPreferences(preferences: HomeLayoutPreferences) {}
     suspend fun addBatchRenameHistory(query: String) {}
     suspend fun removeBatchRenameHistory(query: String) {}
     suspend fun clearBatchRenameHistory() {}
+    suspend fun setUsageMapLabels(shown: Boolean) {}
 }
 
 object NoOpHomeAndUtilityPreferencesStore : HomeAndUtilityPreferencesStore {

@@ -1,5 +1,8 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,10 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import dev.qtremors.arcile.core.ui.theme.menuGroupFirst
-import dev.qtremors.arcile.core.ui.theme.menuGroupLast
-import dev.qtremors.arcile.core.ui.theme.menuGroupMiddle
-import dev.qtremors.arcile.core.ui.theme.menuGroupSingle
+import dev.qtremors.arcile.core.vault.domain.VaultHealthMode
 import dev.qtremors.arcile.core.vault.domain.VaultHealthSeverity
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import dev.qtremors.arcile.core.storage.domain.FileOpenAsType
@@ -35,10 +35,8 @@ import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.dialogs.DeleteConfirmationDialog
 import dev.qtremors.arcile.core.storage.domain.DeleteDecision
 import dev.qtremors.arcile.core.storage.domain.DeleteDestination
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,8 +60,6 @@ import dev.qtremors.arcile.core.storage.domain.FileSortOption
 import dev.qtremors.arcile.core.storage.domain.FileViewMode
 import dev.qtremors.arcile.core.vault.domain.VaultViewOptions
 import dev.qtremors.arcile.core.ui.asString
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.pluralStringResource
 import dev.qtremors.arcile.core.ui.dialogs.PropertiesDialog
@@ -218,11 +214,14 @@ internal fun HealthDialog(
     report: VaultHealthReport,
     busy: Boolean,
     onDismiss: () -> Unit,
-    onRecover: () -> Unit
+    onRecover: () -> Unit,
+    onCleanUp: () -> Unit
 ) {
     val needsRecovery = report.issues.any { it.code == "pending_transaction" }
+    val canCleanUp = !needsRecovery && report.orphanObjectIds.isNotEmpty()
     val healthy = report.isHealthy
     AlertDialog(
+        fitsAboveKeyboard = true,
         onDismissRequest = onDismiss,
         icon = {
             Icon(
@@ -234,7 +233,12 @@ internal fun HealthDialog(
         title = { Text(stringResource(if (healthy) R.string.onlyfiles_health_title_ok else R.string.onlyfiles_health_title_problems)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(if (healthy) R.string.onlyfiles_health_ok else R.string.onlyfiles_health_problems))
+                // A quick check only finds files; only a full check can promise they open.
+                Text(stringResource(when {
+                    !healthy -> R.string.onlyfiles_health_problems
+                    report.mode == VaultHealthMode.FULL -> R.string.onlyfiles_health_ok
+                    else -> R.string.onlyfiles_health_ok_quick
+                }))
                 if (report.issues.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                         val shown = report.issues.take(MAX_SHOWN_ISSUES)
@@ -248,22 +252,38 @@ internal fun HealthDialog(
                     }
                 }
                 Text(
-                    stringResource(R.string.onlyfiles_health_counts, report.checkedObjects, report.checkedChunks, report.issues.size),
+                    // Listed issues already say what is wrong; quick checks read no data blocks.
+                    if (report.mode == VaultHealthMode.FULL) {
+                        stringResource(R.string.onlyfiles_health_counts_full, report.checkedObjects, report.checkedChunks)
+                    } else {
+                        pluralStringResource(
+                            R.plurals.onlyfiles_health_counts_quick,
+                            report.checkedObjects.toInt(), report.checkedObjects
+                        )
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
         confirmButton = {
-            if (needsRecovery) Button(onClick = onRecover, enabled = !busy, shape = ExpressiveShapes.medium) {
-                Text(stringResource(R.string.onlyfiles_recover_transaction))
-            } else TextButton(onClick = onDismiss, shape = ExpressiveShapes.medium) {
-                Text(stringResource(R.string.onlyfiles_close))
+            when {
+                needsRecovery -> DialogConfirmButton(
+                    text = stringResource(R.string.onlyfiles_recover_transaction),
+                    onClick = onRecover,
+                    enabled = !busy
+                )
+                canCleanUp -> DialogConfirmButton(
+                    text = stringResource(R.string.onlyfiles_health_clean_up),
+                    onClick = onCleanUp,
+                    enabled = !busy
+                )
+                else -> DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_close))
             }
         },
         dismissButton = {
-            if (needsRecovery) TextButton(onClick = onDismiss, enabled = !busy, shape = ExpressiveShapes.medium) {
-                Text(stringResource(R.string.onlyfiles_close))
+            if (needsRecovery || canCleanUp) {
+                DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_close), enabled = !busy)
             }
         }
     )
@@ -276,18 +296,13 @@ private fun HealthIssueRow(severity: VaultHealthSeverity, text: String, index: I
         VaultHealthSeverity.WARNING -> Icons.Default.Warning to MaterialTheme.colorScheme.tertiary
         VaultHealthSeverity.INFO -> Icons.Default.Info to MaterialTheme.colorScheme.primary
     }
-    val shape = when {
-        count == 1 -> MaterialTheme.shapes.menuGroupSingle
-        index == 0 -> MaterialTheme.shapes.menuGroupFirst
-        index == count - 1 -> MaterialTheme.shapes.menuGroupLast
-        else -> MaterialTheme.shapes.menuGroupMiddle
-    }
+    val shape = expressiveSegmentedShapes(index, count).shape
     val severityLabel = stringResource(vaultHealthSeverityLabel(severity))
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .semantics(mergeDescendants = true) { contentDescription = "$severityLabel: $text" }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -303,23 +318,17 @@ private const val MAX_SHOWN_ISSUES = 8
 @Composable
 internal fun VaultMoveToTrashDialog(onDismiss: () -> Unit, onMove: () -> Unit) {
     AlertDialog(
+        fitsAboveKeyboard = true,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.onlyfiles_move_to_main_trash)) },
+        title = { Text(stringResource(UiR.string.delete_destination_trash)) },
         text = { Text(stringResource(R.string.onlyfiles_move_to_main_trash_message)) },
         confirmButton = {
-            Button(
-                onClick = onMove,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onMove)
-            ) { Text(stringResource(R.string.onlyfiles_move_to_main_trash)) }
+            DialogConfirmButton(
+                text = stringResource(R.string.onlyfiles_move_to_main_trash_confirm),
+                onClick = onMove
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel)) }
     )
 }
 
@@ -330,27 +339,19 @@ internal fun BoundaryTransferDialog(
     onChooseDestination: () -> Unit
 ) {
     AlertDialog(
+        fitsAboveKeyboard = true,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (move) R.string.onlyfiles_move_out else R.string.onlyfiles_export)) },
+        title = { Text(stringResource(if (move) R.string.onlyfiles_move_out_title else R.string.onlyfiles_export_title)) },
         text = {
             Text(stringResource(if (move) R.string.onlyfiles_move_out_warning else R.string.onlyfiles_export_warning))
         },
         confirmButton = {
-            Button(
-                onClick = onChooseDestination,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable { onChooseDestination() }
-            ) {
-                Text(stringResource(R.string.onlyfiles_choose_destination))
-            }
+            DialogConfirmButton(
+                text = stringResource(R.string.onlyfiles_choose_destination),
+                onClick = onChooseDestination
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel)) }
     )
 }
 
@@ -372,6 +373,7 @@ internal fun VaultExternalAccessDialogs(
         else -> R.string.onlyfiles_open_with
     }
     AlertDialog(
+        fitsAboveKeyboard = true,
         onDismissRequest = onDismiss,
         title = {
             Text(if (plugin == null) stringResource(title)
@@ -382,7 +384,10 @@ internal fun VaultExternalAccessDialogs(
             else R.string.onlyfiles_external_warning))
         },
         confirmButton = {
-            Button(onClick = {
+            DialogConfirmButton(
+                text = stringResource(if (compatibilityCopy) R.string.onlyfiles_create_copy
+                else R.string.onlyfiles_continue),
+                onClick = {
                 onDismiss()
                 val launch: (List<VaultExternalGrant>) -> Unit = { grants ->
                     runCatchingCancellable {
@@ -395,19 +400,18 @@ internal fun VaultExternalAccessDialogs(
                 }
                 if (compatibilityCopy) viewModel.issuePlaintextFallbackAccess(nodes, launch)
                 else viewModel.issueExternalAccess(nodes, launch)
-            }) {
-                Text(stringResource(if (compatibilityCopy) R.string.onlyfiles_create_copy
-                else R.string.onlyfiles_continue))
             }
+            )
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!compatibilityCopy && plugin == null) {
-                    TextButton(onClick = { compatibilityCopy = true }) {
-                        Text(stringResource(R.string.onlyfiles_compatibility_copy))
-                    }
+                    DialogDismissButton(
+                        onClick = { compatibilityCopy = true },
+                        text = stringResource(R.string.onlyfiles_compatibility_copy)
+                    )
                 }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel))
             }
         }
     )
@@ -447,32 +451,27 @@ internal fun buildVaultExternalIntent(
 internal fun PasswordDialog(title: String, actionLabel: String, onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
     var password by remember { mutableStateOf("") }; var reveal by remember { mutableStateOf(false) }
     AlertDialog(
+        fitsAboveKeyboard = true,
         onDismissRequest = onDismiss, title = { Text(title) },
         text = { PasswordField(password, { password = it }, reveal, { reveal = !reveal }) },
         confirmButton = {
-            Button(
+            DialogConfirmButton(
+                text = actionLabel,
                 onClick = { onSubmit(password) },
-                enabled = password.isNotEmpty(),
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(enabled = password.isNotEmpty()) { onSubmit(password) }
-            ) { Text(actionLabel) }
+                enabled = password.isNotEmpty()
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel)) }
     )
 }
 
 @Composable
 internal fun OnlyFilesSecurityDisclosureDialog(onDismiss: () -> Unit) {
     AlertDialog(
+        fitsAboveKeyboard = true,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(dev.qtremors.arcile.core.ui.R.string.onlyfiles_security_disclosure_title)) },
         text = { Text(stringResource(dev.qtremors.arcile.core.ui.R.string.onlyfiles_security_disclosure)) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.onlyfiles_cancel)) } }
+        confirmButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_close)) }
     )
 }

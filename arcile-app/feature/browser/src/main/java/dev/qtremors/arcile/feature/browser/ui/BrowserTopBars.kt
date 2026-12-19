@@ -49,10 +49,25 @@ internal fun BrowserTopBars(
 ) {
     if (showSearchBar) {
         Column {
-            val searchPlaceholder = if (state.isCategoryScreen) {
-                stringResource(R.string.search_category_placeholder, state.activeCategoryName.lowercase())
-            } else {
-                stringResource(R.string.search_placeholder)
+            // Inside a folder or an archive the search covers only that place, so the hint names it.
+            val searchPlaceholder = when {
+                state.isCategoryScreen ->
+                    stringResource(R.string.search_category_placeholder, state.activeCategoryName.lowercase())
+                state.archiveContext != null ->
+                    stringResource(R.string.search_in_placeholder, state.archiveContext.archiveName)
+                state.currentPath.isNotEmpty() && !state.isVolumeRootScreen -> stringResource(
+                    R.string.search_in_placeholder,
+                    browserPathTitle(
+                        path = state.currentPath,
+                        isRootStorageScope = state.isRootStorageScope,
+                        volumeName = state.displayState.currentVolume
+                            ?.takeIf { it.path == state.currentPath }
+                            ?.name,
+                        fallback = stringResource(R.string.browse_title),
+                        rootStorageTitle = stringResource(R.string.root_storage)
+                    )
+                )
+                else -> stringResource(R.string.search_placeholder)
             }
             SearchTopBar(
                 query = state.browserSearchQuery,
@@ -92,6 +107,7 @@ internal fun BrowserTopBars(
                 rootStorageTitle = rootStorageTitle
             )
 
+            val archiveListable = state.archiveContext?.let { !it.unreadable && !it.locked } ?: true
             ArcileTopBar(
                 title = when {
                     state.archiveContext != null -> state.archiveContext.archiveName
@@ -102,9 +118,11 @@ internal fun BrowserTopBars(
                 selectedSize = selectedSizeFormatted,
                 scrollBehavior = scrollBehavior,
                 options = dev.qtremors.arcile.core.ui.ArcileTopBarOptions(
+                    showNowPlaying = true,
                     showBackArrow = true,
-                    showSearchAction = true,
-                    showSortAction = !state.isVolumeRootScreen,
+                    // An archive that can't be listed has nothing to search or sort.
+                    showSearchAction = archiveListable,
+                    showSortAction = !state.isVolumeRootScreen && archiveListable,
                     showNewFolderAction = !state.isVolumeRootScreen &&
                         !state.isCategoryScreen &&
                         state.archiveContext == null,
@@ -132,17 +150,19 @@ internal fun BrowserTopBars(
                     if (appStartPage != null) {
                         add(
                             ArcileTopBarMenuAction(
-                                label = stringResource(R.string.home_title),
+                                label = stringResource(R.string.start_on_home),
                                 icon = Icons.Default.Home,
                                 selected = appStartPage == AppStartPage.HOME,
+                                group = 1,
                                 onClick = { onAppStartPageChange(AppStartPage.HOME) }
                             )
                         )
                         add(
                             ArcileTopBarMenuAction(
-                                label = stringResource(R.string.browse_title),
+                                label = stringResource(R.string.start_on_browse),
                                 icon = Icons.Default.Folder,
                                 selected = appStartPage == AppStartPage.BROWSER,
+                                group = 1,
                                 onClick = { onAppStartPageChange(AppStartPage.BROWSER) }
                             )
                         )

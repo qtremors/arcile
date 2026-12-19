@@ -343,7 +343,7 @@ class BrowserScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Empty Directory").assertExists()
+        composeRule.onNodeWithText("Empty Folder").assertExists()
     }
 
     @Test
@@ -384,8 +384,8 @@ class BrowserScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("No results found").assertExists()
-        composeRule.onNodeWithText("We couldn't find anything matching \"missing\". Try a different keyword or filters.").assertExists()
+        composeRule.onNodeWithText("No Results Found").assertExists()
+        composeRule.onNodeWithText("Nothing matches \"missing\".").assertExists()
     }
 
     @org.junit.Ignore("Outdated UI test, ModalBottomSheet interactions fail in Robolectric after 0.6.0")

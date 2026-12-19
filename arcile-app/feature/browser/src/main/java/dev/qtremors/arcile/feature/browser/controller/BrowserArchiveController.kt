@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
 internal data class BrowserArchiveWorkflowContext(
     val archiveContext: BrowserArchiveContext?,
@@ -259,6 +260,39 @@ internal class BrowserArchiveController(
                                 ?: UiText.StringResource(R.string.error_file_operation_failed)
                         )
                     }
+                }
+            )
+        }
+    }
+
+    /** Copies one file out of the open archive into [stagingDirPath], then hands its path to a viewer. */
+    fun openEntry(
+        virtualPath: String,
+        stagingDirPath: String,
+        onPasswordNeeded: () -> Unit,
+        onReady: (String) -> Unit
+    ) {
+        val archive = contextProvider().archiveContext ?: return
+        val entryPath = ArchiveEntryThumbnailData.entryPathFromVirtualPath(virtualPath) ?: return
+        val name = entryPath.trimEnd('/').substringAfterLast('/').replace('\\', '_')
+            .takeUnless { it.isBlank() || it == "." || it == ".." } ?: "file"
+        val target = File(stagingDirPath, name)
+        scope.launch {
+            archiveRepository.copyArchiveEntry(
+                archivePath = archive.archivePath,
+                entryPath = entryPath,
+                targetPath = target.absolutePath,
+                password = archive.password,
+                nameEncoding = archive.nameEncoding
+            ).fold(
+                onSuccess = { onReady(target.absolutePath) },
+                onFailure = { error ->
+                    // Zip names list without the password, so a wrong one only shows up here.
+                    if (error.isArchivePasswordError()) return@fold onPasswordNeeded()
+                    onError(
+                        error.message?.let(UiText::Dynamic)
+                            ?: UiText.StringResource(R.string.error_file_operation_failed)
+                    )
                 }
             )
         }

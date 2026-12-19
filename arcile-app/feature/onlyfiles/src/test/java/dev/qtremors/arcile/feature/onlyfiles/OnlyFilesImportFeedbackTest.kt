@@ -25,7 +25,7 @@ class OnlyFilesImportFeedbackTest {
         fixture.events.emit(VaultImportEvent.Completed(fixture.vault))
 
         assertEquals(fixture.target, fixture.state.value.operationFeedback?.destination)
-        assertEquals(UiText.PluralResource(UiR.plurals.file_operation_copied_items, 2, listOf(2)), fixture.message)
+        assertEquals(UiText.PluralResource(R.plurals.onlyfiles_imported_items, 2, listOf(2)), fixture.message)
         assertEquals(1, fixture.reloads)
     }
 
@@ -100,7 +100,7 @@ class OnlyFilesImportFeedbackTest {
         fixture.start()
 
         assertEquals(fixture.target, fixture.state.value.operationFeedback?.destination)
-        assertEquals(UiText.PluralResource(UiR.plurals.file_operation_copied_items, 2, listOf(2)), fixture.message)
+        assertEquals(UiText.PluralResource(R.plurals.onlyfiles_imported_items, 2, listOf(2)), fixture.message)
     }
 
     @Test
@@ -179,7 +179,7 @@ class OnlyFilesImportFeedbackTest {
         fixture.events.emit(VaultImportEvent.Completed(fixture.vault))
 
         assertEquals(fixture.target, fixture.state.value.operationFeedback?.destination)
-        assertEquals(UiText.PluralResource(UiR.plurals.file_operation_copied_items, 2, listOf(2)), fixture.message)
+        assertEquals(UiText.PluralResource(R.plurals.onlyfiles_imported_items, 2, listOf(2)), fixture.message)
     }
 
     @Test

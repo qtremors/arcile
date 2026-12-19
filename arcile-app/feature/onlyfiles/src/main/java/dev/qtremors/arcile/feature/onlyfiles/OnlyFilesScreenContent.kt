@@ -2,24 +2,20 @@
 
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,6 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.LaunchedEffect
+import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +35,6 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -53,15 +51,14 @@ import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import dev.qtremors.arcile.core.storage.domain.BuiltInFileOpen
 import dev.qtremors.arcile.core.storage.domain.ClipboardState
 import dev.qtremors.arcile.core.ui.EmptyStateVariant
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.core.ui.video.VideoPlaybackSession
 import dev.qtremors.arcile.core.vault.domain.VaultId
 import dev.qtremors.arcile.core.vault.domain.VaultNodeMetadata
 import dev.qtremors.arcile.core.storage.domain.FileOpenBehavior
-import dev.qtremors.arcile.core.vault.domain.VaultSummary
 import dev.qtremors.arcile.core.vault.domain.VaultTransferAction
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,8 +81,9 @@ internal fun OnlyFilesClipboardToolbar(
         count, count
     )
     val totalBytes = progress?.totalBytes?.takeIf { it > 0L }
+    val clipboardBytes = rememberVaultSelectionBytes(clipboard?.displayNodes.orEmpty(), viewModel)
     val subtitle = when {
-        progress == null -> formatBytes(context, clipboard?.displayNodes?.sumOf(VaultNodeMetadata::sizeBytes) ?: 0L)
+        progress == null -> clipboardBytes?.let { formatBytes(context, it) }
         totalBytes != null -> formatBytes(context, (totalBytes - progress.bytesTransferred).coerceAtLeast(0L))
         else -> pluralStringResource(
             UiR.plurals.transfer_progress_items, count, progress.completedTopLevelItems, count
@@ -198,12 +196,12 @@ internal fun OnlyFilesMainContent(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Button(
-                                onClick = onShowCreateVault,
-                                modifier = Modifier.bounceClickable(onClick = onShowCreateVault)
+                                onClick = withTapHaptic(onShowCreateVault),
+                                shapes = ButtonDefaults.shapes()
                             ) { Text(stringResource(R.string.onlyfiles_create)) }
                             TextButton(
-                                onClick = viewModel::beginAttachVault,
-                                modifier = Modifier.bounceClickable(onClick = viewModel::beginAttachVault)
+                                onClick = withTapHaptic(viewModel::beginAttachVault),
+                                shapes = ButtonDefaults.shapes()
                             ) { Text(stringResource(R.string.onlyfiles_add_existing)) }
                         }
                     }
@@ -221,13 +219,24 @@ internal fun OnlyFilesMainContent(
                         onSegmentClick = viewModel::navigateToDirectory
                     )
                 }
+                val pullRefreshState = rememberPullToRefreshState()
+                // Only a pull shows the top indicator; page loads keep the footer.
+                var pulling by remember { mutableStateOf(false) }
+                LaunchedEffect(state.isLoadingRows) { if (!state.isLoadingRows) pulling = false }
+                val pullRefreshing = pulling && state.isLoadingRows
                 PullToRefreshBox(
-                    isRefreshing = state.isLoadingRows && state.displayedNodes.isNotEmpty(),
-                    onRefresh = viewModel::refresh,
+                    isRefreshing = pullRefreshing,
+                    onRefresh = {
+                        pulling = true
+                        viewModel.refresh()
+                    },
+                    state = pullRefreshState,
+                    indicator = { ArcilePullRefreshIndicator(isRefreshing = pullRefreshing, state = pullRefreshState) },
                     modifier = Modifier.weight(1f).onSizeChanged { onListingWidthChanged(it.width) }
                 ) {
                     VaultBrowser(
                         state = state,
+                        pullRefreshing = pullRefreshing,
                         listingScroll = listingScroll,
                         loadFolderTotals = viewModel::folderTotals,
                         onOpen = { node ->
@@ -275,8 +284,7 @@ internal fun OnlyFilesMainContent(
                 Box(contentAlignment = Alignment.Center) {
                     Surface(
                         shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        tonalElevation = 6.dp
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
                     ) {
                         Column(
                             modifier = Modifier.padding(24.dp),
@@ -285,7 +293,7 @@ internal fun OnlyFilesMainContent(
                         ) {
                             LoadingIndicator()
                             state.batchProgress?.let { progress ->
-                                LinearProgressIndicator(
+                                LinearWavyProgressIndicator(
                                     progress = {
                                         progress.completedItems.toFloat() /
                                             progress.totalItems.coerceAtLeast(1).toFloat()

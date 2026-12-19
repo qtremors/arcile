@@ -26,7 +26,6 @@ fun AppStartPageSelector(currentPage: AppStartPage, onPageSelected: (AppStartPag
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
         SettingsChoiceHeader(
             title = stringResource(R.string.settings_app_start_page),
-            description = stringResource(R.string.settings_app_start_page_description),
             icon = Icons.Default.Home
         )
         SettingsConnectedChoices(

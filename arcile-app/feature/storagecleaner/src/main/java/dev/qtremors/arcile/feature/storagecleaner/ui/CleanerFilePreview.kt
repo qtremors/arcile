@@ -3,11 +3,9 @@ package dev.qtremors.arcile.feature.storagecleaner.ui
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -16,32 +14,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import dev.qtremors.arcile.core.storage.domain.CleanerCandidate
-import dev.qtremors.arcile.core.storage.domain.CleanerRiskReason
 import dev.qtremors.arcile.core.storage.domain.FileModel
-import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.image.ThumbnailKey
 import dev.qtremors.arcile.core.ui.image.ThumbnailType
 import dev.qtremors.arcile.core.ui.getFileIconVector
-import dev.qtremors.arcile.core.ui.loadApplicationIconBitmap
 import java.io.File
 
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.graphics.Color
+import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
 
 @Composable
 internal fun CleanerFilePreview(
     file: CleanerCandidate,
     modifier: Modifier = Modifier,
-    size: Dp = 40.dp,
-    badgeBgColor: Color = MaterialTheme.colorScheme.surface
+    size: Dp = 40.dp
 ) {
     val fileModel = remember(file) { file.toFileModel() }
     val thumbnailKey = remember(fileModel) { ThumbnailKey.from(fileModel) }
@@ -50,7 +40,7 @@ internal fun CleanerFilePreview(
     Box(
         modifier = modifier
             .size(size)
-            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+            .background(ArcileSurfaces.placeholder, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         if (requestData != null) {
@@ -61,6 +51,13 @@ internal fun CleanerFilePreview(
                     .fillMaxSize()
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop,
+                // Video frames take a moment; the type icon keeps the circle from looking empty.
+                loading = {
+                    CleanerPreviewFallback(
+                        fileModel = fileModel,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                },
                 error = {
                     CleanerPreviewFallback(
                         fileModel = fileModel,
@@ -107,17 +104,6 @@ private fun CleanerCandidate.toFileModel(): FileModel {
         isHidden = name.startsWith(".")
     )
 }
-
-private fun String.toApkBadgeFileModel(): FileModel =
-    FileModel(
-        name = "$this.apk",
-        reference = "$this.apk",
-        size = 0L,
-        lastModified = 0L,
-        isDirectory = false,
-        extension = "apk",
-        isHidden = false
-    )
 
 private fun thumbnailRequestData(file: FileModel, key: ThumbnailKey): Any? =
     when (key.type) {

@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -35,12 +33,16 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -64,6 +65,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.foundation.layout.size
 import coil3.compose.AsyncImage
 import coil3.request.crossfade
 import coil3.request.ImageRequest
@@ -72,11 +75,12 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.SplitButtonGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import kotlinx.coroutines.launch
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
 import dev.qtremors.arcile.core.ui.image.buildThumbnailImageRequest
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 data class ImageViewerChromeActions(
     val onPageSelected: suspend (Int) -> Unit,
@@ -99,38 +103,59 @@ fun ImageViewerTopChrome(
     resolutionText: String,
     sizeText: String,
     marqueeEnabled: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** In landscape, leaves room at the end for a thumbnail strip down the side. */
+    reserveStripSpace: Boolean = true,
+    onBack: (() -> Unit)? = null
 ) {
+    val haptics = rememberArcileHaptics()
     val windowSize = LocalWindowInfo.current.containerSize
     val isLandscape = windowSize.width > windowSize.height
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-        exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)),
+        enter = fadeIn(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+        exit = fadeOut(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
         modifier = modifier.fillMaxWidth()
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
+                // Safe drawing, not the status bar, so a viewer that keeps the bars hidden still
+                // clears the camera cutout.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End))
                 .padding(
                     start = 16.dp,
-                    end = if (isLandscape) LandscapeChromeEndPadding else 16.dp,
+                    end = if (isLandscape && reserveStripSpace) LandscapeChromeEndPadding else 16.dp,
                     top = 12.dp,
                     bottom = 12.dp
                 )
         ) {
             if (currentFile != null) {
-                Column(
-                    horizontalAlignment = Alignment.Start,
+                // Back sits inside the header pill; the video player shares this header.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(horizontal = 4.dp)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
                         .background(Color.Black.copy(alpha = 0.5f))
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(start = if (onBack != null) 4.dp else 16.dp, end = 16.dp, top = if (onBack != null) 0.dp else 8.dp, bottom = if (onBack != null) 0.dp else 8.dp)
+                ) {
+                if (onBack != null) {
+                    IconButton(
+                        onClick = {
+                            haptics.selectionChanged()
+                            onBack()
+                        },
+                        shapes = IconButtonDefaults.shapes()
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White)
+                    }
+                }
+                Column(
+                    horizontalAlignment = Alignment.Start,
+                    modifier = Modifier.weight(1f)
                 ) {
                     val titleText = currentFile.name
                     Text(
@@ -153,6 +178,7 @@ fun ImageViewerTopChrome(
                             modifier = if (marqueeEnabled) Modifier.basicMarquee() else Modifier
                         )
                     }
+                }
                 }
             }
         }
@@ -184,8 +210,8 @@ fun ImageViewerBottomChrome(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-        exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)),
+        enter = fadeIn(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
+        exit = fadeOut(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
         modifier = if (isLandscape) modifier.fillMaxSize() else modifier.fillMaxWidth()
     ) {
         Box(
@@ -388,6 +414,7 @@ fun ImageViewerBottomChrome(
                     currentFile = currentFile,
                     allowedActions = viewerActions,
                     onAction = onViewerAction,
+                    deleteInMenu = !showDelete,
                     onShowMetadata = if (!readOnly && currentFile != null) {
                         { actions.onShowMetadata(currentFile.reference) }
                     } else {
@@ -407,20 +434,16 @@ private fun ImageViewerStripThumbnail(
     thumbnailData: ((FileModel, Int) -> Any?)?,
     onClick: () -> Unit
 ) {
-    val animElevation by animateDpAsState(
-        targetValue = if (selected) 6.dp else 0.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "thumbnailElevation"
+    // The current thumbnail rounds out as it grows, instead of lifting on a shadow.
+    val animCorner by animateDpAsState(
+        targetValue = if (selected) 12.dp else 6.dp,
+        animationSpec = ArcileMotion.spatialSpring(),
+        label = "thumbnailCorner"
     )
+    val thumbnailShape = RoundedCornerShape(animCorner)
     val animScale by animateFloatAsState(
         targetValue = if (selected) 1f else 0.82f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = ArcileMotion.spatialSpring(),
         label = "thumbnailScale"
     )
     Box(
@@ -432,14 +455,15 @@ private fun ImageViewerStripThumbnail(
                 scaleX = animScale
                 scaleY = animScale
             }
-            .shadow(elevation = animElevation, shape = RoundedCornerShape(4.dp))
-            .clip(RoundedCornerShape(4.dp))
+            .clip(thumbnailShape)
+            // A faint tile, so an image the decoder can't read still shows as a strip item.
+            .background(Color.White.copy(alpha = 0.12f))
             .border(
                 width = if (selected) 2.dp else 0.dp,
                 color = if (selected) Color.White else Color.Transparent,
-                shape = RoundedCornerShape(4.dp)
+                shape = thumbnailShape
             )
-            .bounceClickable(onClick = onClick)
+            .arcileCombinedClickable(onClick = onClick)
     ) {
         val context = LocalContext.current
         val sizePx = with(androidx.compose.ui.platform.LocalDensity.current) { 54.dp.roundToPx() }
@@ -451,12 +475,23 @@ private fun ImageViewerStripThumbnail(
                 .crossfade(false)
                 .build()
         }
+        var failed by remember(file.reference) { mutableStateOf(false) }
         AsyncImage(
             model = model,
             contentDescription = file.name,
             contentScale = ContentScale.Crop,
+            onError = { failed = true },
             modifier = Modifier.fillMaxSize()
         )
+        if (failed) {
+            // The same image icon the file list shows for a file that can't be read.
+            Icon(
+                imageVector = Icons.Default.Image,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.align(Alignment.Center).size(18.dp)
+            )
+        }
     }
 }
 

@@ -2,6 +2,17 @@ package dev.qtremors.arcile.core.storage.domain
 
 fun normalizeStoragePath(path: String): String = path.replace('\\', '/')
 
+private val PrimaryStorageRoot = Regex("""/storage/emulated/\d+""")
+
+/** True for the primary shared storage root (/storage/emulated/0), whose own name means nothing to people. */
+fun isPrimaryStorageRoot(path: String): Boolean = PrimaryStorageRoot.matches(normalizeStoragePath(path).trimEnd('/'))
+
+private val VolumeRootPrefix = Regex("""^/storage/(emulated/\d+|[^/]+)""")
+
+/** [path] below its storage volume ("ArcileTest/Ops"), empty at a volume root; works for unmounted volumes too. */
+fun storagePathWithinVolume(path: String): String =
+    normalizeStoragePath(path).trimEnd('/').replaceFirst(VolumeRootPrefix, "").trim('/')
+
 fun storagePathName(path: String): String = normalizeStoragePath(path)
     .trimEnd('/')
     .substringAfterLast('/')

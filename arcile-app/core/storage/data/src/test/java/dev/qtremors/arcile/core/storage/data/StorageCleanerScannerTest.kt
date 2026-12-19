@@ -302,6 +302,57 @@ class StorageCleanerScannerTest {
     }
 
     @Test
+    fun `empty standard Android folders at the top of storage aren't listed`() = runTest {
+        val root = temporaryFolder.newFolder("standard-folders-storage")
+        File(root, "Alarms").mkdirs()
+        File(root, "Old Stuff").mkdirs()
+        File(root, "Projects/Alarms").mkdirs()
+
+        val names = scanner.scan(rootPaths = listOf(root.absolutePath), now = 10_000L)
+            .groups.first { it.type == CleanerGroupType.EmptyFolders }.candidates
+            .map { File(it.absolutePath).relativeTo(root).invariantSeparatorsPath }
+
+        assertEquals(setOf("Old Stuff", "Projects/Alarms"), names.toSet())
+    }
+
+    @Test
+    fun `a nomedia marker needs review because removing it exposes hidden media`() = runTest {
+        val root = temporaryFolder.newFolder("marker-storage")
+        File(root, "Stuff").mkdirs()
+        File(root, "Stuff/.nomedia").createNewFile()
+        File(root, "Stuff/desktop.ini").createNewFile()
+
+        val markers = scanner.scan(rootPaths = listOf(root.absolutePath), now = 10_000L)
+            .groups.first { it.type == CleanerGroupType.MarkerFiles }.candidates
+
+        val nomedia = markers.first { it.name == ".nomedia" }
+        assertEquals(dev.qtremors.arcile.core.storage.domain.CleanerRiskLevel.Review, nomedia.riskLevel)
+        assertTrue(dev.qtremors.arcile.core.storage.domain.CleanerRiskReason.HidesMedia in nomedia.riskReasons)
+        assertEquals(
+            dev.qtremors.arcile.core.storage.domain.CleanerRiskLevel.Low,
+            markers.first { it.name == "desktop.ini" }.riskLevel
+        )
+    }
+
+    @Test
+    fun `filename versions leave out names the section excludes`() = runTest {
+        val root = temporaryFolder.newFolder("excluded-versions-storage")
+        val now = 10_000L
+        File(root, "app-1.0.0.apk").apply { writeBytes(ByteArray(10)); setLastModified(now - 2000) }
+        File(root, "app-1.1.0.apk").apply { writeBytes(ByteArray(15)); setLastModified(now - 1000) }
+        File(root, "app-2.0.0.apk").apply { writeBytes(ByteArray(20)); setLastModified(now) }
+        val rules = dev.qtremors.arcile.core.storage.domain.StorageCleanerRules().withSection(
+            CleanerGroupType.FilenameVersions,
+            dev.qtremors.arcile.core.storage.domain.CleanerSectionRule(ignoredNamePatterns = setOf("*1.1.0*"))
+        )
+
+        val result = scanner.scan(rootPaths = listOf(root.absolutePath), now = now, rules = rules)
+
+        val names = result.groups.first { it.type == CleanerGroupType.FilenameVersions }.candidates.map { it.name }
+        assertEquals(setOf("app-1.0.0.apk", "app-2.0.0.apk"), names.toSet())
+    }
+
+    @Test
     fun `scanner recognizes duplicate suffix families and marks newest duplicate ordinal`() = runTest {
         val root = temporaryFolder.newFolder("dup-versions-storage")
         val now = 10_000L

@@ -15,7 +15,9 @@ data class PreferencesBackupPreview(
 
 data class PreferencesBackupOperationResult(
     val items: List<PreferencesBackupItem>,
-    val failures: List<PreferencesBackupFailure> = emptyList()
+    val failures: List<PreferencesBackupFailure> = emptyList(),
+    /** The saved file's name, when the provider reports one. */
+    val fileName: String? = null
 ) {
     val successCount: Int
         get() = items.count {

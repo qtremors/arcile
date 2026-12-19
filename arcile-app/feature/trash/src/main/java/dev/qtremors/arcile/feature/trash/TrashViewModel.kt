@@ -76,7 +76,7 @@ internal class TrashViewModel @Inject constructor(
                         ),
                         searchResults = if (currentState.searchQuery.isNotBlank()) {
                             applyTrashPresentation(
-                                trashItems.filter { it.fileModel.name.contains(currentState.searchQuery, ignoreCase = true) },
+                                searchMatches(trashItems, currentState.searchQuery),
                                 currentState.filter,
                                 currentState.sortOption
                             )
@@ -139,7 +139,7 @@ internal class TrashViewModel @Inject constructor(
             _state.update { it.copy(pendingRestoreUndoItems = batch.restored.filter { output -> output.undoToken != null }) }
             batch.outcome.onSuccess {
                 recordOperation(operationId, "RESTORE", batch.restored.size)
-                val message = restoreSummaryMessage(batch.restored.size, batch.restored.count { it.renamedForConflict })
+                val message = restoreSummaryMessage(batch.restored)
                 _state.update {
                     it.copy(
                         selectedFiles = it.selectedFiles - selectedTrashIds.toSet(),
@@ -155,7 +155,7 @@ internal class TrashViewModel @Inject constructor(
                 )
             }.onFailure { error ->
                 if (batch.restored.isNotEmpty()) _state.update {
-                    it.copy(snackbarMessage = restoreSummaryMessage(batch.restored.size, batch.restored.count { output -> output.renamedForConflict }))
+                    it.copy(snackbarMessage = restoreSummaryMessage(batch.restored))
                 }
                 when (error) {
                     is DestinationRequiredException -> {
@@ -205,7 +205,7 @@ internal class TrashViewModel @Inject constructor(
                         selectedTrashIdsForDestination = emptyList(),
                         pendingDestinationPath = null,
                         pendingRestoreIds = emptyList(),
-                        snackbarMessage = restoreSummaryMessage(batch.restored.size, batch.restored.count { output -> output.renamedForConflict })
+                        snackbarMessage = restoreSummaryMessage(batch.restored)
                     )
                 }
                 loadTrashFiles()
@@ -218,7 +218,7 @@ internal class TrashViewModel @Inject constructor(
                 )
             }.onFailure { error ->
                 if (batch.restored.isNotEmpty()) _state.update {
-                    it.copy(snackbarMessage = restoreSummaryMessage(batch.restored.size, batch.restored.count { output -> output.renamedForConflict }))
+                    it.copy(snackbarMessage = restoreSummaryMessage(batch.restored))
                 }
                 recordOperation(
                     operationId,
@@ -458,18 +458,6 @@ internal class TrashViewModel @Inject constructor(
 
     fun dismissProperties() {
         _state.update { it.copy(isPropertiesVisible = false, properties = null) }
-    }
-
-    private fun restoreSummaryMessage(restoredCount: Int, conflictCount: Int): UiText {
-        return if (conflictCount > 0) {
-            UiText.PluralResource(
-                R.plurals.trash_restored_items_with_conflicts,
-                restoredCount,
-                listOf(restoredCount, conflictCount)
-            )
-        } else {
-            UiText.PluralResource(R.plurals.trash_restored_items, restoredCount, listOf(restoredCount))
-        }
     }
 
     private suspend fun recordOperation(

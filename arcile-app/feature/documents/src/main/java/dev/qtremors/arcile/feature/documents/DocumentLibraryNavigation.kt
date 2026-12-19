@@ -1,12 +1,12 @@
 package dev.qtremors.arcile.feature.documents
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.ArcileFeedbackEvent
 import dev.qtremors.arcile.core.ui.clipboardStoredFeedback
@@ -14,20 +14,27 @@ import dev.qtremors.arcile.core.storage.domain.ClipboardOperation
 import dev.qtremors.arcile.navigation.AppRoutes
 import dev.qtremors.arcile.core.ui.category.CategoryLibraryFileActionCallbacks
 import kotlinx.coroutines.launch
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 fun NavGraphBuilder.registerDocumentLibraryRoute(
     onNavigateBack: () -> Unit,
     onOpenFile: (FileModel, List<FileModel>) -> Unit,
     onOpenWith: (FileModel) -> Unit,
+    onOpenAs: (FileModel, dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit = { _, _ -> },
+    onSendToOnlyFiles: (List<String>) -> Unit = {},
     onShare: suspend (List<FileModel>) -> Boolean,
     onFeedback: (ArcileFeedbackEvent) -> Unit
 ) {
-    composable<AppRoutes.DocumentLibrary> {
+    depthComposable<AppRoutes.DocumentLibrary> {
         val viewModel = hiltViewModel<DocumentLibraryViewModel>()
         val state by viewModel.state.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
         LaunchedEffect(viewModel, onFeedback) {
             viewModel.feedbackEvents.collect(onFeedback)
+        }
+        LifecycleResumeEffect(viewModel) {
+            viewModel.onResumed()
+            onPauseOrDispose { }
         }
         DocumentLibraryScreen(
             state = state,
@@ -57,6 +64,10 @@ fun NavGraphBuilder.registerDocumentLibraryRoute(
             onOpenSelectionWith = {
                 state.allFiles.singleOrNull { it.reference in state.selectedPaths }?.let(onOpenWith)
             },
+            onOpenSelectionAs = { type ->
+                state.allFiles.singleOrNull { it.reference in state.selectedPaths }?.let { onOpenAs(it, type) }
+            },
+            onSendSelectionToOnlyFiles = { onSendToOnlyFiles(state.selectedPaths.toList()) },
             onClearError = viewModel::clearError,
             onFeedback = onFeedback,
             fileActions = CategoryLibraryFileActionCallbacks(

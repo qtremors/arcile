@@ -23,8 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
@@ -47,7 +45,6 @@ import dev.qtremors.arcile.core.storage.domain.FileListingPreferences
 import dev.qtremors.arcile.core.storage.domain.FileViewMode
 import dev.qtremors.arcile.core.storage.domain.FileSortOption
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.sheet
 import kotlin.math.floor
 import kotlin.math.max
@@ -68,6 +65,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.ButtonDefaults
 
 data class FileViewFilterOptions(
     val minDateMillis: Long? = null,
@@ -119,7 +118,7 @@ fun FileViewOptionsSheet(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
 
-    ModalBottomSheet(
+    ArcileModalSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = ExpressiveShapes.sheet
@@ -215,7 +214,7 @@ fun FileViewOptionsSheet(
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
-                                Slider(
+                                ArcileSlider(
                                     value = draftPreferences.listZoom,
                                     onValueChange = {
                                         draftPreferences = draftPreferences.copy(listZoom = it)
@@ -246,7 +245,7 @@ fun FileViewOptionsSheet(
                                     )
                                 }
                                 val maxIndex = max(1, gridOptions.size - 1).toFloat()
-                                Slider(
+                                ArcileSlider(
                                     value = selectedOptionIndex.toFloat().coerceIn(0f, maxIndex),
                                     onValueChange = { indexFloat ->
                                         val idx = indexFloat.roundToInt().coerceIn(0, gridOptions.size - 1)
@@ -312,35 +311,12 @@ fun FileViewOptionsSheet(
                         }
 
                         if (showFoldersFirst) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.large)
-                                    .bounceClickable {
-                                        draftPreferences = draftPreferences.copy(
-                                            foldersFirst = !draftPreferences.foldersFirst
-                                        )
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.sort_folders_first),
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.sort_folders_first_description),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                ExpressiveSwitch(
-                                    checked = draftPreferences.foldersFirst,
-                                    onCheckedChange = null
-                                )
-                            }
+                            ArcileToggleRow(
+                                title = stringResource(R.string.sort_folders_first),
+                                checked = draftPreferences.foldersFirst,
+                                onCheckedChange = { draftPreferences = draftPreferences.copy(foldersFirst = it) },
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
                         }
                     }
                 }
@@ -408,7 +384,7 @@ fun FileViewOptionsSheet(
                                 label = { Text(stringResource(R.string.filter_min_size)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
-                                shape = ExpressiveShapes.medium,
+                                shape = FieldShape,
                                 modifier = Modifier.weight(1f)
                             )
                             OutlinedTextField(
@@ -421,7 +397,7 @@ fun FileViewOptionsSheet(
                                 label = { Text(stringResource(R.string.filter_max_size)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
-                                shape = ExpressiveShapes.medium,
+                                shape = FieldShape,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -430,31 +406,12 @@ fun FileViewOptionsSheet(
 
                 // Scope Section
                 if (showApplyToSubfolders) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.large)
-                            .bounceClickable { applyToSubfolders = !applyToSubfolders }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.apply_to_folder_and_subfolders),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                text = stringResource(R.string.browser_layout_persistence_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        ExpressiveSwitch(
-                            checked = applyToSubfolders,
-                            onCheckedChange = null // Handled by Row click
-                        )
-                    }
+                    ArcileToggleRow(
+                        title = stringResource(R.string.apply_to_folder_and_subfolders),
+                        checked = applyToSubfolders,
+                        onCheckedChange = { applyToSubfolders = it },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    )
                 }
 
                 // Actions
@@ -465,7 +422,7 @@ fun FileViewOptionsSheet(
                 ) {
                     TextButton(
                         onClick = onDismiss,
-                        shape = ExpressiveShapes.medium
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.cancel))
                     }
@@ -475,7 +432,7 @@ fun FileViewOptionsSheet(
                             onApply(draftPreferences.normalized(), applyToSubfolders)
                             onDismiss()
                         },
-                        shape = ExpressiveShapes.medium
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.apply))
                     }

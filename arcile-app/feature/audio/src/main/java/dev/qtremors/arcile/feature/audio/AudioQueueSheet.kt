@@ -1,12 +1,14 @@
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.audio.AudioTextField
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
+import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,14 +27,25 @@ internal fun AudioQueueSheet(
     onRemoveTrack: (String) -> Unit,
     onClearQueue: () -> Unit,
     onSaveQueue: (String, List<String>) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    docked: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     var showSaveDialog by remember { mutableStateOf(false) }
-    dev.qtremors.arcile.core.ui.audio.AudioQueueSheet(
-        queue, currentMediaId, shuffleEnabled, onTrackClick, onMoveTrack, onRemoveTrack, onClearQueue, onDismiss,
-        artwork = { track, modifier -> AudioArtwork(track, modifier) },
-        onSaveQueue = { showSaveDialog = true }
-    )
+    if (docked) {
+        dev.qtremors.arcile.core.ui.audio.AudioQueuePanel(
+            queue, currentMediaId, shuffleEnabled, onTrackClick, onMoveTrack, onRemoveTrack, onClearQueue,
+            artwork = { track, artworkModifier -> AudioArtwork(track, artworkModifier) },
+            modifier = modifier,
+            onSaveQueue = { showSaveDialog = true }
+        )
+    } else {
+        dev.qtremors.arcile.core.ui.audio.AudioQueueSheet(
+            queue, currentMediaId, shuffleEnabled, onTrackClick, onMoveTrack, onRemoveTrack, onClearQueue, onDismiss,
+            artwork = { track, artworkModifier -> AudioArtwork(track, artworkModifier) },
+            onSaveQueue = { showSaveDialog = true }
+        )
+    }
     if (showSaveDialog) {
         var name by rememberSaveable { mutableStateOf("") }
         AlertDialog(
@@ -47,19 +60,16 @@ internal fun AudioQueueSheet(
                 )
             },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    text = stringResource(R.string.audio_save),
                     onClick = {
                         onSaveQueue(name.trim(), queue.map { it.file.reference })
                         showSaveDialog = false
                     },
                     enabled = name.isNotBlank()
-                ) { Text(stringResource(R.string.audio_save)) }
+                )
             },
-            dismissButton = {
-                TextButton(onClick = { showSaveDialog = false }) {
-                    Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { showSaveDialog = false }) }
         )
     }
 }

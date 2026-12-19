@@ -22,6 +22,8 @@ internal data class GallerySelectionActions(
     val share: () -> Unit,
     val openWith: () -> Unit,
     val openProperties: () -> Unit,
+    val openAs: (dev.qtremors.arcile.core.storage.domain.FileOpenAsType) -> Unit = {},
+    val sendToOnlyFiles: () -> Unit = {},
     val dismissProperties: () -> Unit
 )
 

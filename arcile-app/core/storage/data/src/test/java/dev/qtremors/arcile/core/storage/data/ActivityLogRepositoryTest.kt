@@ -69,6 +69,30 @@ class ActivityLogRepositoryTest {
     }
 
     @Test
+    fun `reloading the same folder moves the visit up instead of repeating it`() = runBlocking {
+        val target = "/storage/emulated/0/Target"
+        repository.recordFolderOpened(target, "primary")
+        repository.upsertFileOperation(operation("rename", ActivityLogOperationStatus.COMPLETED))
+        repository.recordFolderOpened(target, "primary")
+        repository.recordFolderOpened("/storage/emulated/0/Target/Inner", "primary")
+        repository.recordFolderOpened(target, "primary")
+
+        val entries = repository.entries.first()
+
+        // The refresh after the rename folded into the first visit; coming back from Inner is a new one.
+        assertEquals(
+            listOf(target, "/storage/emulated/0/Target/Inner", target, "rename"),
+            entries.map {
+                when (it) {
+                    is ActivityLogEntry.FolderOpened -> it.path
+                    is ActivityLogEntry.FileOperation -> it.operationId
+                    else -> it.id
+                }
+            }
+        )
+    }
+
+    @Test
     fun `opened files are recorded in history`() = runBlocking {
         repository.recordFileOpened("/storage/emulated/0/Pictures/photo.jpg")
 
@@ -85,6 +109,16 @@ class ActivityLogRepositoryTest {
 
         assertEquals(ActivityLogPage.IMAGE_VIEWER, entry.page)
         assertEquals("photo.jpg", entry.detail)
+    }
+
+    @Test
+    fun `home and the activity page itself are not recorded as visits`() = runBlocking {
+        repository.recordPageVisited(ActivityLogPage.HOME)
+        repository.recordPageVisited(ActivityLogPage.ACTIVITY)
+        repository.recordPageVisited(ActivityLogPage.SETTINGS)
+
+        val entry = repository.entries.first().single() as ActivityLogEntry.PageVisited
+        assertEquals(ActivityLogPage.SETTINGS, entry.page)
     }
 
     @Test

@@ -33,6 +33,9 @@ val ExpressiveShapes = Shapes(
 )
 
 // Custom expressive shape variants for unique components
+/** Every text field's shape: 16 dp corners, never Material's 4 dp default. Search fields are pills. */
+val FieldShape = RoundedCornerShape(16.dp)
+
 val ExpressiveCutShape = CutCornerShape(topStart = 24.dp, bottomEnd = 24.dp)
 val ExpressiveAsymmetricShape = RoundedCornerShape(topStart = 32.dp, bottomStart = 8.dp, topEnd = 32.dp, bottomEnd = 32.dp)
 

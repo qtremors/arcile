@@ -40,7 +40,8 @@ class FakeBulkFileOperationCoordinator : BulkFileOperationCoordinator {
         archiveCompressionLevel: ArchiveCompressionLevel?,
         importItems: List<SaveToArcileImportItem>,
         presentationOwnerId: String?,
-        clipboardSessionId: String?
+        clipboardSessionId: String?,
+        renames: Map<String, String>
     ): Boolean {
         if (!startResult) return false
         val request = BulkFileOperationRequest(
@@ -57,7 +58,8 @@ class FakeBulkFileOperationCoordinator : BulkFileOperationCoordinator {
             archivePassword = archivePassword,
             archiveNameEncoding = archiveNameEncoding,
             archiveCompressionLevel = archiveCompressionLevel,
-            importItems = importItems
+            importItems = importItems,
+            renames = renames
         )
         startedRequests += request
         _activeRequest.value = request

@@ -1,9 +1,13 @@
 package dev.qtremors.arcile.feature.browser.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -20,15 +23,17 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -58,8 +63,6 @@ import dev.qtremors.arcile.core.ui.rememberDateOnlyFormatter
 import dev.qtremors.arcile.core.ui.scrollbar.ArcileFastScrollbar
 import dev.qtremors.arcile.core.ui.scrollbar.LazyGridScrollbarState
 import dev.qtremors.arcile.core.ui.scrollbar.LazyListScrollbarState
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.ui.theme.spacing
 import java.util.Date
 
@@ -92,7 +95,8 @@ internal fun BrowserContent(
     onSwitchCategoryFolderTab: (Int) -> Unit,
     onWorkspaceSwipe: (Int) -> Unit,
     onGridSizeChange: (Float) -> Unit,
-    onGridSizeFinalized: (Float) -> Unit
+    onGridSizeFinalized: (Float) -> Unit,
+    onRequestArchivePassword: () -> Unit = {}
 ) {
     val categoryFolderTabs = state.displayState.categoryFolderTabs
     val selectedCategoryFolderTabIndex = state.displayState.selectedCategoryFolderTabIndex
@@ -115,6 +119,7 @@ internal fun BrowserContent(
             if (state.archiveContext != null) {
                 ArchiveBreadcrumbs(
                     archiveName = state.archiveContext.archiveName,
+                    archivePath = state.archiveContext.archivePath,
                     entryPrefix = state.archiveContext.entryPrefix,
                     onArchiveRootClick = { navigationIntents.onNavigateTo(state.archiveContext.archivePath) },
                     onEntryClick = {
@@ -231,7 +236,8 @@ internal fun BrowserContent(
                         navigationIntents = navigationIntents,
                         selectionIntents = selectionIntents,
                         onGridSizeChange = onGridSizeChange,
-                        onGridSizeFinalized = onGridSizeFinalized
+                        onGridSizeFinalized = onGridSizeFinalized,
+                        onRequestArchivePassword = onRequestArchivePassword
                     )
                 }
             }
@@ -239,50 +245,32 @@ internal fun BrowserContent(
     }
 }
 
+/** The archive is the root crumb and each entry folder inside it follows, the same as a folder path. */
 @Composable
 private fun ArchiveBreadcrumbs(
     archiveName: String,
+    archivePath: String,
     entryPrefix: String?,
     onArchiveRootClick: () -> Unit,
     onEntryClick: (String) -> Unit
 ) {
-    val segments = entryPrefix
-        ?.trim('/')
-        ?.split('/')
-        ?.filter { it.isNotBlank() }
-        .orEmpty()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = archiveName,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .clip(ExpressiveShapes.medium)
-                .bounceClickable(onClick = onArchiveRootClick)
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-        )
-        var running = ""
-        segments.forEach { segment ->
-            Text("/", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            running = if (running.isBlank()) segment else "$running/$segment"
-            val target = running
-            Text(
-                text = segment,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(ExpressiveShapes.medium)
-                    .bounceClickable { onEntryClick(target) }
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
+    val segments = remember(entryPrefix) {
+        val names = entryPrefix
+            ?.trim('/')
+            ?.split('/')
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
+        names.runningReduce { running, segment -> "$running/$segment" }
+            .mapIndexed { index, prefix -> names[index] to prefix }
     }
+    Breadcrumbs(
+        rootLabel = archiveName,
+        rootKey = archivePath,
+        segments = segments,
+        onSegmentClick = { key ->
+            if (key == archivePath) onArchiveRootClick() else onEntryClick(key)
+        }
+    )
 }
 
 @Composable
@@ -333,6 +321,11 @@ private fun BrowserSearchResults(
             searchIntents.onClearSearch()
             navigationIntents.onOpenFile(path)
         }
+        val locationLabel: ((FileModel) -> String?)? = if (state.archiveContext == null) {
+            { file -> searchResultLocation(file.absolutePath, state.currentPath, state.storageVolumes) }
+        } else {
+            null
+        }
         val navigateToSearchResult: (String) -> Unit = { path ->
             onShowSearchBarChange(false)
             searchIntents.onClearSearch()
@@ -344,20 +337,22 @@ private fun BrowserSearchResults(
                     files = sortedSearchResults,
                     selectedFiles = state.selectedFiles,
                     onNavigateTo = navigateToSearchResult,
-                    onOpenFile = if (state.archiveContext == null) openSearchResult else { _ -> },
+                    onOpenFile = openSearchResult,
                     onToggleSelection = selectionIntents.onToggleSelection,
                     onSelectMultiple = selectionIntents.onSelectMultiple,
                     gridState = searchGridState,
+                    folderStatsByPath = state.folderStatsByPath,
                     minCellSize = currentPresentation.gridMinCellSize.dp,
                     presentation = FileItemPresentation(
                         showThumbnails = currentPresentation.showThumbnails,
-                        openFileFromThumbnailInSelectionMode = state.archiveContext == null
+                        openFileFromThumbnailInSelectionMode = state.archiveContext == null,
+                        locationLabel = locationLabel
                     ),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        start = 8.dp,
+                        start = 16.dp,
                         top = 8.dp,
-                        end = 8.dp,
+                        end = 16.dp,
                         bottom = bottomPadding
                     )
                 )
@@ -366,14 +361,16 @@ private fun BrowserSearchResults(
                     files = sortedSearchResults,
                     selectedFiles = state.selectedFiles,
                     onNavigateTo = navigateToSearchResult,
-                    onOpenFile = if (state.archiveContext == null) openSearchResult else { _ -> },
+                    onOpenFile = openSearchResult,
                     onToggleSelection = selectionIntents.onToggleSelection,
                     onSelectMultiple = selectionIntents.onSelectMultiple,
                     listState = searchListState,
+                    folderStatsByPath = state.folderStatsByPath,
                     presentation = FileItemPresentation(
                         zoom = currentPresentation.listZoom,
                         showThumbnails = currentPresentation.showThumbnails,
-                        openFileFromThumbnailInSelectionMode = state.archiveContext == null
+                        openFileFromThumbnailInSelectionMode = state.archiveContext == null,
+                        locationLabel = locationLabel
                     ),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding)
@@ -412,7 +409,8 @@ private fun BrowserListingContent(
     navigationIntents: BrowserNavigationIntents,
     selectionIntents: BrowserSelectionIntents,
     onGridSizeChange: (Float) -> Unit,
-    onGridSizeFinalized: (Float) -> Unit
+    onGridSizeFinalized: (Float) -> Unit,
+    onRequestArchivePassword: () -> Unit
 ) {
     val currentGridCellSize = rememberUpdatedState(currentPresentation.gridMinCellSize)
     val currentGridSizeChange = rememberUpdatedState(onGridSizeChange)
@@ -436,49 +434,95 @@ private fun BrowserListingContent(
                 end = scaffoldPadding.calculateRightPadding(layoutDirection)
             )
         )
+    } else if (displayedFiles.isEmpty() && !state.isLoading && state.archiveContext?.locked == true) {
+        EmptyState(
+            variant = EmptyStateVariant.Archive,
+            title = stringResource(R.string.archive_locked_title),
+            description = stringResource(R.string.archive_password_description),
+            action = {
+                Button(onClick = onRequestArchivePassword, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(R.string.archive_enter_password))
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+    } else if (displayedFiles.isEmpty() && !state.isLoading && state.archiveContext?.unreadable == true) {
+        EmptyState(
+            variant = EmptyStateVariant.Archive,
+            title = stringResource(R.string.archive_unreadable_title),
+            description = stringResource(R.string.archive_unreadable_description),
+            // As in the viewers: another app may read what this one can't. A nested archive is a
+            // private staged copy, so it has nothing to hand over.
+            action = state.archiveContext.takeIf { it.nestedInPath == null }?.let { archive ->
+                {
+                    Button(
+                        onClick = dev.qtremors.arcile.core.ui.withTapHaptic {
+                            selectionIntents.onOpenSelectedWith(archive.archivePath)
+                        },
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.viewer_open_with))
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+    } else if (displayedFiles.isEmpty() && !state.isLoading && state.archiveContext != null) {
+        // An archive can't take new files, so the folder state's + hint would mislead.
+        EmptyState(variant = EmptyStateVariant.Archive, modifier = Modifier.fillMaxSize())
     } else if (displayedFiles.isEmpty() && !state.isLoading) {
         EmptyState(
             variant = EmptyStateVariant.Folder,
             title = stringResource(R.string.empty_directory),
-            description = if (state.isCategoryScreen && state.selectedFolderTabPath != null) {
-                stringResource(R.string.empty_folder_tab_description)
-            } else {
-                stringResource(R.string.empty_directory_description)
+            description = when {
+                state.isCategoryScreen && state.selectedFolderTabPath != null ->
+                    stringResource(R.string.empty_folder_tab_description)
+                // The + button gives way to Paste while something is copied.
+                state.clipboardState != null -> stringResource(R.string.empty_directory_paste_description)
+                else -> stringResource(R.string.empty_directory_description)
             },
             modifier = Modifier.fillMaxSize()
         )
     } else if (state.browserViewMode == FileViewMode.GRID) {
         Box(modifier = Modifier.fillMaxSize()) {
-            FileGridRows(
-                rows = state.displayState.visibleGridRows,
-                selectedFiles = state.selectedFiles,
-                highlightedPath = highlightedPath,
-                onNavigateTo = { file -> navigationIntents.onNavigateTo(file.reference) },
-                onOpenFile = if (state.archiveContext == null) navigationIntents.onOpenFile else { _ -> },
-                onToggleSelection = selectionIntents.onToggleSelection,
-                onSelectMultiple = selectionIntents.onSelectMultiple,
-                presentation = FileItemPresentation(
-                    showThumbnails = currentPresentation.showThumbnails,
-                    thumbnailLoadingPaused = state.activeFileOperation?.terminalStatus == null &&
-                        state.activeFileOperation != null,
-                    openFileFromThumbnailInSelectionMode = state.archiveContext == null
-                ),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pinchToResizeGrid(
-                        currentCellSize = currentGridCellSize,
-                        onSizeChanged = currentGridSizeChange,
-                        onSizeFinalized = currentGridSizeFinalized
+            // A new folder, or rows arriving for an empty one, gets a fresh list: old rows vanish instead of
+            // fading out and the new page lands without fading in from blank.
+            key(state.currentPath, state.displayState.visibleGridRows.isEmpty()) {
+                FileGridRows(
+                    rows = state.displayState.visibleGridRows,
+                    selectedFiles = state.selectedFiles,
+                    highlightedPath = highlightedPath,
+                    onNavigateTo = { file -> navigationIntents.onNavigateTo(file.reference) },
+                    onOpenFile = navigationIntents.onOpenFile,
+                    onToggleSelection = selectionIntents.onToggleSelection,
+                    onSelectMultiple = selectionIntents.onSelectMultiple,
+                    presentation = FileItemPresentation(
+                        showThumbnails = currentPresentation.showThumbnails,
+                        thumbnailLoadingPaused = state.activeFileOperation?.terminalStatus == null &&
+                            state.activeFileOperation != null,
+                        openFileFromThumbnailInSelectionMode = state.archiveContext == null
                     ),
-                gridState = gridState,
-                minCellSize = currentPresentation.gridMinCellSize.dp,
-                contentPadding = PaddingValues(
-                    top = 8.dp,
-                    bottom = bottomContentPadding,
-                    start = 8.dp,
-                    end = 8.dp
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pinchToResizeGrid(
+                            currentCellSize = currentGridCellSize,
+                            onSizeChanged = currentGridSizeChange,
+                            onSizeFinalized = currentGridSizeFinalized,
+                            horizontalPaddingDp = 32f
+                        ),
+                    gridState = gridState,
+                    minCellSize = currentPresentation.gridMinCellSize.dp,
+                    // The page's 16 dp gutter, so tiles line up with the title and breadcrumbs.
+                    contentPadding = PaddingValues(
+                        top = 8.dp,
+                        bottom = bottomContentPadding,
+                        start = 16.dp,
+                        end = 16.dp
+                    )
                 )
-            )
+            }
             val formatter = rememberDateOnlyFormatter()
             ArcileFastScrollbar(
                 scrollbarState = LazyGridScrollbarState(gridState),
@@ -492,28 +536,32 @@ private fun BrowserListingContent(
         }
     } else {
         Box(modifier = Modifier.fillMaxSize()) {
-            FileListRows(
-                rows = state.displayState.visibleListRows,
-                selectedFiles = state.selectedFiles,
-                highlightedPath = highlightedPath,
-                onNavigateTo = { file -> navigationIntents.onNavigateTo(file.reference) },
-                onOpenFile = if (state.archiveContext == null) navigationIntents.onOpenFile else { _ -> },
-                onToggleSelection = selectionIntents.onToggleSelection,
-                onSelectMultiple = selectionIntents.onSelectMultiple,
-                presentation = FileItemPresentation(
-                    zoom = state.browserListZoom,
-                    showThumbnails = currentPresentation.showThumbnails,
-                    thumbnailLoadingPaused = state.activeFileOperation?.terminalStatus == null &&
-                        state.activeFileOperation != null,
-                    openFileFromThumbnailInSelectionMode = state.archiveContext == null
-                ),
-                modifier = Modifier.fillMaxSize(),
-                listState = listState,
-                contentPadding = PaddingValues(
-                    top = 8.dp,
-                    bottom = bottomContentPadding
+            // A new folder, or rows arriving for an empty one, gets a fresh list: old rows vanish instead of
+            // fading out and the new page lands without fading in from blank.
+            key(state.currentPath, state.displayState.visibleListRows.isEmpty()) {
+                FileListRows(
+                    rows = state.displayState.visibleListRows,
+                    selectedFiles = state.selectedFiles,
+                    highlightedPath = highlightedPath,
+                    onNavigateTo = { file -> navigationIntents.onNavigateTo(file.reference) },
+                    onOpenFile = navigationIntents.onOpenFile,
+                    onToggleSelection = selectionIntents.onToggleSelection,
+                    onSelectMultiple = selectionIntents.onSelectMultiple,
+                    presentation = FileItemPresentation(
+                        zoom = state.browserListZoom,
+                        showThumbnails = currentPresentation.showThumbnails,
+                        thumbnailLoadingPaused = state.activeFileOperation?.terminalStatus == null &&
+                            state.activeFileOperation != null,
+                        openFileFromThumbnailInSelectionMode = state.archiveContext == null
+                    ),
+                    modifier = Modifier.fillMaxSize(),
+                    listState = listState,
+                    contentPadding = PaddingValues(
+                        top = 8.dp,
+                        bottom = bottomContentPadding
+                    )
                 )
-            )
+            }
             val formatter = rememberDateOnlyFormatter()
             ArcileFastScrollbar(
                 scrollbarState = LazyListScrollbarState(listState),

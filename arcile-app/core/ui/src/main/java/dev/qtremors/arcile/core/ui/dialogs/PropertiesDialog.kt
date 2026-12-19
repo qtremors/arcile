@@ -2,6 +2,7 @@ package dev.qtremors.arcile.core.ui.dialogs
 
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,28 +11,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,14 +40,16 @@ import dev.qtremors.arcile.core.storage.domain.PropertiesAccessStatus
 import dev.qtremors.arcile.core.presentation.PropertiesUiModel
 import dev.qtremors.arcile.core.ui.metadata.VisualMediaMetadata
 import dev.qtremors.arcile.core.ui.metadata.MediaMetadataSectionHeader
+import dev.qtremors.arcile.core.ui.metadata.cameraMetadataRows
+import dev.qtremors.arcile.core.ui.metadata.locationMetadataRows
 import dev.qtremors.arcile.core.ui.metadata.SharedImageMetadataReader
 import dev.qtremors.arcile.core.ui.metadata.formatMediaResolution
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
 import java.util.Date
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PropertiesDialog(
     properties: PropertiesUiModel?,
@@ -88,8 +89,7 @@ fun PropertiesDialog(
                 .fillMaxWidth(0.94f)
                 .widthIn(max = 560.dp),
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             Column(
                 modifier = Modifier.padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 10.dp)
@@ -101,11 +101,17 @@ fun PropertiesDialog(
                 )
 
                 if (isLoading && properties == null) {
-                    Text(
-                        text = stringResource(R.string.properties_loading),
-                        modifier = Modifier.padding(vertical = 20.dp),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    val loadingLabel = stringResource(R.string.properties_loading)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        LoadingIndicator(
+                            modifier = Modifier.semantics { contentDescription = loadingLabel }
+                        )
+                    }
                 } else {
                     val model = properties ?: return@Column
                     val isPartialTotal = model.accessStatus != PropertiesAccessStatus.Full
@@ -114,7 +120,8 @@ fun PropertiesDialog(
                     } else {
                         formatFileSize(context, model.totalBytes)
                     }
-                    val modifiedText = model.newestModifiedAt?.let { DateFormat.getDateTimeInstance().format(Date(it)) }
+                    val dateTimeFormatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
+                    val modifiedText = model.newestModifiedAt?.let { dateTimeFormatter.format(Date(it)) }
 
                     Column(
                         modifier = Modifier
@@ -126,9 +133,15 @@ fun PropertiesDialog(
                     ) {
                         MediaMetadataSectionHeader(title = stringResource(R.string.viewer_metadata_file_information))
                         PropertiesRow(stringResource(R.string.properties_name), model.title)
-                        PropertiesRow(stringResource(R.string.properties_location), model.pathSummary)
+                        PropertiesRow(
+                            stringResource(R.string.properties_location),
+                            // Location is the folder for every selection; the name sits in the row above.
+                            if (model.isSingleItem) java.io.File(model.pathSummary).parent ?: model.pathSummary else model.pathSummary
+                        )
                         modifiedText?.let { PropertiesRow(stringResource(R.string.properties_modified), it) }
-                        imageMetadata?.dateTaken?.let { PropertiesRow(stringResource(R.string.viewer_metadata_label_date_taken), it) }
+                        imageMetadata?.dateTaken
+                            ?.let { dev.qtremors.arcile.core.ui.metadata.formatMediaDate(it) { millis -> dateTimeFormatter.format(Date(millis)) } }
+                            ?.let { PropertiesRow(stringResource(R.string.viewer_metadata_label_date_taken), it) }
                         imageMetadata?.let { metadata ->
                             formatMediaResolution(metadata.width, metadata.height)?.let {
                                 PropertiesRow(stringResource(R.string.viewer_metadata_label_resolution), it)
@@ -171,18 +184,18 @@ fun PropertiesDialog(
                         model.mimeTypeSummary?.let { PropertiesRow(stringResource(R.string.properties_type), it) }
                         model.extensionSummary?.let { PropertiesRow(stringResource(R.string.properties_extension), it.uppercase()) }
                         model.archiveSummary?.let { archive ->
-                            PropertiesRow("Archive format", archive.format.displayName)
-                            PropertiesRow("Archive entries", archive.entryCount.toString())
-                            PropertiesRow("Archive files", archive.fileCount.toString())
-                            PropertiesRow("Archive folders", archive.folderCount.toString())
-                            PropertiesRow("Uncompressed size", formatFileSize(context, archive.totalUncompressedSize))
+                            PropertiesRow(stringResource(R.string.properties_archive_format), archive.format.displayName)
+                            PropertiesRow(stringResource(R.string.properties_archive_entries), archive.entryCount.toString())
+                            PropertiesRow(stringResource(R.string.properties_archive_files), archive.fileCount.toString())
+                            PropertiesRow(stringResource(R.string.properties_archive_folders), archive.folderCount.toString())
+                            PropertiesRow(stringResource(R.string.properties_uncompressed_size), formatFileSize(context, archive.totalUncompressedSize))
                             archive.compressionRatio?.let {
-                                PropertiesRow("Compression ratio", "${(it * 100).toInt()}%")
+                                PropertiesRow(stringResource(R.string.properties_compression_ratio), stringResource(R.string.properties_percent_value, (it * 100).toInt()))
                             }
                         }
                         if (!model.isSingleItem) {
                             model.oldestModifiedAt?.let {
-                                PropertiesRow(stringResource(R.string.properties_oldest_modified), DateFormat.getDateTimeInstance().format(Date(it)))
+                                PropertiesRow(stringResource(R.string.properties_oldest_modified), dateTimeFormatter.format(Date(it)))
                             }
                         }
                         if (model.hiddenCount > 0) {
@@ -213,19 +226,7 @@ fun PropertiesDialog(
                         .padding(top = 8.dp),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    FilledTonalButton(
-                        onClick = onDismiss,
-                        shape = ExpressiveShapes.medium,
-                        modifier = Modifier.bounceClickable(onClick = onDismiss)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.ok))
-                    }
+                    DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.ok))
                 }
             }
         }
@@ -238,36 +239,18 @@ private fun ImageExifSections(
     cameraTitle: String,
     locationTitle: String
 ) {
-    if (metadata == null) return
-    val hasCamera = metadata.cameraMaker != null ||
-        metadata.cameraModel != null ||
-        metadata.lensModel != null ||
-        metadata.iso != null ||
-        metadata.exposureTime != null ||
-        metadata.fNumber != null ||
-        metadata.focalLength != null ||
-        metadata.whiteBalance != null ||
-        metadata.flash != null
-    if (hasCamera) {
+    val cameraRows = cameraMetadataRows(metadata)
+    if (cameraRows.isNotEmpty()) {
         Spacer(modifier = Modifier.height(10.dp))
         MediaMetadataSectionHeader(title = cameraTitle)
-        if (metadata.cameraMaker != null || metadata.cameraModel != null) {
-            PropertiesRow("Device", listOfNotNull(metadata.cameraMaker, metadata.cameraModel).joinToString(" "))
-        }
-        metadata.lensModel?.let { PropertiesRow("Lens", it) }
-        metadata.exposureTime?.let { PropertiesRow("Exposure Time", it) }
-        metadata.fNumber?.let { PropertiesRow("Aperture", "f/$it") }
-        metadata.iso?.let { PropertiesRow("ISO", it.toString()) }
-        metadata.focalLength?.let { PropertiesRow("Focal Length", "$it mm") }
-        metadata.whiteBalance?.let { PropertiesRow("White Balance", it) }
-        metadata.flash?.let { PropertiesRow("Flash", it) }
+        cameraRows.forEach { PropertiesRow(it.label, it.value) }
     }
 
-    if (metadata.latitude != null && metadata.longitude != null) {
+    val locationRows = locationMetadataRows(metadata)
+    if (locationRows.isNotEmpty()) {
         Spacer(modifier = Modifier.height(10.dp))
         MediaMetadataSectionHeader(title = locationTitle)
-        PropertiesRow("Coordinates", "${metadata.latitude}, ${metadata.longitude}")
-        metadata.altitude?.let { PropertiesRow("Altitude", "$it m") }
+        locationRows.forEach { PropertiesRow(it.label, it.value) }
     }
 }
 
@@ -292,11 +275,13 @@ private fun PropertiesRow(label: String, value: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(0.34f)
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.66f)
-        )
+        // Values can be selected and copied, a path above all.
+        androidx.compose.foundation.text.selection.SelectionContainer(modifier = Modifier.weight(0.66f)) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }

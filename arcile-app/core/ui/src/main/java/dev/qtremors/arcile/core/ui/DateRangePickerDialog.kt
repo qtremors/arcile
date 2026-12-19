@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import dev.qtremors.arcile.core.ui.dialogs.Dialog
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import androidx.compose.material3.ButtonDefaults
 
 internal object DateRangeDialogTestTags {
     const val Content = "date_range_dialog_content"
@@ -83,9 +85,8 @@ internal fun DateRangePickerDialog(
                 modifier = Modifier
                     .fillMaxWidth(0.9f)
                     .heightIn(max = minOf(maxHeight, 580.dp)),
-                shape = ExpressiveShapes.large,
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 6.dp
+                shape = ExpressiveShapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -112,22 +113,22 @@ internal fun DateRangePickerDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(
-                            onClick = onDismiss,
-                            shape = ExpressiveShapes.medium
+                            onClick = withTapHaptic(onDismiss),
+                            shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                         ) {
-                            Text(stringResource(android.R.string.cancel))
+                            Text(stringResource(R.string.cancel))
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        TextButton(
-                            onClick = {
+                        FilledTonalButton(
+                            onClick = withTapHaptic {
                                 onConfirm(
                                     pickerState.selectedStartDateMillis,
                                     pickerState.selectedEndDateMillis
                                 )
                             },
-                            shape = ExpressiveShapes.medium
+                            shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                         ) {
-                            Text(stringResource(android.R.string.ok))
+                            Text(stringResource(R.string.ok))
                         }
                     }
                 }

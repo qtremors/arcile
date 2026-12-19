@@ -1,5 +1,11 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.filled.Restore
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.platform.LocalContext
 import dev.qtremors.arcile.core.ui.ArcileTopBar
@@ -10,74 +16,35 @@ import dev.qtremors.arcile.core.ui.TopBarAction
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
-import android.content.ClipData
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import dev.qtremors.arcile.core.ui.dialogs.CreateFileDialog
 import dev.qtremors.arcile.core.ui.dialogs.CreateFolderDialog
 import dev.qtremors.arcile.core.ui.dialogs.CreateSyntheticFileDialog
 import dev.qtremors.arcile.core.ui.dialogs.RenameDialog
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.dialogs.OpenAsDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -91,22 +58,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import dev.qtremors.arcile.core.ui.theme.spacing
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.FileOpenAsType
 import dev.qtremors.arcile.core.storage.domain.FileOpenBehavior
-import dev.qtremors.arcile.core.storage.domain.StorageNodeCapabilities
-import dev.qtremors.arcile.core.storage.domain.StorageNodeRef
-import dev.qtremors.arcile.core.ui.lists.FileGrid
-import dev.qtremors.arcile.core.ui.lists.FileItemPresentation
-import dev.qtremors.arcile.core.ui.lists.FileList
 import dev.qtremors.arcile.core.ui.video.VideoPlaybackSession
 import dev.qtremors.arcile.core.ui.menus.ExpandableFabMenu
 import dev.qtremors.arcile.core.ui.menus.FabMenuItem
@@ -122,25 +82,16 @@ import dev.qtremors.arcile.core.ui.ExpressiveFilterChip
 import dev.qtremors.arcile.core.ui.lists.ActiveFiltersRow
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.EmptyState
-import dev.qtremors.arcile.core.ui.EmptyStateVariant
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.graphicsLayer
-import dev.qtremors.arcile.core.vault.domain.VaultBiometricChallenge
 import dev.qtremors.arcile.core.vault.domain.VaultExternalGrant
-import dev.qtremors.arcile.core.vault.domain.VaultHealthMode
 import dev.qtremors.arcile.core.vault.domain.VaultId
-import dev.qtremors.arcile.core.vault.domain.VaultImportState
 import dev.qtremors.arcile.core.vault.domain.VaultNodeMetadata
-import dev.qtremors.arcile.core.vault.domain.VaultSortDirection
-import dev.qtremors.arcile.core.vault.domain.VaultSortField
 import dev.qtremors.arcile.core.vault.domain.VaultSummary
-import java.text.DateFormat
 import kotlinx.coroutines.flow.collect
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 internal enum class CreateItemKind { FOLDER, FILE, SYNTHETIC }
 internal enum class ExternalAction { SHARE, OPEN_WITH }
@@ -284,7 +235,8 @@ private fun OnlyFilesScreen(
             ))
         } else state.message?.let { message ->
             val output = state.completedArchive
-            feedbackSeverity = ArcileFeedbackSeverity.Info
+            // A finished archive or extraction is a success; other plain messages are notices.
+            feedbackSeverity = if (output != null) ArcileFeedbackSeverity.Success else ArcileFeedbackSeverity.Info
             snackbarHost.showArcileFeedback(feedbackContext, ArcileFeedbackEvent(
                 message = UiText.Dynamic(message),
                 actionLabel = output?.let { UiText.Dynamic(revealLabel) },
@@ -345,7 +297,17 @@ private fun OnlyFilesScreen(
 
     ArcileScreenScaffold(
         modifier = predictiveBackModifier.arcileTopAppBarNestedScroll(scrollBehavior),
-        snackbarHost = { ArcileSnackbarHost(snackbarHost, severityFor = { feedbackSeverity }) },
+        snackbarHost = {
+            // The selection, paste and progress toolbars float over the content; keep feedback above them.
+            val toolbarShown = state.selectedNodeIds.isNotEmpty() || (state.selectedVaultId != null && state.clipboard != null) ||
+                state.transferProgress != null || state.archiveProgress != null
+            ArcileSnackbarHost(
+                snackbarHost,
+                if (toolbarShown) Modifier.navigationBarsPadding().padding(bottom = MaterialTheme.spacing.toolbarBottomGap + 16.dp)
+                else Modifier,
+                severityFor = { feedbackSeverity }
+            )
+        },
         topBar = { Column {
             if (showSearch && state.selectedVault != null && state.selectedNodeIds.isEmpty() && !state.workspace.switching) {
                 Column {
@@ -367,7 +329,7 @@ private fun OnlyFilesScreen(
                             },
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        if (scopeLabel != null) TextButton(onClick = viewModel::clearSearchScope) {
+                        if (scopeLabel != null) TextButton(onClick = withTapHaptic(viewModel::clearSearchScope), shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(R.string.onlyfiles_clear_scope))
                         }
                     }
@@ -395,9 +357,9 @@ private fun OnlyFilesScreen(
                             if (state.browserImportCount > 0) R.string.onlyfiles_choose_import_vault else R.string.onlyfiles_title
                         ),
                     selectionCount = selected.size,
-                    selectedSize = selected.takeIf { it.isNotEmpty() }?.let {
-                        formatBytes(LocalContext.current, it.sumOf(VaultNodeMetadata::sizeBytes))
-                    },
+                    selectedSize = rememberVaultSelectionBytes(selected, viewModel)
+                        ?.takeIf { selected.isNotEmpty() }
+                        ?.let { formatBytes(LocalContext.current, it) },
                     scrollBehavior = scrollBehavior,
                     options = ArcileTopBarOptions(
                         showBackArrow = true,
@@ -441,7 +403,6 @@ private fun OnlyFilesScreen(
             ) ExpandableFabMenu(
                 isExpanded = fabExpanded,
                 onToggleExpand = { fabExpanded = !fabExpanded },
-                fabIconRotation = if (fabExpanded) 45f else 0f,
                 items = if (state.selectedVault == null) {
                     listOf(
                         FabMenuItem(stringResource(R.string.onlyfiles_create), Icons.Default.Lock, onClick = {
@@ -450,7 +411,7 @@ private fun OnlyFilesScreen(
                         FabMenuItem(stringResource(R.string.onlyfiles_add_existing), Icons.Outlined.FolderOpen, onClick = {
                             fabExpanded = false; viewModel.beginAttachVault()
                         }),
-                        FabMenuItem(stringResource(R.string.onlyfiles_restore_backup), Icons.Outlined.FolderOpen, onClick = {
+                        FabMenuItem(stringResource(R.string.onlyfiles_restore_backup), Icons.Default.Restore, onClick = {
                             fabExpanded = false; viewModel.beginRestoreBackup()
                         })
                     )
@@ -459,7 +420,7 @@ private fun OnlyFilesScreen(
                         FabMenuItem(stringResource(R.string.onlyfiles_import_files), Icons.Default.UploadFile, onClick = {
                             fabExpanded = false; onImportFiles()
                         }),
-                        FabMenuItem(stringResource(R.string.onlyfiles_move_into_vault), Icons.Default.UploadFile, onClick = {
+                        FabMenuItem(stringResource(R.string.onlyfiles_move_into_vault), Icons.AutoMirrored.Filled.DriveFileMove, onClick = {
                             fabExpanded = false; viewModel.beginLocalMoveIntoVault()
                         }),
                         FabMenuItem(stringResource(R.string.onlyfiles_import_folder), Icons.Outlined.FolderOpen, onClick = {
@@ -468,10 +429,10 @@ private fun OnlyFilesScreen(
                         FabMenuItem(stringResource(R.string.onlyfiles_new_folder), Icons.Default.CreateNewFolder, onClick = {
                             fabExpanded = false; createItem = CreateItemKind.FOLDER
                         }),
-                        FabMenuItem(stringResource(R.string.onlyfiles_new_item), Icons.Default.Description, onClick = {
+                        FabMenuItem(stringResource(dev.qtremors.arcile.core.ui.R.string.new_file), Icons.AutoMirrored.Filled.InsertDriveFile, onClick = {
                             fabExpanded = false; createItem = CreateItemKind.FILE
                         }),
-                        FabMenuItem(stringResource(dev.qtremors.arcile.core.ui.R.string.title_create_synthetic_file), Icons.Default.Description, onClick = {
+                        FabMenuItem(stringResource(dev.qtremors.arcile.core.ui.R.string.new_synthetic_file), Icons.Default.Extension, onClick = {
                             fabExpanded = false; createItem = CreateItemKind.SYNTHETIC
                         })
                     )
@@ -535,7 +496,7 @@ private fun OnlyFilesScreen(
                     onOpenWith = { externalRequest = ExternalRequest(ExternalAction.OPEN_WITH, selected) },
                     onOpenAs = { openAsNode = selected.singleOrNull() },
                     onPreviewImages = selected.firstOrNull()?.takeIf {
-                        selected.all(VaultNodeMetadata::isViewableImage)
+                        selected.size > 1 && selected.all(VaultNodeMetadata::isViewableImage)
                     }?.let { image -> { viewModel.open(image, keepSelection = true) } },
                     onExport = { boundaryRequest = selected to false },
                     onMoveOut = { boundaryRequest = selected to true },
@@ -573,7 +534,7 @@ private fun OnlyFilesScreen(
     }
     if (createItem != null || renameNode != null) {
         val existingNames = remember(state.nodes) { state.nodes.mapTo(mutableSetOf(), VaultNodeMetadata::name) }
-        val destination = state.directoryStack.joinToString(" / ") { it.name }
+        val destination = state.folderDisplayPath(" / ")
         when (createItem) {
             CreateItemKind.FOLDER -> CreateFolderDialog(
                 onDismiss = { createItem = null },
@@ -608,11 +569,12 @@ private fun OnlyFilesScreen(
         AlertDialog(
             onDismissRequest = viewModel::cancelSelection,
             title = { Text(stringResource(R.string.onlyfiles_selecting_rows)) },
-            text = { LinearProgressIndicator(Modifier.fillMaxWidth()) },
+            text = { LinearWavyProgressIndicator(Modifier.fillMaxWidth()) },
             confirmButton = {
-                TextButton(onClick = viewModel::cancelSelection) {
-                    Text(stringResource(R.string.onlyfiles_cancel))
-                }
+                DialogDismissButton(
+                    onClick = viewModel::cancelSelection,
+                    text = stringResource(R.string.onlyfiles_cancel)
+                )
             }
         )
     }
@@ -693,7 +655,7 @@ private fun OnlyFilesScreen(
         VaultCreateZipDialog(
             createZipNodes, state.nodes.mapTo(mutableSetOf(), VaultNodeMetadata::name),
             onDismiss = { createZipNodes = emptyList() },
-            destinationPath = state.directoryStack.joinToString("/") { it.name }
+            destinationPath = state.folderDisplayPath()
         ) { name, compression, success, password ->
             val nodes = createZipNodes
             createZipNodes = emptyList()
@@ -713,7 +675,10 @@ private fun OnlyFilesScreen(
         }
     }
     state.healthReport?.let {
-        HealthDialog(it, state.busy, viewModel::dismissHealthReport, viewModel::recoverVaultTransactions)
+        HealthDialog(
+            it, state.busy, viewModel::dismissHealthReport, viewModel::recoverVaultTransactions,
+            viewModel::cleanUpHealthLeftovers
+        )
     }
     state.recovery?.let { recovery ->
         OnlyFilesRecoveryDialog(recovery, viewModel::resumeRecovery, viewModel::discardRecovery, viewModel::closeRecovery)

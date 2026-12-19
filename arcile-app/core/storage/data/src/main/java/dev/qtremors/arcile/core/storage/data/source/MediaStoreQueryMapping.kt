@@ -38,6 +38,10 @@ internal data class MediaStoreFileRow(
             null
         }
 
+    /** True inside a dot folder, such as Arcile's own `.arcile/.trash`. */
+    val isInHiddenFolder: Boolean
+        get() = rawPath?.let(::isHiddenPath) == true || relativePath?.let(::isHiddenPath) == true
+
     fun verifiedLocalPath(volumes: List<StorageVolume>): String? =
         rawPath?.takeIf { it.isNotBlank() }
             ?.takeIf { path -> !isHiddenPath(path) }
@@ -167,7 +171,8 @@ internal fun rowMatchesScope(
     volumes: List<StorageVolume>,
     includeHidden: Boolean = false
 ): Boolean {
-    if (!includeHidden && row.displayName.startsWith(".")) return false
+    // Checked on the raw row: a hidden path never verifies, so the verified branch below cannot catch it.
+    if (!includeHidden && (row.displayName.startsWith(".") || row.isInHiddenFolder)) return false
     row.verifiedLocalPath(volumes)?.let { path ->
         return (includeHidden || !path.contains("/.")) && matchesScope(path, scope, volumes)
     }

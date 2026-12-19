@@ -1,28 +1,13 @@
 package dev.qtremors.arcile.feature.gallery
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,12 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
@@ -72,10 +53,12 @@ internal fun GalleryMediaListItem(
         FileCategories.getCategoryForFile(file.extension, file.mimeType) == FileCategories.Videos
     }
     val thumbnailSizePx = ThumbnailTargetSize.fromBounds((48 * zoom).roundToInt())
+    val dateFormatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
     CategoryListItem(
         info = CategoryItemInfo(
             title = file.name,
-            detailLines = listOf(formatFileSize(context, file.size))
+            detailLines = listOf(formatFileSize(context, file.size)),
+            timestamp = dateFormatter.format(file.lastModified)
         ),
         selected = isSelected,
         zoom = zoom,
@@ -144,22 +127,14 @@ internal fun GalleryMediaListItem(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
-            if (isSelected) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-                )
-            }
+            // The row's check sits at the bottom end, so opening directly takes the top start.
             if (isSelectionMode) {
                 GalleryOpenMediaAction(
                     isVideo = isVideo,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp),
+                    modifier = Modifier.align(Alignment.TopStart),
                     onClick = onOpenDirectly,
-                    size = 28.dp,
-                    iconSize = 16.dp
+                    size = 24.dp,
+                    iconSize = 14.dp
                 )
             }
     }

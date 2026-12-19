@@ -1,12 +1,12 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
-import dev.qtremors.arcile.core.ui.ArcileMenuQuickAction
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -22,12 +22,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,14 +40,14 @@ import androidx.lifecycle.lifecycleScope
 import dev.qtremors.arcile.core.vault.domain.VaultBiometricChallenge
 import dev.qtremors.arcile.core.vault.domain.VaultSummary
 import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
+import dev.qtremors.arcile.core.ui.HiddenFilesMenuItem
 import androidx.compose.material.icons.filled.Tab
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import kotlinx.coroutines.launch
+import dev.qtremors.arcile.core.ui.theme.FieldShape
 
 /**
- * The open vault's overflow menu. The list holds actions for the current folder and anything
- * that needs attention; the icon row at the bottom holds the everyday toggles. Vault
+ * The open vault's overflow menu. The first group holds the everyday lock and view toggles; the
+ * second holds actions for the current folder and anything that needs attention. Vault
  * administration lives on the vault settings page.
  */
 @Composable
@@ -91,20 +91,25 @@ internal fun VaultActionsMenu(
             )
         }
     }
-    val quickActions = listOf(
-        ArcileMenuQuickAction(Icons.Default.Lock, stringResource(R.string.onlyfiles_lock)) {
-            closeAnd(viewModel::lockCurrent)
-        },
-        ArcileMenuQuickAction(
-            if (hiddenFilesShown) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-            stringResource(dev.qtremors.arcile.core.ui.R.string.settings_show_hidden_files),
-            selected = hiddenFilesShown
-        ) { closeAnd(viewModel::toggleHiddenFiles) },
-        ArcileMenuQuickAction(
-            Icons.Default.Tab, stringResource(R.string.onlyfiles_workspace_tabs), selected = workspaceTabsEnabled
-        ) { closeAnd { viewModel.setWorkspaceTabsEnabled(!workspaceTabsEnabled) } }
-    )
-    ArcileDropdownMenu(expanded = expanded, onDismissRequest = onDismiss, quickActions = quickActions, items = items)
+    val everyday = buildList<@Composable () -> Unit> {
+        add {
+            ArcileDropdownMenuItem(
+                text = { Text(stringResource(R.string.onlyfiles_lock_vault)) },
+                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                onClick = { closeAnd(viewModel::lockCurrent) }
+            )
+        }
+        add { HiddenFilesMenuItem(hiddenFilesShown) { closeAnd(viewModel::toggleHiddenFiles) } }
+        add {
+            ArcileDropdownMenuItem(
+                text = { Text(stringResource(R.string.onlyfiles_workspace_tabs)) },
+                isSelected = workspaceTabsEnabled,
+                leadingIcon = { Icon(Icons.Default.Tab, contentDescription = null) },
+                onClick = { closeAnd { viewModel.setWorkspaceTabsEnabled(!workspaceTabsEnabled) } }
+            )
+        }
+    }
+    ArcileDropdownMenu(expanded = expanded, onDismissRequest = onDismiss, items = everyday, secondaryItems = items)
 }
 
 @Composable
@@ -117,25 +122,41 @@ internal fun VaultUnlockDialog(
     val context = LocalContext.current
     var password by remember { mutableStateOf("") }
     var reveal by remember { mutableStateOf(false) }
+    // The dialog stays open while the vault opens, so a wrong password can be retyped in place.
+    var checking by remember { mutableStateOf(false) }
+    var wrongPassword by remember { mutableStateOf(false) }
+    val busy = viewModel.state.collectAsStateWithLifecycle().value.busy
+    LaunchedEffect(busy) {
+        if (checking && !busy) {
+            checking = false
+            if (!wrongPassword) onDismiss()
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss, title = { Text(vault.name) },
-        text = { PasswordField(password, { password = it }, reveal, { reveal = !reveal }) },
+        text = {
+            PasswordField(
+                password,
+                { password = it; wrongPassword = false },
+                reveal,
+                { reveal = !reveal },
+                isError = wrongPassword,
+                supportingText = if (wrongPassword) stringResource(R.string.onlyfiles_error_password) else null
+            )
+        },
         confirmButton = {
-            Button(
-                onClick = { onDismiss(); viewModel.unlock(vault.id, password) },
-                enabled = password.isNotEmpty(),
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(enabled = password.isNotEmpty()) {
-                    onDismiss()
-                    viewModel.unlock(vault.id, password)
-                }
-            ) {
-                Text(stringResource(R.string.onlyfiles_unlock))
-            }
+            DialogConfirmButton(
+                text = stringResource(R.string.onlyfiles_unlock),
+                onClick = {
+                    checking = true
+                    viewModel.unlock(vault.id, password) { wrongPassword = true }
+                },
+                enabled = password.isNotEmpty() && !checking && !wrongPassword
+            )
         },
         dismissButton = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (biometricEnrolled) {
-                TextButton(
+                DialogDismissButton(
                     onClick = {
                         viewModel.prepareBiometricUnlock(vault.id) { challenge ->
                             val activity = context.findActivity() ?: run { challenge.close(); return@prepareBiometricUnlock }
@@ -144,22 +165,10 @@ internal fun VaultUnlockDialog(
                             }
                         }
                     },
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.bounceClickable {
-                        viewModel.prepareBiometricUnlock(vault.id) { challenge ->
-                            val activity = context.findActivity() ?: run { challenge.close(); return@prepareBiometricUnlock }
-                            showBiometricPrompt(activity, challenge) { result ->
-                                if (result.isSuccess) { onDismiss(); viewModel.biometricCompleted(vault.id) }
-                            }
-                        }
-                    }
-                ) { Text(stringResource(R.string.onlyfiles_use_biometric)) }
+                    text = stringResource(R.string.onlyfiles_use_biometric)
+                )
             }
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
+            DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel))
         } }
     )
 }
@@ -180,20 +189,13 @@ internal fun ChangeVaultPasswordDialog(onDismiss: () -> Unit, onSubmit: (String,
         } },
         confirmButton = {
             val enabled = current.isNotEmpty() && replacement.isNotEmpty() && replacement == repeated && (!weak || weakConfirmed)
-            Button(
+            DialogConfirmButton(
+                text = stringResource(R.string.onlyfiles_change_password),
                 onClick = { onSubmit(current, replacement, weakConfirmed) },
-                enabled = enabled,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(enabled = enabled) { onSubmit(current, replacement, weakConfirmed) }
-            ) { Text(stringResource(R.string.onlyfiles_change_password)) }
+                enabled = enabled
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel)) }
     )
 }
 
@@ -208,47 +210,36 @@ internal fun DeleteVaultDialog(name: String, onDismiss: () -> Unit, onDelete: (S
                 value = confirmation,
                 onValueChange = { confirmation = it },
                 label = { Text(name) },
-                shape = ExpressiveShapes.medium,
+                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth()
             )
         } },
         confirmButton = {
             val enabled = confirmation == name
-            Button(
+            DialogConfirmButton(
+                text = stringResource(R.string.onlyfiles_delete),
                 onClick = { onDelete(confirmation) },
                 enabled = enabled,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(enabled = enabled) { onDelete(confirmation) }
-            ) { Text(stringResource(R.string.onlyfiles_delete)) }
+                destructive = true
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel)) }
     )
 }
 
 @Composable
-internal fun ConfirmationDialog(title: String, message: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmationDialog(
+    title: String,
+    message: String,
+    onDismiss: () -> Unit,
+    // The button names what happens rather than a generic Continue.
+    confirmLabel: String = stringResource(R.string.onlyfiles_remove),
+    onConfirm: () -> Unit
+) {
     AlertDialog(
         onDismissRequest = onDismiss, title = { Text(title) }, text = { Text(message) },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable { onConfirm() }
-            ) { Text(stringResource(R.string.onlyfiles_continue)) }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) { Text(stringResource(R.string.onlyfiles_cancel)) }
-        }
+        confirmButton = { DialogConfirmButton(text = confirmLabel, onClick = onConfirm) },
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel)) }
     )
 }
 

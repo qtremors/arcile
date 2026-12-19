@@ -8,8 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,10 +25,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,11 +56,11 @@ import dev.qtremors.arcile.core.ui.theme.LocalCategoryColors
 import dev.qtremors.arcile.core.ui.theme.bodyMediumMedium
 
 import dev.qtremors.arcile.core.ui.theme.titleLargeBold
-import dev.qtremors.arcile.core.ui.theme.bounceCombinedClickable
+import dev.qtremors.arcile.core.ui.theme.arcileCombinedClickable
 import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.ui.theme.getCategoryColor
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun StorageSummaryCard(
     state: HomeState,
@@ -83,7 +80,6 @@ internal fun StorageSummaryCard(
     )
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun MountedStorageSummaryCard(
     state: HomeState,
@@ -130,26 +126,25 @@ private fun MountedStorageSummaryCard(
             primaryVolume?.let { state.categoryStoragesByVolume[it.id] } ?: emptyList()
         }
 
-        Card(
+        Surface(
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 144.dp)
                 .padding(horizontal = MaterialTheme.spacing.medium)
                 .clip(MaterialTheme.shapes.extraLarge)
-                .bounceCombinedClickable(
-                    onClick = onOpenFileBrowser,
-                    onLongClick = { onOpenStorageDashboard(primaryVolume?.id) }
+                .arcileCombinedClickable(
+                    onLongClick = { onOpenStorageDashboard(primaryVolume?.id) },
+                    // Opens this volume's root, like each card in the several-volume layout.
+                    onClick = { primaryVolume?.path?.let(onNavigateToPath) ?: onOpenFileBrowser() }
                 )
                 .animateContentSize(
-                    animationSpec = spring(
+                    animationSpec = ArcileMotion.spring(
                         dampingRatio = Spring.DampingRatioNoBouncy,
                         stiffness = Spring.StiffnessLow
                     )
                 ),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             shape = MaterialTheme.shapes.extraLarge
         ) {
             Column(modifier = Modifier.padding(MaterialTheme.spacing.large)) {
@@ -166,7 +161,8 @@ private fun MountedStorageSummaryCard(
                         text = primaryVolume?.name ?: stringResource(R.string.internal_storage),
                         style = MaterialTheme.typography.titleLargeBold
                     )
-                    Icon(Icons.Default.Storage, contentDescription = stringResource(R.string.desc_storage))
+                    // Decoration: the card is the button and its title already names the storage.
+                    Icon(Icons.Default.Storage, contentDescription = null)
                 }
 
                 Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
@@ -219,7 +215,9 @@ private fun MountedStorageSummaryCard(
                     }
                 }
 
-                if ((categoryStorages.isNotEmpty() || state.trashStorageUsage.totalBytes > 0L) && !showPlaceholder) {
+                // Waits for the category breakdown like the bar does: with only Trash known, every
+                // used byte would be counted as system data.
+                if (categoryStorages.isNotEmpty() && !showPlaceholder) {
                     Spacer(modifier = Modifier.height(MaterialTheme.spacing.space12))
                     val systemBytes = systemInaccessibleBytes(
                         totalBytes = total,
@@ -285,7 +283,7 @@ internal fun MultiColorStorageBar(
         if (hasData && hasBreakdown || showLoading) {
             AnimatedContent(
                 targetState = showLoading,
-                transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(500)) },
+                transitionSpec = { fadeIn(ArcileMotion.tween(500)) togetherWith fadeOut(ArcileMotion.tween(500)) },
                 modifier = Modifier.fillMaxSize(),
                 label = "storageBarContentTransition"
             ) { loading ->
@@ -369,7 +367,7 @@ private data class AnimatedStorageBarSegment(val fraction: State<Float>, val col
 private fun animatedStorageFraction(target: Float, revealed: Boolean, label: String): State<Float> =
     animateFloatAsState(
         targetValue = if (revealed) target else 0f,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),

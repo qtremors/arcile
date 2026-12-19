@@ -22,10 +22,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import dev.qtremors.arcile.core.ui.image.ThumbnailType
+import dev.qtremors.arcile.core.ui.image.PdfPageThumbnailAlignment
+import dev.qtremors.arcile.core.ui.image.pdfPageThumbnail
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -62,7 +65,6 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.getFileIconVector
 import dev.qtremors.arcile.core.ui.image.ArchiveEntryThumbnailData
 import dev.qtremors.arcile.core.ui.image.ThumbnailPolicy
-import dev.qtremors.arcile.core.ui.image.ThumbnailPolicyInput
 import dev.qtremors.arcile.core.ui.image.ThumbnailTargetSize
 import dev.qtremors.arcile.core.ui.image.buildThumbnailImageRequest
 import dev.qtremors.arcile.core.ui.rememberDateTimeFormatter
@@ -72,6 +74,7 @@ import dev.qtremors.arcile.core.ui.theme.LocalSpecialFolderIconsEnabled
 import dev.qtremors.arcile.core.ui.theme.LocalFileDetailVisibility
 import dev.qtremors.arcile.core.ui.theme.LocalMarqueeFilenames
 import dev.qtremors.arcile.core.ui.theme.LocalReducedMotionEnabled
+import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
 
 @Composable
 fun FileItemRow(
@@ -124,7 +127,7 @@ fun FileItemRow(
     onToggleSelectionDirectly: () -> Unit = {},
     presentation: FileItemPresentation = FileItemPresentation(),
     itemIndex: Int = 0,
-    visibleRange: IntRange? = null,
+    visibleRange: () -> IntRange? = NoVisibleRange,
     thumbnailPolicy: ThumbnailPolicy = remember { ThumbnailPolicy() }
 ) {
     val file = row.file
@@ -155,19 +158,16 @@ fun FileItemRow(
         .copy(fontWeight = FontWeight.Medium)
     val supportStyle = MaterialTheme.typography.bodySmall.scaled(animatedScale)
         .copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val subtitleText = presentation.contextLabel?.invoke(file) ?: row.displaySubtitle()
+    val subtitleText = presentation.subtitle(file, row)
     val details = LocalFileDetailVisibility.current
-    val visibleSubtitle = presentation.contextLabel?.invoke(file) ?: row.displaySubtitle(details)
+    val visibleSubtitle = presentation.subtitle(file, row, details)
     val visibleTimestamp = row.displayTimestamp(details)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val reducedMotion = LocalReducedMotionEnabled.current
     val scale by animateFloatAsState(
         targetValue = if (isPressed && !reducedMotion) 0.98f else 1f,
-        animationSpec = ArcileMotion.rememberSpring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = ArcileMotion.rememberPressSpring(),
         label = "fileItemScale"
     )
     val itemShape = if (isSelected || isHighlighted) MaterialTheme.shapes.large else MaterialTheme.shapes.extraLarge
@@ -321,7 +321,7 @@ private fun FileListThumbnail(
     isSelected: Boolean,
     presentation: FileItemPresentation,
     itemIndex: Int,
-    visibleRange: IntRange?,
+    visibleRange: () -> IntRange?,
     thumbnailPolicy: ThumbnailPolicy,
     iconSize: androidx.compose.ui.unit.Dp,
     shouldOpenDirectly: Boolean,
@@ -332,7 +332,7 @@ private fun FileListThumbnail(
     val context = LocalContext.current
     Box(
         modifier = Modifier.size(iconSize)
-            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+            .background(ArcileSurfaces.placeholder, CircleShape)
             .then(
                 if (shouldOpenDirectly) {
                     Modifier.semantics { contentDescription = openImageDescription }
@@ -343,16 +343,17 @@ private fun FileListThumbnail(
             ),
         contentAlignment = Alignment.Center
     ) {
-        val shouldLoadThumbnail = row.canShowThumbnail && thumbnailPolicy.shouldLoad(
-            ThumbnailPolicyInput(
-                userEnabled = presentation.showThumbnails,
-                viewMode = FileViewMode.LIST,
-                thumbnailSizePx = row.thumbnailSizePx,
-                itemIndex = itemIndex,
-                visibleRange = visibleRange,
-                isOperationActive = presentation.thumbnailLoadingPaused,
-                key = row.thumbnailKey
-            )
+        val suppliedData = presentation.thumbnailData?.invoke(file, row.thumbnailSizePx)
+        val policy = if (suppliedData is dev.qtremors.arcile.core.storage.domain.SensitiveThumbnailRequest) {
+            ThumbnailPolicy.Sensitive
+        } else thumbnailPolicy
+        val shouldLoadThumbnail = rememberShouldLoadThumbnail(
+            row = row,
+            viewMode = FileViewMode.LIST,
+            presentation = presentation,
+            itemIndex = itemIndex,
+            visibleRange = visibleRange,
+            thumbnailPolicy = policy
         )
         if (shouldLoadThumbnail) {
             val archiveData = ArchiveEntryThumbnailData.fromVirtualPath(
@@ -360,7 +361,6 @@ private fun FileListThumbnail(
                 sizeBytes = file.size,
                 lastModifiedMillis = file.lastModified
             )
-            val suppliedData = presentation.thumbnailData?.invoke(file, row.thumbnailSizePx)
             val cacheKey = (suppliedData as? dev.qtremors.arcile.core.storage.domain.SensitiveThumbnailRequest)?.memoryCacheKey
                 ?: archiveData?.cacheKey ?: row.thumbnailKey.variantKey(row.thumbnailSizePx).cacheKey
             val data = suppliedData ?: row.thumbnailRequestData(archiveData)
@@ -369,12 +369,12 @@ private fun FileListThumbnail(
             }
             val painter = rememberAsyncImagePainter(
                 model = request,
-                onLoading = { thumbnailPolicy.recordInFlight(row.thumbnailKey, row.thumbnailSizePx) },
+                onLoading = { policy.recordInFlight(row.thumbnailKey, row.thumbnailSizePx) },
                 onSuccess = {
-                    thumbnailPolicy.clearFailure(row.thumbnailKey)
-                    thumbnailPolicy.recordLoaded(row.thumbnailKey, row.thumbnailSizePx)
+                    policy.clearFailure(row.thumbnailKey)
+                    policy.recordLoaded(row.thumbnailKey, row.thumbnailSizePx)
                 },
-                onError = { thumbnailPolicy.recordFailure(row.thumbnailKey, row.thumbnailSizePx) }
+                onError = { policy.recordFailure(row.thumbnailKey, row.thumbnailSizePx) }
             )
             val painterState by painter.state.collectAsState()
             if (painterState is AsyncImagePainter.State.Empty ||
@@ -383,29 +383,45 @@ private fun FileListThumbnail(
             ) {
                 ListFileIcon(file, iconSize * 0.5f)
             }
-            Image(
-                painter = painter,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize().clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
+            if (row.thumbnailKey.type == ThumbnailType.Pdf) {
+                if (painterState is AsyncImagePainter.State.Success) {
+                    Image(
+                        painter = painter,
+                        contentDescription = null,
+                        modifier = Modifier.pdfPageThumbnail(),
+                        contentScale = ContentScale.Crop,
+                        alignment = PdfPageThumbnailAlignment
+                    )
+                }
+            } else {
+                Image(
+                    painter = painter,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            }
         } else {
             ListFileIcon(file, iconSize * 0.5f)
         }
-        if (isSelected) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.align(Alignment.BottomEnd).size(22.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = stringResource(R.string.item_selected_label),
-                    modifier = Modifier.fillMaxSize().padding(3.dp)
-                )
-            }
-        }
+        if (isSelected) FileSelectedBadge(Modifier.align(Alignment.BottomEnd))
+    }
+}
+
+/** The check on a selected row's icon, shared by file rows and category rows. */
+@Composable
+internal fun FileSelectedBadge(modifier: Modifier = Modifier) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = modifier.size(22.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Check,
+            contentDescription = stringResource(R.string.item_selected_label),
+            modifier = Modifier.fillMaxSize().padding(4.dp)
+        )
     }
 }
 

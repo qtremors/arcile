@@ -1,7 +1,8 @@
 package dev.qtremors.arcile.core.ui.dialogs
 
-import dev.qtremors.arcile.core.ui.ExpressiveSwitch
+import dev.qtremors.arcile.core.ui.ArcileToggleRow
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -27,9 +28,20 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.DeleteDecision
 import dev.qtremors.arcile.core.storage.domain.DeleteDestination
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import dev.qtremors.arcile.core.ui.theme.bounceClickable
 import dev.qtremors.arcile.core.presentation.formatFileSize
+
+/** Replaces the dialog's own title, line and button text; null keeps that part. */
+data class DeleteDialogWording(
+    val title: String? = null,
+    val description: String? = null,
+    val confirmLabel: String? = null
+)
+
+/** Caller content under the summary, such as the files going and a consent row that gates confirm. */
+class DeleteDialogDetails(
+    val confirmEnabled: Boolean = true,
+    val content: @Composable () -> Unit
+)
 
 @Composable
 fun DeleteConfirmationDialog(
@@ -42,9 +54,14 @@ fun DeleteConfirmationDialog(
     decision: DeleteDecision? = null,
     isShredChecked: Boolean = false,
     onToggleShred: (() -> Unit)? = null,
-    showPermanentDeleteToggle: Boolean = true
+    showPermanentDeleteToggle: Boolean = true,
+    /** Wording for callers such as Trash, where "skips the Trash Bin" isn't true. */
+    wording: DeleteDialogWording? = null,
+    details: DeleteDialogDetails? = null
 ) {
-    val haptics = dev.qtremors.arcile.core.ui.rememberArcileHaptics()
+    val descriptionOverride = wording?.description
+    val titleOverride = wording?.title
+    val confirmLabelOverride = wording?.confirmLabel
     val permanentlyDeleteLabel = stringResource(R.string.permanently_delete_checkbox)
     val resolvedDecision = decision ?: DeleteDecision(
         destination = if (isPermanentDeleteChecked) DeleteDestination.Permanent else DeleteDestination.Trash,
@@ -60,25 +77,31 @@ fun DeleteConfirmationDialog(
         isPermanentDeleteChecked -> DeleteDestination.Permanent
         else -> resolvedDecision.destination
     }
-    val destinationLabel = when (effectiveDestination) {
+    val destinationLabel = titleOverride ?: when (effectiveDestination) {
         DeleteDestination.Trash -> stringResource(R.string.delete_destination_trash)
         DeleteDestination.Permanent -> stringResource(R.string.delete_destination_permanent)
         DeleteDestination.AndroidSystemConfirmation -> stringResource(R.string.delete_destination_android)
         DeleteDestination.MixedBlocked -> stringResource(R.string.delete_destination_mixed)
     }
-    val description = when (effectiveDestination) {
+    val description = descriptionOverride ?: when (effectiveDestination) {
         DeleteDestination.Trash -> stringResource(R.string.delete_decision_trash_description)
         DeleteDestination.Permanent -> stringResource(R.string.delete_decision_permanent_description)
         DeleteDestination.AndroidSystemConfirmation -> stringResource(R.string.delete_decision_android_description)
         DeleteDestination.MixedBlocked -> stringResource(R.string.delete_decision_mixed_description)
     }
-    val summary = androidx.compose.ui.res.pluralStringResource(
-        R.plurals.delete_decision_summary,
-        resolvedDecision.selectedCount,
-        resolvedDecision.selectedCount,
-        formatFileSize(androidx.compose.ui.platform.LocalContext.current, resolvedDecision.totalBytes),
-        resolvedDecision.folderCount
+    // What goes: the files and folders inside the selection, as folder rows count them, then the size.
+    val filesLabel = androidx.compose.ui.res.pluralStringResource(
+        R.plurals.folder_stats_files, resolvedDecision.fileCount, resolvedDecision.fileCount
     )
+    val foldersLabel = androidx.compose.ui.res.pluralStringResource(
+        R.plurals.delete_decision_folders, resolvedDecision.folderCount, resolvedDecision.folderCount
+    )
+    val summary = listOfNotNull(
+        filesLabel.takeIf { resolvedDecision.fileCount > 0 },
+        foldersLabel.takeIf { resolvedDecision.folderCount > 0 },
+        formatFileSize(androidx.compose.ui.platform.LocalContext.current, resolvedDecision.totalBytes)
+            .takeIf { resolvedDecision.totalBytes > 0 }
+    ).joinToString(" • ")
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -102,10 +125,13 @@ fun DeleteConfirmationDialog(
             )
         },
         text = {
+            // Scrolls in a short window, such as a phone in landscape, so the toggles stay reachable.
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
             ) {
                 Text(
                     text = description,
@@ -154,107 +180,35 @@ fun DeleteConfirmationDialog(
                     }
                 }
 
+                details?.content?.invoke()
+
                 if (showPermanentDeleteToggle && resolvedDecision.destination != DeleteDestination.MixedBlocked) {
+                    val showShred = isPermanentDeleteChecked && onToggleShred != null
+                    val rowCount = if (showShred) 2 else 1
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val togglePermanentDeleteClick = {
-                            haptics.selectionChanged()
-                            onTogglePermanentDelete()
-                        }
-                        Surface(
-                            shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.large)
-                                .semantics(mergeDescendants = true) {
-                                    if (!isPermanentDeleteToggleEnabled) disabled()
-                                }
-                                .bounceClickable(
-                                    enabled = isPermanentDeleteToggleEnabled,
-                                    onClick = togglePermanentDeleteClick
-                                )
-                        ) {
-                            ListItem(
-                                content = {
-                                    Text(
-                                        text = permanentlyDeleteLabel,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = if (isPermanentDeleteToggleEnabled) {
-                                            MaterialTheme.colorScheme.onSurface
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                        }
-                                    )
-                                },
-                                supportingContent = {
-                                    Text(
-                                        text = stringResource(R.string.permanently_delete_checkbox_description),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (isPermanentDeleteToggleEnabled) {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                                        }
-                                    )
-                                },
-                                trailingContent = {
-                                    ExpressiveSwitch(
-                                        checked = isPermanentDeleteChecked,
-                                        onCheckedChange = null,
-                                        enabled = isPermanentDeleteToggleEnabled,
-                                        modifier = Modifier
-                                            .testTag("permanent_delete_switch")
-                                            .semantics {
-                                                contentDescription = permanentlyDeleteLabel
-                                            }
-                                    )
-                                },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                modifier = Modifier.padding(vertical = 4.dp)
+                        ArcileToggleRow(
+                            title = permanentlyDeleteLabel,
+                            checked = isPermanentDeleteChecked,
+                            onCheckedChange = { onTogglePermanentDelete() },
+                            enabled = isPermanentDeleteToggleEnabled,
+                            index = 0,
+                            count = rowCount,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            switchModifier = Modifier.testTag("permanent_delete_switch")
+                        )
+                        if (showShred) {
+                            ArcileToggleRow(
+                                title = stringResource(R.string.shred_permanently_checkbox),
+                                description = stringResource(R.string.shred_permanently_checkbox_description),
+                                checked = isShredChecked,
+                                onCheckedChange = { onToggleShred?.invoke() },
+                                index = 1,
+                                count = rowCount,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                             )
-                        }
-
-                        if (isPermanentDeleteChecked && onToggleShred != null) {
-                            val toggleShredClick = {
-                                haptics.selectionChanged()
-                                onToggleShred()
-                            }
-                            Surface(
-                                shape = MaterialTheme.shapes.large,
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.large)
-                                    .bounceClickable(onClick = toggleShredClick)
-                            ) {
-                                ListItem(
-                                    content = {
-                                        Text(
-                                            text = stringResource(R.string.shred_permanently_checkbox),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    },
-                                    supportingContent = {
-                                        Text(
-                                            text = stringResource(R.string.shred_permanently_checkbox_description),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    },
-                                    trailingContent = {
-                                        Checkbox(
-                                            checked = isShredChecked,
-                                            onCheckedChange = null
-                                        )
-                                    },
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                    modifier = Modifier.padding(vertical = 4.dp)
-                                )
-                            }
                         }
                     }
                 }
@@ -262,45 +216,17 @@ fun DeleteConfirmationDialog(
         },
         confirmButton = {
             if (resolvedDecision.destination != DeleteDestination.MixedBlocked) {
-                val confirmClick = {
-                    if (irreversible) haptics.destructiveConfirm() else haptics.selectionChanged()
-                    onConfirm()
-                }
-                Button(
-                    onClick = confirmClick,
-                    shape = ExpressiveShapes.medium,
-                    modifier = Modifier.bounceClickable(onClick = confirmClick),
-                    colors = if (irreversible) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        )
-                    } else {
-                        ButtonDefaults.buttonColors()
-                    }
-                ) {
-                    Icon(
-                        imageVector = if (isPermanentDeleteChecked) Icons.Outlined.DeleteForever else Icons.Outlined.Delete,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        if (resolvedDecision.destination == DeleteDestination.Trash && !isPermanentDeleteChecked)
-                            stringResource(R.string.move_to_trash)
-                        else
-                            stringResource(R.string.delete)
-                    )
-                }
+                DialogConfirmButton(
+                    text = confirmLabelOverride ?: if (resolvedDecision.destination == DeleteDestination.Trash && !isPermanentDeleteChecked)
+                        stringResource(R.string.move_to_trash)
+                    else
+                        stringResource(R.string.delete),
+                    onClick = onConfirm,
+                    enabled = details?.confirmEnabled ?: true,
+                    destructive = irreversible
+                )
             }
         },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.bounceClickable(onClick = onDismiss)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }

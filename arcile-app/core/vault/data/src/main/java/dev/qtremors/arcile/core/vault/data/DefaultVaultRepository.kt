@@ -714,11 +714,8 @@ internal class DefaultVaultRepository @Inject constructor(
             try {
                 val normalized = normalizeMutationName(newName)
                 ensureNameAvailable(snapshot, normalized, existing.nodeId)
-                val replacement = existing.copy(
-                    name = normalized,
-                    modifiedAtMillis = System.currentTimeMillis(),
-                    protectedKey = existing.protectedKey.copyOf()
-                )
+                // A rename keeps the modified date, as it does on the device's own storage.
+                val replacement = existing.copy(name = normalized, protectedKey = existing.protectedKey.copyOf())
                 val entries = snapshot.entries.map {
                     if (it.nodeId == existing.nodeId) replacement else it
                 }

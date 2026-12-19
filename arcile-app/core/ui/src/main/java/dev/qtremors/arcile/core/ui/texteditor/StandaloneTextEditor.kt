@@ -1,15 +1,17 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.qtremors.arcile.core.ui.texteditor
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import android.content.Context
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -21,12 +23,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -38,9 +40,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material3.AlertDialog
+import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -59,7 +60,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -81,6 +81,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 
 enum class TextEditorMode {
     EDIT, PREVIEW
@@ -118,6 +121,7 @@ fun StandaloneTextEditor(
     var textState by session::text
     var sessionInitialized by session::initialized
     var originalText by session::original
+    var lineEnding by session::lineEnding
     var recoveryDraft by session::recoveryDraft
     var cursorStart by rememberSaveable(reference) { mutableIntStateOf(0) }
     var cursorEnd by rememberSaveable(reference) { mutableIntStateOf(0) }
@@ -135,22 +139,28 @@ fun StandaloneTextEditor(
     val editorScrollState = rememberScrollState()
     val previewScrollState = rememberScrollState()
     val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
+    var bottomChromeHeightPx by remember { mutableIntStateOf(0) }
 
-    val isDirty = writable && textState.text != originalText
+    // A text too long for a text field opens read-only in a list; see MAX_EDITABLE_CHARS.
+    val tooLargeToEdit = loadState is TextLoadState.Ready && !textFitsTextField(originalText)
+    val editable = writable && !tooLargeToEdit
+    val isDirty = editable && textState.text != originalText
 
     LaunchedEffect(reference, loadRequest) {
         loadState = TextLoadState.Loading
         val loaded = withContext(Dispatchers.IO) {
             runCatchingCancellable {
-                val source = loadContent?.invoke() ?: readTextFileContent(context, reference)
-                if (!textFitsEditor(source)) throw TextTooLargeException()
+                val source = (loadContent?.invoke() ?: readTextFileContent(context, reference)).toEditableText()
+                if (!textFitsEditor(source.text)) throw TextTooLargeException()
                 val draft = if (!privateSession && writable && !sessionInitialized) readRecoveryDraft(context, reference) else null
                 source to draft
             }
         }
         loaded.fold(
-            onSuccess = { (sourceText, restoredDraft) ->
+            onSuccess = { (source, restoredDraft) ->
                 if (!sessionInitialized) {
+                    val sourceText = source.text
+                    lineEnding = source.lineEnding
                     originalText = sourceText
                     recoveryDraft = restoredDraft?.takeUnless { it.matches(sourceText) || it.text == sourceText }
                     val restoredText = restoredDraft?.takeIf { it.matches(sourceText) }?.text ?: sourceText
@@ -260,8 +270,9 @@ fun StandaloneTextEditor(
                 runCatchingCancellable {
                     // Preserve this snapshot durably before any provider can truncate its target.
                     if (!privateSession) writeDraft(context, reference, originalText, snapshot)
-                    (persistContent?.invoke(snapshot)
-                        ?: writeAndVerifyTextFile(context, reference, snapshot)).getOrThrow()
+                    val fileText = snapshot.withLineEnding(lineEnding)
+                    (persistContent?.invoke(fileText)
+                        ?: writeAndVerifyTextFile(context, reference, fileText)).getOrThrow()
                 }
             }
             isSaving = false
@@ -273,10 +284,9 @@ fun StandaloneTextEditor(
                         if (!privateSession && textState.text == snapshot) clearDraft(context, reference)
                     }
                     val noNewEdits = textState.text == snapshot
-                    coroutineScope.launch {
-                        val message = if (persistContent == null && reference.toUri().scheme == "content")
-                            R.string.text_editor_provider_save_success else R.string.text_editor_save_success
-                        snackbarHostState.showSnackbar(resources.getString(message))
+                    // The title already reads "Saved"; only a provider's limitation is worth a message.
+                    if (persistContent == null && reference.toUri().scheme == "content") coroutineScope.launch {
+                        snackbarHostState.showSnackbar(resources.getString(R.string.text_editor_provider_save_success))
                     }
                     if (noNewEdits) onSuccess()
                 },
@@ -305,15 +315,19 @@ fun StandaloneTextEditor(
             title = { Text(stringResource(R.string.text_editor_recover_draft)) },
             text = { Text(stringResource(R.string.text_editor_recover_draft_message)) },
             confirmButton = {
-                TextButton(onClick = {
-                    textState = TextFieldValue(draft.text)
-                    recoveryDraft = null
-                }) { Text(stringResource(R.string.text_editor_recover_draft)) }
+                DialogConfirmButton(
+                    text = stringResource(R.string.text_editor_recover_draft),
+                    onClick = {
+                        textState = TextFieldValue(draft.text)
+                        recoveryDraft = null
+                    }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { recoveryDraft = null }) {
-                    Text(stringResource(R.string.text_editor_keep_current))
-                }
+                DialogDismissButton(
+                    onClick = { recoveryDraft = null },
+                    text = stringResource(R.string.text_editor_keep_current)
+                )
             }
         )
     }
@@ -324,8 +338,7 @@ fun StandaloneTextEditor(
     ) {
         Box(Modifier.fillMaxSize()) {
             when (val state = loadState) {
-                TextLoadState.Loading -> CircularProgressIndicator(
-                    color = Color.White,
+                TextLoadState.Loading -> LoadingIndicator(
                     modifier = Modifier.align(Alignment.Center)
                 )
                 is TextLoadState.Failed -> LoadFailure(
@@ -335,20 +348,37 @@ fun StandaloneTextEditor(
                     modifier = Modifier.align(Alignment.Center)
                 )
                 TextLoadState.Ready -> {
+                    val editorTextStyle = TextStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 15.sp,
+                        lineHeight = 23.sp,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f)
+                    )
                     val topPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 92.dp
                     val bottomPadding = if (
-                        writable && supportsMarkdownPreview && mode == TextEditorMode.EDIT
+                        editable && supportsMarkdownPreview && mode == TextEditorMode.EDIT
                     ) {
                         168.dp
                     } else {
                         104.dp
                     } + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                    AnimatedContent(
+                    if (tooLargeToEdit) {
+                        LargeTextView(
+                            text = textState.text,
+                            textStyle = editorTextStyle,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                start = 18.dp,
+                                top = topPadding + 12.dp,
+                                end = 18.dp,
+                                bottom = bottomPadding + 12.dp
+                            )
+                        )
+                    } else AnimatedContent(
                         targetState = mode,
                         modifier = Modifier.fillMaxSize(),
                         transitionSpec = {
-                            fadeIn(spring(stiffness = Spring.StiffnessLow)) togetherWith
-                                fadeOut(spring(stiffness = Spring.StiffnessLow))
+                            fadeIn(ArcileMotion.spring(stiffness = Spring.StiffnessLow)) togetherWith
+                                fadeOut(ArcileMotion.spring(stiffness = Spring.StiffnessLow))
                         },
                         label = "editorModeTransition"
                     ) { targetMode ->
@@ -374,13 +404,19 @@ fun StandaloneTextEditor(
                                         end = 18.dp,
                                         bottom = bottomPadding + 12.dp
                                     ),
-                                textStyle = TextStyle(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 15.sp,
-                                    lineHeight = 23.sp,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f)
-                                ),
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary)
+                                textStyle = editorTextStyle,
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                decorationBox = { innerTextField ->
+                                    Box {
+                                        // An empty file otherwise looks like one that never loaded.
+                                        if (textState.text.isEmpty()) Text(
+                                            text = stringResource(R.string.text_editor_empty),
+                                            style = editorTextStyle,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                        )
+                                        innerTextField()
+                                    }
+                                }
                             )
                         }
                     }
@@ -397,8 +433,10 @@ fun StandaloneTextEditor(
                     title = title,
                     isDirty = isDirty,
                     isSaving = isSaving,
-                    writable = writable,
-                    onNavigateBack = attemptBack
+                    writable = editable,
+                    onNavigateBack = attemptBack,
+                    loading = loadState is TextLoadState.Loading,
+                    tooLargeToEdit = tooLargeToEdit
                 )
             }
             AnimatedVisibility(
@@ -406,11 +444,12 @@ fun StandaloneTextEditor(
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)
+                    .onSizeChanged { bottomChromeHeightPx = it.height }
             ) {
                 TextEditorBottomChrome(
                     text = textState.text,
                     mode = mode,
-                    writable = writable,
+                    writable = editable,
                     supportsMarkdownPreview = supportsMarkdownPreview,
                     isDirty = isDirty,
                     isSaving = isSaving,
@@ -430,16 +469,21 @@ fun StandaloneTextEditor(
                 TextDocumentInfoSheet(
                     title = title,
                     reference = reference,
-                    sizeBytes = if (writable) textState.text.toByteArray().size.toLong() else sizeBytes,
+                    sizeBytes = if (editable) textState.text.withLineEnding(lineEnding).toByteArray().size.toLong() else sizeBytes,
                     text = textState.text,
                     onDismiss = { infoVisible = false }
                 )
             }
+            val density = LocalDensity.current
             dev.qtremors.arcile.core.ui.ArcileSnackbarHost(
                 hostState = snackbarHostState,
+                // Above the bottom toolbar when it shows; its height already includes the navigation bar.
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
+                    .then(
+                        if (bottomChromeHeightPx > 0) Modifier.padding(bottom = with(density) { bottomChromeHeightPx.toDp() })
+                        else Modifier.navigationBarsPadding()
+                    )
             )
         }
     }
@@ -450,21 +494,27 @@ fun StandaloneTextEditor(
             title = { Text(stringResource(R.string.text_editor_unsaved_changes)) },
             text = { Text(stringResource(R.string.text_editor_unsaved_changes_message)) },
             confirmButton = {
-                TextButton(onClick = {
-                    showUnsavedDialog = false
-                    performSave(onSuccess = onNavigateBack)
-                }) { Text(stringResource(R.string.text_editor_save_and_exit)) }
+                DialogConfirmButton(
+                    text = stringResource(R.string.text_editor_save_and_exit),
+                    onClick = {
+                        showUnsavedDialog = false
+                        performSave(onSuccess = onNavigateBack)
+                    }
+                )
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { showUnsavedDialog = false }) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                    TextButton(onClick = {
-                        showUnsavedDialog = false
-                        if (!privateSession) clearDraft(context, reference)
-                        onNavigateBack()
-                    }) { Text(stringResource(R.string.text_editor_discard)) }
+                    DialogDismissButton(onClick = { showUnsavedDialog = false })
+                    // Discard throws the edits away, so it is red, but still a text button: Save is the action.
+                    DialogDismissButton(
+                        onClick = {
+                            showUnsavedDialog = false
+                            if (!privateSession) clearDraft(context, reference)
+                            onNavigateBack()
+                        },
+                        text = stringResource(R.string.text_editor_discard),
+                        destructive = true
+                    )
                 }
             }
         )
@@ -497,11 +547,11 @@ private fun LoadFailure(
             Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-            TextButton(onClick = onOpenWith) {
+            Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.retry)) }
+            TextButton(onClick = onOpenWith, shapes = ButtonDefaults.shapes()) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.open_app))
+                Text(stringResource(R.string.viewer_open_with))
             }
         }
     }
@@ -556,6 +606,11 @@ internal fun writeAndVerifyTextFile(
                 "The file is read-only or no longer available"
             }
             persistAtomicText(file, content).getOrThrow()
+            // The replace is a rename, which Android's media index does not notice on its own;
+            // without this, category lists keep the old size and date.
+            android.media.MediaScannerConnection.scanFile(
+                context.applicationContext, arrayOf(file.absolutePath), null, null
+            )
         }
         else -> Result.failure(IllegalStateException("Unsupported URI scheme ${uri.scheme}"))
     }

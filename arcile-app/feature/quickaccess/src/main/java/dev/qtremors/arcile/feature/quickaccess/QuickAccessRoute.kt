@@ -1,19 +1,19 @@
 package dev.qtremors.arcile.feature.quickaccess
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import android.content.ContentResolver
-import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
 import android.provider.DocumentsContract
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import dev.qtremors.arcile.core.ui.picker.FolderPickerDialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.storage.domain.QuickAccessItem
 import dev.qtremors.arcile.core.ui.R
@@ -22,12 +22,13 @@ import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 internal data class QuickAccessActions(
     val navigateBack: () -> Unit,
     val navigateToPath: (String) -> Unit,
+    val openFile: (String) -> Unit,
     val navigateToSaf: (String) -> Unit,
     val navigateToRestrictedFolder: (QuickAccessItem) -> Unit,
     val togglePin: (QuickAccessItem) -> Unit,
     val removeItem: (QuickAccessItem) -> Unit,
     val addCustomFolder: (String, String) -> Unit,
-    val requestSafFolder: () -> Unit,
+    val chooseFolder: () -> Unit,
     val addFilesShortcut: () -> Unit,
     val addAndroidDataShortcut: () -> Unit,
     val addAndroidObbShortcut: () -> Unit,
@@ -41,15 +42,7 @@ internal fun QuickAccessRoute(
     viewModel: QuickAccessViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val contentResolver = LocalContext.current.contentResolver
-    val folderPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri != null) {
-            persistTreePermission(contentResolver, uri)
-            viewModel.addSafFolder(uri.toString(), folderLabel(uri))
-        }
-    }
+    var choosingFolder by rememberSaveable { mutableStateOf(false) }
 
     QuickAccessScreen(
         state = state,
@@ -58,6 +51,7 @@ internal fun QuickAccessRoute(
             navigateToPath = { path ->
                 onDestination(QuickAccessDestination.LocalPath(path))
             },
+            openFile = { path -> onDestination(QuickAccessDestination.LocalFile(path)) },
             navigateToSaf = { uri ->
                 onDestination(QuickAccessDestination.ExternalFolder(uri))
             },
@@ -67,7 +61,7 @@ internal fun QuickAccessRoute(
             togglePin = viewModel::togglePin,
             removeItem = viewModel::removeCustomItem,
             addCustomFolder = viewModel::addCustomFolder,
-            requestSafFolder = { folderPicker.launch(null) },
+            chooseFolder = { choosingFolder = true },
             addFilesShortcut = {
                 viewModel.addFilesAppShortcut(restrictedExternalStorageUri("").toString())
             },
@@ -87,15 +81,27 @@ internal fun QuickAccessRoute(
         )
     )
 
+    if (choosingFolder) {
+        FolderPickerDialog(
+            confirmLabel = stringResource(R.string.select_folder),
+            onChoose = { folder ->
+                choosingFolder = false
+                viewModel.addCustomFolder(folder.path, folder.name)
+            },
+            onDismiss = { choosingFolder = false }
+        )
+    }
+
     state.error?.let { message ->
         AlertDialog(
             onDismissRequest = viewModel::dismissError,
             title = { Text(stringResource(R.string.quick_access_error_title)) },
             text = { Text(message) },
             confirmButton = {
-                Button(onClick = viewModel::dismissError) {
-                    Text(stringResource(R.string.ok))
-                }
+                DialogDismissButton(
+                    onClick = viewModel::dismissError,
+                    text = stringResource(R.string.ok)
+                )
             }
         )
     }
@@ -119,28 +125,6 @@ internal fun restrictedExternalStorageUri(relativeDocumentPath: String): Uri {
         "$PRIMARY_STORAGE_ROOT:$normalizedPath"
     }
     return DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
-}
-
-internal fun folderLabel(uri: Uri): String {
-    val documentId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
-    val candidate = documentId
-        ?.substringAfter(':', missingDelimiterValue = documentId)
-        ?.trimEnd('/')
-        ?.substringAfterLast('/')
-        ?.takeIf(String::isNotBlank)
-    return candidate ?: "New Folder"
-}
-
-internal fun persistTreePermission(contentResolver: ContentResolver, uri: Uri): Boolean {
-    val readAndWrite = Intent.FLAG_GRANT_READ_URI_PERMISSION or
-        Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-    return runCatching {
-        contentResolver.takePersistableUriPermission(uri, readAndWrite)
-        true
-    }.recoverCatching {
-        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        true
-    }.getOrDefault(false)
 }
 
 internal fun restrictedLocalPath(uriString: String): String? = runCatching {

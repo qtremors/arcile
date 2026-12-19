@@ -1,44 +1,37 @@
 package dev.qtremors.arcile.feature.trash.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.PaddingValues
+import dev.qtremors.arcile.core.ui.readableHorizontalInset
+import dev.qtremors.arcile.core.ui.ArcileAdaptiveContainer
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
-import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -52,18 +45,20 @@ import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.storage.domain.StorageKind
 import dev.qtremors.arcile.core.storage.domain.TrashMetadata
+import dev.qtremors.arcile.core.storage.domain.TrashRestoreStatus
 import dev.qtremors.arcile.core.storage.domain.storageParentPath
+import dev.qtremors.arcile.core.storage.domain.storagePathWithinVolume
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.getFileIconVector
 import dev.qtremors.arcile.core.ui.image.ThumbnailKey
 import dev.qtremors.arcile.core.ui.image.ThumbnailTargetSize
 import dev.qtremors.arcile.core.ui.image.ThumbnailType
 import dev.qtremors.arcile.core.ui.image.buildThumbnailImageRequest
-import dev.qtremors.arcile.core.ui.rememberDateFormatter
+import dev.qtremors.arcile.core.ui.rememberArcileHaptics
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import java.util.Calendar
 import java.util.Date
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun TrashList(
     files: List<TrashMetadata>,
@@ -71,30 +66,47 @@ internal fun TrashList(
     onToggleSelection: (String) -> Unit,
     onOpenFile: (FileModel) -> Unit,
     onRequestRestore: (String) -> Unit,
-    contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp)
+    contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
+    /** Day headers only make sense when the list is in deletion order. */
+    groupByDate: Boolean = true
 ) {
-    val formatter = rememberDateFormatter("MMM dd, yyyy \u2022 HH:mm")
+    val formatter = dev.qtremors.arcile.core.ui.rememberDateTimeFormatter()
+    val todayLabel = stringResource(R.string.today)
+    val yesterdayLabel = stringResource(R.string.yesterday)
+    val olderLabel = stringResource(R.string.older)
 
+    val layoutDirection = LocalLayoutDirection.current
+    ArcileAdaptiveContainer { containerWidth ->
+    // Centered on large screens so rows stay readable instead of stretching edge to edge.
+    val inset = readableHorizontalInset(containerWidth, 0.dp)
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
-        contentPadding = contentPadding
+        contentPadding = PaddingValues(
+            start = contentPadding.calculateStartPadding(layoutDirection) + inset,
+            // Without day headers, the header's top gap keeps the first row off the filter chips.
+            top = contentPadding.calculateTopPadding() + if (groupByDate) 0.dp else 12.dp,
+            end = contentPadding.calculateEndPadding(layoutDirection) + inset,
+            bottom = contentPadding.calculateBottomPadding()
+        ),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
     ) {
-        groupedTrash(files).forEach { (label, groupItems) ->
-            item(key = "trash_header_$label") {
+        val groups = if (groupByDate) groupedTrash(files, todayLabel, yesterdayLabel, olderLabel) else listOf(null to files)
+        groups.forEach { (label, groupItems) ->
+            if (label != null) item(key = "trash_header_$label") {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 6.dp)
                 )
             }
-            items(
+            itemsIndexed(
                 items = groupItems,
-                key = { it.id },
-                contentType = { if (it.fileModel.isDirectory) "trash_directory" else "trash_file" }
-            ) { trashItem ->
+                key = { _, item -> item.id },
+                contentType = { _, item -> if (item.fileModel.isDirectory) "trash_directory" else "trash_file" }
+            ) { index, trashItem ->
                 TrashRow(
                     trashItem = trashItem,
                     isSelected = selectedFiles.contains(trashItem.id),
@@ -102,14 +114,20 @@ internal fun TrashList(
                     formatter = formatter,
                     onToggleSelection = onToggleSelection,
                     onOpenFile = onOpenFile,
-                    onRequestRestore = onRequestRestore
+                    onRequestRestore = onRequestRestore,
+                    index = index,
+                    count = groupItems.size,
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp)
+                        .animateItem()
                 )
             }
         }
     }
+    }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TrashRow(
     trashItem: TrashMetadata,
@@ -118,105 +136,99 @@ private fun TrashRow(
     formatter: java.text.DateFormat,
     onToggleSelection: (String) -> Unit,
     onOpenFile: (FileModel) -> Unit,
-    onRequestRestore: (String) -> Unit
+    onRequestRestore: (String) -> Unit,
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier
 ) {
-    val containerColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surface
+    val haptics = rememberArcileHaptics()
+    SegmentedListItem(
+        selected = isSelected,
+        onClick = {
+            haptics.selectionChanged()
+            onToggleSelection(trashItem.id)
         },
-        label = "trash row container"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
+        onLongClick = {
+            if (isSelectionMode) haptics.selectionChanged() else haptics.selectionStart()
+            onToggleSelection(trashItem.id)
         },
-        label = "trash row content"
-    )
-
-    ElevatedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = containerColor,
-            contentColor = contentColor
+        shapes = expressiveSegmentedShapes(index, count),
+        // Three lines cross the list item's top-align breakpoint; centered, nothing sits high with a gap below.
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            selectedSupportingContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            selectedTrailingContentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.padding(start = 16.dp)) {
-                TrashPreview(
-                    file = trashItem.fileModel,
-                    onClick = {
-                        if (isSelectionMode || trashItem.fileModel.isDirectory) {
-                            onToggleSelection(trashItem.id)
-                        } else {
-                            onOpenFile(trashItem.fileModel)
-                        }
+        modifier = modifier.fillMaxWidth(),
+        leadingContent = {
+            TrashPreview(
+                file = trashItem.fileModel,
+                onClick = {
+                    if (isSelectionMode || trashItem.fileModel.isDirectory) {
+                        onToggleSelection(trashItem.id)
+                    } else {
+                        onOpenFile(trashItem.fileModel)
                     }
+                }
+            )
+        },
+        content = {
+            Text(
+                text = trashItem.fileModel.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleMedium
+            )
+        },
+        supportingContent = {
+            Column {
+                Text(
+                    text = trashItem.originalLocationLabel(),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${stringResource(R.string.deleted_at, formatter.format(Date(trashItem.deletionTime)))} • ${formatFileSize(LocalContext.current, trashItem.fileModel.size)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.secondary
                 )
             }
-            ListItem(
-                modifier = Modifier
-                    .weight(1f)
-                    .combinedClickable(
-                        onClick = { onToggleSelection(trashItem.id) },
-                        onLongClick = { onToggleSelection(trashItem.id) }
+        },
+        trailingContent = {
+            IconButton(onClick = { onRequestRestore(trashItem.id) }, shapes = IconButtonDefaults.shapes()) {
+                Icon(
+                    imageVector = Icons.Default.Restore,
+                    contentDescription = stringResource(
+                        R.string.trash_restore_item_action,
+                        trashItem.fileModel.name
                     ),
-                content = {
-                    Text(
-                        text = trashItem.fileModel.name,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                },
-                supportingContent = {
-                    Column {
-                        val sourceVolumeStr = when (trashItem.sourceStorageKind) {
-                            StorageKind.INTERNAL -> stringResource(R.string.internal_storage)
-                            StorageKind.SD_CARD -> stringResource(R.string.sd_card)
-                            StorageKind.EXTERNAL_UNCLASSIFIED -> stringResource(R.string.external_unclassified)
-                            else -> stringResource(R.string.otg_usb)
-                        }
-                        val parentPath = storageParentPath(trashItem.originalPath)
-                            ?: trashItem.originalPath.ifBlank {
-                                stringResource(R.string.trash_original_unavailable)
-                            }
-                        Text(
-                            text = stringResource(R.string.trash_original_location, sourceVolumeStr, parentPath),
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${stringResource(R.string.deleted_at, formatter.format(Date(trashItem.deletionTime)))} • ${formatFileSize(androidx.compose.ui.platform.LocalContext.current, trashItem.fileModel.size)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.secondary
-                        )
-                    }
-                },
-                trailingContent = {
-                    IconButton(onClick = { onRequestRestore(trashItem.id) }) {
-                        Icon(
-                            imageVector = Icons.Default.Restore,
-                            contentDescription = stringResource(
-                                R.string.trash_restore_item_action,
-                                trashItem.fileModel.name
-                            ),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-            )
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
         }
+    )
+}
+
+/** "Internal Storage • ArcileTest/Ops": the volume is named, so the folder is shown below it, not as a full path. */
+@Composable
+internal fun TrashMetadata.originalLocationLabel(): String {
+    // Only OnlyFiles adds items without a path; unreadable records are recovered items instead.
+    if (originalPath.isBlank()) return stringResource(
+        if (restoreStatus == TrashRestoreStatus.RECOVERED_ITEM) R.string.trash_filter_recovered
+        else R.string.trash_original_vault
+    )
+    val volume = when (sourceStorageKind) {
+        StorageKind.INTERNAL -> stringResource(R.string.internal_storage)
+        StorageKind.SD_CARD -> stringResource(R.string.sd_card)
+        StorageKind.EXTERNAL_UNCLASSIFIED -> stringResource(R.string.external_unclassified)
+        else -> stringResource(R.string.otg_usb)
     }
+    val folder = storageParentPath(originalPath)?.let(::storagePathWithinVolume)
+    return if (folder.isNullOrEmpty()) volume else stringResource(R.string.trash_original_location, volume, folder)
 }
 
 @Composable
@@ -297,7 +309,12 @@ private fun TrashPreviewFallback(file: FileModel) {
     }
 }
 
-private fun groupedTrash(files: List<TrashMetadata>): List<Pair<String, List<TrashMetadata>>> {
+private fun groupedTrash(
+    files: List<TrashMetadata>,
+    todayLabel: String,
+    yesterdayLabel: String,
+    olderLabel: String
+): List<Pair<String, List<TrashMetadata>>> {
     val todayStart = Calendar.getInstance().apply {
         set(Calendar.HOUR_OF_DAY, 0)
         set(Calendar.MINUTE, 0)
@@ -308,11 +325,14 @@ private fun groupedTrash(files: List<TrashMetadata>): List<Pair<String, List<Tra
         timeInMillis = todayStart
         add(Calendar.DAY_OF_YEAR, -1)
     }.timeInMillis
-    return listOf(
-        "Today" to files.filter { it.deletionTime >= todayStart },
-        "Yesterday" to files.filter { it.deletionTime in yesterdayStart until todayStart },
-        "Older" to files.filter { it.deletionTime < yesterdayStart }
-    ).filter { it.second.isNotEmpty() }
+    // Groups follow the list's own order, so oldest first puts Older on top.
+    return files.groupBy {
+        when {
+            it.deletionTime >= todayStart -> todayLabel
+            it.deletionTime >= yesterdayStart -> yesterdayLabel
+            else -> olderLabel
+        }
+    }.toList()
 }
 
 private val TrashPreviewSize = 56.dp

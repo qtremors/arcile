@@ -31,6 +31,9 @@ internal data class BrowserSelectionIntents(
     val onInvertSelection: (List<String>) -> Unit,
     val onSelectAll: (List<String>) -> Unit,
     val onPinToQuickAccess: (String, String) -> Unit,
+    /** Local paths already in Quick Access, so the menu can offer to unpin. */
+    val quickAccessTargets: Set<String> = emptySet(),
+    val onToggleQuickAccessPin: (path: String, label: String, isDirectory: Boolean) -> Unit = { _, _, _ -> },
     val onOpenSelectedWith: (String) -> Unit = {},
     val onOpenSelectedAs: (String, FileOpenAsType) -> Unit = { _, _ -> },
     val onSendToOnlyFiles: (List<String>) -> Unit = {}
@@ -86,7 +89,8 @@ internal data class BrowserArchiveIntents(
         String?
     ) -> Unit,
     val onSubmitArchivePassword: (String) -> Unit,
-    val onDismissArchivePassword: () -> Unit
+    val onDismissArchivePassword: () -> Unit,
+    val onRequestArchivePassword: () -> Unit = {}
 )
 
 @Stable

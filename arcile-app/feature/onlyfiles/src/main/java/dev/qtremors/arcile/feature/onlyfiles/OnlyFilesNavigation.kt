@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.qtremors.arcile.navigation.AppRoutes
 import dev.qtremors.arcile.core.storage.domain.FileOpenBehavior
@@ -16,6 +15,7 @@ import dev.qtremors.arcile.core.vault.domain.NodeId
 import dev.qtremors.arcile.core.vault.domain.VaultExternalGrant
 import dev.qtremors.arcile.core.vault.domain.VaultNodeMetadata
 import dev.qtremors.arcile.core.vault.domain.VaultId
+import dev.qtremors.arcile.core.ui.navigation.depthComposable
 
 internal data class OnlyFilesEntry(val vaultId: VaultId, val directoryId: DirectoryId, val focusNodeId: String?)
 
@@ -44,7 +44,7 @@ fun NavGraphBuilder.registerOnlyFilesRoute(
     findPlugin: (VaultNodeMetadata) -> VaultPluginViewer?,
     packageInstaller: @Composable (VaultExternalGrant, () -> Unit) -> Unit
 ) {
-    composable<AppRoutes.OnlyFiles>(
+    depthComposable<AppRoutes.OnlyFiles>(
         enterTransition = enterTransition,
         exitTransition = exitTransition,
         popEnterTransition = popEnterTransition,

@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.settings.ui
 
+import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
@@ -8,19 +9,22 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Height
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.ArcileListSurface
-import dev.qtremors.arcile.core.ui.ArcileSectionHeader
+import dev.qtremors.arcile.core.ui.settings.SettingsSectionHeader
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.settings.AppStartPageSelector
+import dev.qtremors.arcile.core.ui.audio.rememberAudioPlayerPreferences
+import dev.qtremors.arcile.core.ui.audio.topBarButtonEnabledState
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
 import dev.qtremors.arcile.feature.settings.SettingsPreferences
 
@@ -31,12 +35,11 @@ internal fun SettingsBrowsingSection(
     actions: SettingsPreferenceActions,
     showHeading: Boolean = true
 ) {
-    val haptics = rememberArcileHaptics()
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        if (showHeading) ArcileSectionHeader(text = stringResource(R.string.section_browsing))
+        if (showHeading) SettingsSectionHeader(text = stringResource(R.string.section_browsing))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ArcileSectionHeader(text = stringResource(R.string.settings_browsing_launch_section))
-            ArcileListSurface {
+            SettingsSectionHeader(text = stringResource(R.string.settings_browsing_launch_section))
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.START_PAGE)) {
                 AppStartPageSelector(
                     currentPage = preferences.appStartPage,
                     onPageSelected = actions.appStartPageChange
@@ -53,17 +56,32 @@ internal fun SettingsBrowsingSection(
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ArcileSectionHeader(text = stringResource(R.string.settings_browsing_home_section))
-            HomeRecentCarouselLimit(
-                index = 0,
-                count = 1,
-                value = preferences.homeRecentCarouselLimit,
-                onValueChange = actions.homeRecentCarouselLimitChange
-            )
+            SettingsSectionHeader(text = stringResource(R.string.settings_browsing_home_section))
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                HomeRecentCarouselLimit(
+                    index = 0,
+                    count = 2,
+                    value = preferences.homeRecentCarouselLimit,
+                    onValueChange = actions.homeRecentCarouselLimitChange
+                )
+                // Audio player options are stored with the player, not in the settings store.
+                val audioPreferences = rememberAudioPlayerPreferences()
+                val nowPlayingInTopBar by audioPreferences.topBarButtonEnabledState()
+                SettingsSwitchRow(
+                    index = 1,
+                    count = 2,
+                    title = stringResource(R.string.settings_now_playing_top_bar),
+                    description = stringResource(R.string.settings_now_playing_top_bar_description),
+                    checked = nowPlayingInTopBar,
+                    switchTag = "now_playing_top_bar_switch",
+                    rowTag = "now_playing_top_bar_setting_row",
+                    leadingIcon = Icons.Default.MusicNote,
+                    onCheckedChange = { audioPreferences.topBarButtonEnabled = it }
+                )
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ArcileSectionHeader(text = stringResource(R.string.settings_browsing_files_section))
+            SettingsSectionHeader(text = stringResource(R.string.settings_browsing_files_section))
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 SettingsSwitchRow(
                     index = 0,
@@ -88,14 +106,15 @@ internal fun SettingsBrowsingSection(
                     onCheckedChange = actions.showHiddenFilesChange
                 )
             }
-            ArcileListSurface {
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.FOLDER_ICONS)) {
                 FolderIconStyleSelector(theme = theme, onThemeChange = actions.themeChange)
             }
-            ArcileListSurface {
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.FILE_DETAILS)) {
                 FileDetailsSelector(theme = theme, onThemeChange = actions.themeChange)
             }
         }
-            ArcileSectionHeader(text = stringResource(R.string.settings_browsing_layout_section))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsSectionHeader(text = stringResource(R.string.settings_browsing_layout_section))
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 SettingsSwitchRow(
                     index = 0,
@@ -107,7 +126,6 @@ internal fun SettingsBrowsingSection(
                     rowTag = "browser_tabs_setting_row",
                     leadingIcon = Icons.Default.Tab,
                     onCheckedChange = { checked ->
-                        haptics.toggleMenu()
                         actions.browserTabsEnabledChange(checked)
                     }
                 )
@@ -134,14 +152,16 @@ internal fun SettingsBrowsingSection(
                     rowTag = "landscape_dual_pane_setting_row",
                     leadingIcon = Icons.Default.ViewColumn,
                     onCheckedChange = { checked ->
-                        haptics.toggleMenu()
                         actions.themeChange(theme.withLandscapeDualPane(checked))
                     }
                 )
             }
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.SECOND_PANE)) {
+                SecondPaneStartSelector(theme = theme, onThemeChange = actions.themeChange)
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ArcileSectionHeader(text = stringResource(R.string.settings_browsing_scrolling_section))
+            SettingsSectionHeader(text = stringResource(R.string.settings_browsing_scrolling_section))
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 SettingsSwitchRow(
                     index = 0,
@@ -177,7 +197,7 @@ internal fun SettingsActivityPrivacySection(
     showHeading: Boolean = true
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        if (showHeading) ArcileSectionHeader(text = stringResource(R.string.section_activity_privacy))
+        if (showHeading) SettingsSectionHeader(text = stringResource(R.string.section_activity_privacy))
         SettingsSwitchRow(
             title = stringResource(R.string.settings_record_activity),
             description = stringResource(R.string.settings_record_activity_description),

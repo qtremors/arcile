@@ -7,6 +7,7 @@ import dev.qtremors.arcile.core.storage.data.provider.VolumeProvider
 import dev.qtremors.arcile.core.storage.data.source.StorageQueryClient
 import dev.qtremors.arcile.core.storage.data.util.PathSafety
 import dev.qtremors.arcile.core.storage.domain.NoOpStorageMutationNotifier
+import dev.qtremors.arcile.core.storage.domain.StorageMutationFinalizer
 import dev.qtremors.arcile.core.storage.domain.StorageMutationNotifier
 
 class MutationFinalizer(
@@ -17,15 +18,27 @@ class MutationFinalizer(
     private val thumbnailCacheStore: ThumbnailCacheStore = NoOpThumbnailCacheStore,
     private val storageNodeDao: StorageNodeDao? = null,
     private val storageMutationNotifier: StorageMutationNotifier = NoOpStorageMutationNotifier
-) {
+) : StorageMutationFinalizer {
+    override suspend fun finalize(paths: Collection<String>) = finalize(*paths.toTypedArray())
+
     suspend fun finalize(vararg paths: String) {
+        invalidate(*paths)
+        scanMediaFiles(*paths)
+        storageMutationNotifier.notify(paths.toList())
+    }
+
+    /** For paths Android has just scanned itself: drop cached views of them without scanning again. */
+    suspend fun finalizeScanned(vararg paths: String) {
+        invalidate(*paths)
+        storageMutationNotifier.notify(paths.toList())
+    }
+
+    private suspend fun invalidate(vararg paths: String) {
         storageQueryClient.invalidateCache(*paths)
         volumeProvider.invalidateCache()
         folderStatsStore.invalidate(paths.flatMap(::pathWithAncestors))
         thumbnailCacheStore.invalidateSources(paths.toList())
         invalidateStorageNodes(paths.toList())
-        scanMediaFiles(*paths)
-        storageMutationNotifier.notify(paths.toList())
     }
 
     private suspend fun invalidateStorageNodes(paths: List<String>) {

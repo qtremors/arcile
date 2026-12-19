@@ -45,6 +45,20 @@ internal fun BrowserNavigationController.openArchive(
     )
 }
 
+/** Opens an archive staged out of the current one; Back from its root returns to the outer archive. */
+internal fun BrowserNavigationController.openNestedArchive(stagedPath: String) {
+    val outer = state.value.archiveContext ?: return
+    navigationPersistence.push(BrowserHistoryEntry.Archive(outer.archivePath, outer.entryPrefix, outer.nestedInPath))
+    loadArchiveEntries(
+        archivePath = stagedPath,
+        entryPrefix = null,
+        password = null,
+        nameEncoding = ArchiveNameEncoding.UTF_8,
+        pushHistory = false,
+        nestedInPath = outer.nestedInPath ?: outer.archivePath
+    )
+}
+
 internal fun BrowserNavigationController.submitArchivePassword(password: String) {
     val archive = state.value.archiveContext ?: return
     loadArchiveEntries(
@@ -75,7 +89,8 @@ internal fun BrowserNavigationController.loadArchiveEntries(
     password: String?,
     nameEncoding: ArchiveNameEncoding,
     pushHistory: Boolean,
-    isRootStorageScope: Boolean = state.value.isRootStorageScope
+    isRootStorageScope: Boolean = state.value.isRootStorageScope,
+    nestedInPath: String? = state.value.archiveContext?.takeIf { it.archivePath == archivePath }?.nestedInPath
 ) {
     val previous = state.value.archiveContext
     val generation = nextLoadGeneration()
@@ -83,7 +98,8 @@ internal fun BrowserNavigationController.loadArchiveEntries(
         navigationPersistence.push(
             BrowserHistoryEntry.Archive(
                 archivePath = previous?.archivePath ?: archivePath,
-                entryPrefix = previous?.entryPrefix
+                entryPrefix = previous?.entryPrefix,
+                nestedInPath = previous?.nestedInPath
             )
         )
     }
@@ -99,7 +115,8 @@ internal fun BrowserNavigationController.loadArchiveEntries(
                 nameEncoding = nameEncoding,
                 entries = previous?.takeIf { context ->
                     context.archivePath == archivePath
-                }?.entries.orEmpty()
+                }?.entries.orEmpty(),
+                nestedInPath = nestedInPath
             ),
             currentPath = archivePath,
             currentVolumeId = volume?.id,
@@ -129,7 +146,8 @@ internal fun BrowserNavigationController.loadArchiveEntries(
                             entryPrefix = entryPrefix,
                             password = password,
                             nameEncoding = nameEncoding,
-                            entries = entries
+                            entries = entries,
+                            nestedInPath = nestedInPath
                         ),
                         files = BrowserArchiveListingMapper.map(
                             archivePath,
@@ -159,14 +177,13 @@ internal fun BrowserNavigationController.loadArchiveEntries(
                             nameEncoding = nameEncoding,
                             entries = previous?.entries.orEmpty(),
                             passwordRequired = passwordError,
-                            pendingPasswordAction = ArchivePasswordAction.OPEN
+                            locked = passwordError,
+                            unreadable = !passwordError,
+                            pendingPasswordAction = ArchivePasswordAction.OPEN,
+                            nestedInPath = nestedInPath
                         ),
-                        error = if (passwordError) {
-                            null
-                        } else {
-                            error.message?.let(UiText::Dynamic)
-                                ?: UiText.StringResource(R.string.error_unsupported_archive)
-                        }
+                        // The archive's empty state explains both cases in place.
+                        error = null
                     ).withUpdatedDisplayState()
                 }
             }

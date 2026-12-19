@@ -8,14 +8,6 @@ import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
-object NoOpStorageWorkCoordinator : StorageWorkCoordinator {
-    private val inactive = MutableStateFlow(false)
-    override val isMutationActive: StateFlow<Boolean> = inactive.asStateFlow()
-    override fun beginMutation() = Unit
-    override fun endMutation() = Unit
-    override suspend fun awaitLowPrioritySlot() = Unit
-}
-
 @Singleton
 class DefaultStorageWorkCoordinator @Inject constructor() : StorageWorkCoordinator {
     // The count and the published flag change together under one lock; updated separately, an

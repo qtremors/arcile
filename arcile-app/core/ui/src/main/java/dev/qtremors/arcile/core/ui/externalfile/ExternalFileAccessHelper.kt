@@ -36,6 +36,7 @@ object ExternalFileAccessHelper {
     private const val STAGING_ROOT = "external_access"
     private const val OPEN_STAGING = "open"
     private const val SHARE_STAGING = "share"
+    private const val ARCHIVE_ENTRY_STAGING = "archive_entry"
     private const val VAULT_FALLBACK_STAGING = "onlyfiles_fallback"
     private const val VAULT_FALLBACK_CLEANUP_PREFIX = ".onlyfiles_fallback_cleanup_"
     private const val MAX_CACHE_SIZE_BYTES = 500L * 1024 * 1024 // 500MB
@@ -417,6 +418,25 @@ object ExternalFileAccessHelper {
             require(totalSize <= MAX_SHARE_BATCH_BYTES) {
                 "Share selection is too large for staged handoff"
             }
+        }
+    }
+
+    /** A fresh folder for a file copied out of an archive; pruned with the rest of the staging area. */
+    fun archiveEntryStagingDir(context: Context): File =
+        File(context.cacheDir, "$STAGING_ROOT/$ARCHIVE_ENTRY_STAGING/${System.currentTimeMillis()}")
+
+    /** Opens a staged file read-only in Arcile's own viewer, or offers other apps when Arcile has none. */
+    fun createStagedViewIntent(context: Context, file: File, chooserTitle: CharSequence): Intent {
+        val view = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(ExternalFileAccessProvider.uriFor(context, file), mimeTypeForPath(file.name))
+            putExtra(Intent.EXTRA_TITLE, file.name)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val inApp = Intent(view).setPackage(context.packageName)
+        return if (inApp.resolveActivity(context.packageManager) != null) {
+            inApp
+        } else {
+            createExternalOpenChooser(context, view, chooserTitle)
         }
     }
 

@@ -68,8 +68,14 @@ class DefaultArchivePathResolver @Inject constructor(
                 ?: request.currentPath?.normalizeSeparators()?.takeIf(String::isNotBlank)
                 ?: error("Archive destination has no parent")
             when (request.style) {
-                ArchiveExtractionDestinationStyle.NAMED_FOLDER ->
-                    File(parent, archiveExtractionFolderName(archive.name)).absolutePath.normalizeSeparators()
+                ArchiveExtractionDestinationStyle.NAMED_FOLDER -> {
+                    // Always a new folder: reusing one with the same name would mix the archive into it.
+                    val baseName = archiveExtractionFolderName(archive.name)
+                    generateSequence(0) { it + 1 }
+                        .map { index -> File(parent, if (index == 0) baseName else "$baseName ($index)") }
+                        .first { !it.exists() }
+                        .absolutePath.normalizeSeparators()
+                }
                 ArchiveExtractionDestinationStyle.SAME_FOLDER -> parent
                 ArchiveExtractionDestinationStyle.CUSTOM_FOLDER ->
                     request.customDestination?.normalizeSeparators()?.takeIf(String::isNotBlank)

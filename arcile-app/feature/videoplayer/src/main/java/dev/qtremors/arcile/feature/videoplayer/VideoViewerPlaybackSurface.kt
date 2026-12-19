@@ -1,10 +1,16 @@
 package dev.qtremors.arcile.feature.videoplayer
 
+import dev.qtremors.arcile.core.ui.isExpandedWindow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.AnimatedVisibility
 import android.net.Uri
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
@@ -37,7 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -97,6 +102,18 @@ import java.io.File
 import kotlin.math.max
 import kotlin.math.min
 import androidx.compose.foundation.pager.PagerState
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+
+/** Video details beside the player on large screens. */
+private val VideoDetailsPaneWidth = 400.dp
+
+/** Fit, Zoom and Stretch, in the fit button's order; a function, as lint only accepts Media3's opt-in there. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+private fun videoResizeMode(index: Int): Int = when (index) {
+    1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+    2 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+    else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+}
 
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -124,6 +141,7 @@ internal fun VideoViewerPlaybackSurface(
     val coroutineScope = rememberCoroutineScope()
     var isDismissing by remember { mutableStateOf(false) }
     var controlsInteractionVersion by remember { mutableLongStateOf(0L) }
+    var overflowMenuOpen by remember { mutableStateOf(false) }
 
     val dismissPlayer: () -> Unit = {
         if (!isDismissing) {
@@ -131,7 +149,7 @@ internal fun VideoViewerPlaybackSurface(
             coroutineScope.launch {
                 dismissOffsetY.animateTo(
                     targetValue = 2000f,
-                    animationSpec = spring(
+                    animationSpec = ArcileMotion.spring(
                         dampingRatio = Spring.DampingRatioLowBouncy,
                         stiffness = Spring.StiffnessMediumLow
                     )
@@ -157,7 +175,7 @@ internal fun VideoViewerPlaybackSurface(
                 coroutineScope.launch {
                     dismissOffsetY.animateTo(
                         targetValue = 2000f,
-                        animationSpec = spring(
+                        animationSpec = ArcileMotion.spring(
                             dampingRatio = Spring.DampingRatioLowBouncy,
                             stiffness = Spring.StiffnessMediumLow
                         )
@@ -168,7 +186,7 @@ internal fun VideoViewerPlaybackSurface(
                 coroutineScope.launch {
                     dismissOffsetY.animateTo(
                         targetValue = 0f,
-                        animationSpec = spring(
+                        animationSpec = ArcileMotion.spring(
                             dampingRatio = Spring.DampingRatioLowBouncy,
                             stiffness = Spring.StiffnessMedium
                         )
@@ -288,13 +306,6 @@ internal fun VideoViewerPlaybackSurface(
             }
             val playbackStateKey = session.sourceUpdates ?: session
             var resizeModeIndex by rememberSaveable(playbackStateKey) { mutableIntStateOf(0) }
-            val resizeModes = remember {
-                intArrayOf(
-                    AspectRatioFrameLayout.RESIZE_MODE_FIT,
-                    AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
-                    AspectRatioFrameLayout.RESIZE_MODE_FILL
-                )
-            }
             val playbackPositions = remember(playbackStateKey) { LinkedHashMap<String, Long>() }
             var loadedPath by remember(player) {
                 mutableStateOf(
@@ -322,6 +333,7 @@ internal fun VideoViewerPlaybackSurface(
                 loadedPath = initialPath
             }
 
+            val subtitleTracks = rememberVideoSubtitleTracks(player)
             DisposableEffect(player) {
                 val playerListener = object : Player.Listener {
                     override fun onIsPlayingChanged(playing: Boolean) {
@@ -401,18 +413,22 @@ internal fun VideoViewerPlaybackSurface(
                 showMetadataSheet,
                 isDeleteDialogVisible,
                 isScrubbing,
-                controlsInteractionVersion
+                controlsInteractionVersion,
+                overflowMenuOpen
             ) {
                 if (
                     isPlaying && state.viewerUiVisible && !showMetadataSheet &&
-                    !isDeleteDialogVisible && !isScrubbing
+                    !isDeleteDialogVisible && !isScrubbing && !overflowMenuOpen
                 ) {
                     kotlinx.coroutines.delay(3000L)
                     viewModel.setViewerUiVisible(false)
                 }
             }
 
-            val playbackObscured = showMetadataSheet || isDeleteDialogVisible || session.sourceOverlayVisible
+            // Large screens show details beside the video, which keeps playing.
+            val detailsBeside = isExpandedWindow()
+            val playbackObscured = (showMetadataSheet && !detailsBeside) ||
+                isDeleteDialogVisible || session.sourceOverlayVisible
             var resumeAfterOverlay by remember(player) { mutableStateOf(false) }
             LaunchedEffect(playbackObscured, player) {
                 if (playbackObscured) {
@@ -490,6 +506,9 @@ internal fun VideoViewerPlaybackSurface(
                 onFileRenamed = viewModel::applyViewerRename,
                 onFileDeleted = viewModel::applyViewerDelete
             )
+            val openCurrentWith: () -> Unit = {
+                currentPlaybackItem?.onOpenWith?.invoke() ?: viewerActionController.onAction(ViewerFileAction.OpenWith)
+            }
             val metadataCache = remember { mutableStateMapOf<String, VideoFileMetadata>() }
             LaunchedEffect(state.isRefreshing) {
                 if (state.isRefreshing) {
@@ -509,7 +528,7 @@ internal fun VideoViewerPlaybackSurface(
             }
 
             val dateText = remember(currentFile) {
-                currentFile?.let { formatViewerDateTime(it.lastModified) }.orEmpty()
+                currentFile?.let { dev.qtremors.arcile.core.ui.metadata.formatViewerDateTime(it.lastModified) }.orEmpty()
             }
             val currentResolution = currentPath
                 ?.let(metadataCache::get)
@@ -534,30 +553,30 @@ internal fun VideoViewerPlaybackSurface(
                 if (file != null) {
                     val canShowMetadata = !readOnly || playbackItemResolver.resolve(file, page).readMetadata != null
                     val verticalPagerState = rememberPagerState(
-                        initialPage = if (canShowMetadata && state.viewerMetadataPath == file.reference) 1 else 0,
-                        pageCount = { if (canShowMetadata) 2 else 1 }
+                        initialPage = if (canShowMetadata && !detailsBeside && state.viewerMetadataPath == file.reference) 1 else 0,
+                        pageCount = { if (canShowMetadata && !detailsBeside) 2 else 1 }
                     )
 
                     val isCurrentPage = settledPage == page
-                    LaunchedEffect(showMetadataSheet, isCurrentPage) {
-                        if (isCurrentPage) {
+                    LaunchedEffect(showMetadataSheet, isCurrentPage, detailsBeside) {
+                        if (isCurrentPage && !detailsBeside) {
                             val shouldShowMetadata = canShowMetadata && state.viewerMetadataPath == file.reference
                             if (shouldShowMetadata && verticalPagerState.currentPage == 0) {
                                 verticalPagerState.animateScrollToPage(
                                     1,
-                                    animationSpec = spring(stiffness = Spring.StiffnessLow)
+                                    animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)
                                 )
                             } else if (!shouldShowMetadata && verticalPagerState.currentPage == 1) {
                                 verticalPagerState.animateScrollToPage(
                                     0,
-                                    animationSpec = spring(stiffness = Spring.StiffnessLow)
+                                    animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)
                                 )
                             }
                         }
                     }
 
-                    LaunchedEffect(verticalPagerState.currentPage, isCurrentPage) {
-                        if (isCurrentPage) {
+                    LaunchedEffect(verticalPagerState.currentPage, isCurrentPage, detailsBeside) {
+                        if (isCurrentPage && !detailsBeside) {
                             viewModel.setViewerMetadataVisible(
                                 path = file.reference,
                                 visible = verticalPagerState.currentPage == 1
@@ -565,9 +584,21 @@ internal fun VideoViewerPlaybackSurface(
                         }
                     }
 
+                    val metadataPanel: @Composable () -> Unit = {
+                        VideoMetadataSheet(
+                            file = file,
+                            metadata = metadataCache[file.reference],
+                            durationMs = if (isCurrentPage) playbackDuration else 0L,
+                            showReference = session.securityScopeId == null,
+                            onDismiss = { viewModel.setViewerMetadataVisible(null, visible = false) }
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxSize()) {
                     VerticalPager(
                         state = verticalPagerState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                         userScrollEnabled = canShowMetadata && verticalPagerState.currentPage == 1,
                         beyondViewportPageCount = 1,
                         flingBehavior = PagerDefaults.flingBehavior(
@@ -588,7 +619,9 @@ internal fun VideoViewerPlaybackSurface(
                                 isBuffering = isCurrentPage && isBuffering && !isScrubbing,
                                 showPlaceholder = isCurrentPage && renderedPath != file.reference,
                                 playbackError = playbackError.takeIf { isCurrentPage },
-                                resizeMode = resizeModes[resizeModeIndex],
+                                resizeMode = videoResizeMode(resizeModeIndex),
+                                resizeModeIndex = resizeModeIndex,
+                                controlsVisible = state.viewerUiVisible,
                                 onTap = { viewModel.toggleViewerUi() },
                                 onPlayPauseToggle = {
                                     if (player.isPlaying) {
@@ -613,7 +646,8 @@ internal fun VideoViewerPlaybackSurface(
                                 onDragDismissEnd = onDragDismissEnd,
                                 onZoomStateChanged = { zoomed ->
                                     if (isCurrentPage) currentVideoZoomed = zoomed
-                                }
+                                },
+                                onOpenWith = openCurrentWith.takeIf { canOpenWith }
                             )
                         } else {
                             Box(
@@ -625,15 +659,21 @@ internal fun VideoViewerPlaybackSurface(
                                         }
                                     }
                             ) {
-                                VideoMetadataSheet(
-                                    file = file,
-                                    metadata = metadataCache[file.reference],
-                                    durationMs = if (isCurrentPage) playbackDuration else 0L,
-                                    showReference = session.securityScopeId == null,
-                                    onDismiss = { viewModel.setViewerMetadataVisible(null, visible = false) }
-                                )
+                                metadataPanel()
                             }
                         }
+                    }
+                    AnimatedVisibility(
+                        visible = detailsBeside && canShowMetadata && state.viewerMetadataPath == file.reference,
+                        enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
+                        exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(VideoDetailsPaneWidth)
+                                .fillMaxHeight()
+                        ) { metadataPanel() }
+                    }
                     }
                 }
             }
@@ -706,7 +746,8 @@ internal fun VideoViewerPlaybackSurface(
                     },
                     onToggleThumbnails = {
                         viewModel.toggleThumbnails()
-                    }
+                    },
+                    onToggleSubtitles = { player.toggleSubtitles() }
                 )
             }
 
@@ -735,14 +776,8 @@ internal fun VideoViewerPlaybackSurface(
                 } else viewerActionController.state.allowedActions,
                 onViewerAction = { action ->
                     when (action) {
-                        ViewerFileAction.Share -> {
-                            currentPlaybackItem?.onShare?.invoke()
-                                ?: viewerActionController.onAction(action)
-                        }
-                        ViewerFileAction.OpenWith -> {
-                            currentPlaybackItem?.onOpenWith?.invoke()
-                                ?: viewerActionController.onAction(action)
-                        }
+                        ViewerFileAction.Share -> currentPlaybackItem?.onShare?.invoke() ?: viewerActionController.onAction(action)
+                        ViewerFileAction.OpenWith -> openCurrentWith()
                         ViewerFileAction.Properties -> currentFile?.takeIf { canShowCurrentMetadata }?.let {
                             viewModel.setViewerMetadataVisible(it.reference, visible = true)
                         }
@@ -755,6 +790,8 @@ internal fun VideoViewerPlaybackSurface(
                 showThumbnails = state.showThumbnails,
                 thumbnailData = thumbnailData,
                 actions = chromeActions,
+                subtitles = subtitleTracks,
+                onMenuExpandedChange = { overflowMenuOpen = it },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
             ViewerActionHost(viewerActionController)

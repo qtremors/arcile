@@ -7,7 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -46,16 +46,16 @@ class AppBarPreferencesTest {
         compose.setContent {
             MaterialTheme {
                 val range = with(LocalDensity.current) {
-                    -(TopAppBarDefaults.LargeAppBarExpandedHeight - TopAppBarDefaults.TopAppBarExpandedHeight).toPx()
+                    -(TopAppBarDefaults.LargeFlexibleAppBarWithoutSubtitleExpandedHeight - TopAppBarDefaults.LargeAppBarCollapsedHeight).toPx()
                 }
                 val normal = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
                     state = remember { TopAppBarState(range, range, 0f) })
                 val expandable = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
                 Column {
-                    LargeTopAppBar(title = { Text("Natural") }, modifier = Modifier.testTag("natural"),
+                    LargeFlexibleTopAppBar(title = { Text("Natural") }, modifier = Modifier.testTag("natural"),
                         scrollBehavior = normal, windowInsets = WindowInsets(0, 0, 0, 0))
                     CompositionLocalProvider(LocalKeepAppBarsCollapsed provides locked.value) {
-                        LargeTopAppBar(title = { Text("Locked") }, modifier = Modifier.testTag("locked"),
+                        LargeFlexibleTopAppBar(title = { Text("Locked") }, modifier = Modifier.testTag("locked"),
                             scrollBehavior = arcileTopAppBarScrollBehavior(expandable),
                             windowInsets = WindowInsets(0, 0, 0, 0))
                     }
@@ -87,7 +87,7 @@ class AppBarPreferencesTest {
                     Scaffold(
                         modifier = Modifier.arcileTopAppBarNestedScroll(behavior),
                         topBar = {
-                            LargeTopAppBar(
+                            LargeFlexibleTopAppBar(
                                 title = { Text("Locked") },
                                 scrollBehavior = arcileTopAppBarScrollBehavior(behavior)
                             )

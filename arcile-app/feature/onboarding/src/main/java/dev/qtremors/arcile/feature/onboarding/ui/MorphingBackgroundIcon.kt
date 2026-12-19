@@ -56,7 +56,7 @@ internal fun MorphingBackgroundIcon(
     val reducedMotion = LocalReducedMotionEnabled.current
 
     Box(
-        modifier = modifier.size(160.dp),
+        modifier = modifier.size(140.dp),
         contentAlignment = Alignment.Center
     ) {
         if (reducedMotion) {
@@ -152,9 +152,11 @@ private fun MorphingBackgroundCanvas(
         val centerX = size.width / 2f
         val centerY = size.height / 2f
 
+        // Rotate about the origin: translate already moved it to the center, and rotate's default
+        // pivot (the canvas center) would push the shapes off to one side.
         withTransform({
             translate(centerX, centerY)
-            rotate(rotationOuter)
+            rotate(rotationOuter, pivot = Offset.Zero)
             scale(maxScale, maxScale, pivot = Offset(0f, 0f))
         }) {
             drawPath(
@@ -167,7 +169,7 @@ private fun MorphingBackgroundCanvas(
 
         withTransform({
             translate(centerX, centerY)
-            rotate(rotationInner)
+            rotate(rotationInner, pivot = Offset.Zero)
             scale(maxScale * 0.75f, maxScale * 0.75f, pivot = Offset(0f, 0f))
         }) {
             drawPath(

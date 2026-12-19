@@ -12,6 +12,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import dagger.hilt.android.AndroidEntryPoint
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.presentation
 import dev.qtremors.arcile.core.operation.BulkFileOperationCoordinator
 import dev.qtremors.arcile.core.operation.BulkFileOperationProgress
 import dev.qtremors.arcile.core.operation.BulkFileOperationRequest
@@ -211,6 +212,13 @@ class BulkFileOperationService : Service() {
                             BulkFileOperationType.SAVE_TO_ARCILE_IMPORT -> importSharedFiles(request) { progress ->
                                 handleProgress(request, progress)
                             }
+                            BulkFileOperationType.BATCH_RENAME -> fileMutationRepository.batchRenameFiles(
+                                request.sourcePaths.map { path ->
+                                    path to requireNotNull(request.renames[path]) { "New name is required for $path" }
+                                }
+                            ) { progress ->
+                                handleProgress(request, progress)
+                            }
                         }
 
                         if (timedOutOperationId != request.operationId) {
@@ -339,17 +347,7 @@ class BulkFileOperationService : Service() {
     }
 
     private fun operationTitle(type: BulkFileOperationType): String =
-        when (type) {
-            BulkFileOperationType.COPY -> getString(R.string.file_operation_copying_files)
-            BulkFileOperationType.MOVE -> getString(R.string.file_operation_moving_files)
-            BulkFileOperationType.TRASH -> getString(R.string.file_operation_moving_files_to_trash)
-            BulkFileOperationType.DELETE -> getString(R.string.file_operation_deleting_files)
-            BulkFileOperationType.SHRED -> getString(R.string.file_operation_shredding_files)
-            BulkFileOperationType.CREATE_SYNTHETIC -> getString(R.string.file_operation_creating_synthetic_file)
-            BulkFileOperationType.EXTRACT_ARCHIVE -> getString(R.string.file_operation_extracting_archive)
-            BulkFileOperationType.CREATE_ARCHIVE -> getString(R.string.file_operation_creating_archive)
-            BulkFileOperationType.SAVE_TO_ARCILE_IMPORT -> getString(R.string.save_to_arcile_title)
-        }
+        getString(type.presentation.inProgressLabel)
 
     private suspend fun importSharedFiles(
         request: BulkFileOperationRequest,

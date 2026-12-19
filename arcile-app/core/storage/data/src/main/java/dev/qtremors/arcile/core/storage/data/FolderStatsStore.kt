@@ -11,6 +11,7 @@ import dev.qtremors.arcile.core.storage.domain.FolderStats
 import dev.qtremors.arcile.core.storage.domain.FolderStatsCachePolicy
 import dev.qtremors.arcile.core.storage.domain.FolderStatsStatus
 import dev.qtremors.arcile.core.storage.domain.StorageWorkCoordinator
+import dev.qtremors.arcile.core.storage.domain.NoOpStorageWorkCoordinator
 import dev.qtremors.arcile.core.runtime.logging.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart

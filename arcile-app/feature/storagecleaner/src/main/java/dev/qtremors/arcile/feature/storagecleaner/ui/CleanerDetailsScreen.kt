@@ -1,13 +1,18 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+import dev.qtremors.arcile.core.ui.TopBarActionGroup
+import dev.qtremors.arcile.core.ui.ToolbarAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import dev.qtremors.arcile.core.storage.domain.CleanerRiskLevel
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,19 +24,18 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Tune
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
+import dev.qtremors.arcile.core.ui.EmptyState
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,9 +43,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -51,12 +55,17 @@ import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.CleanerCandidate
 import dev.qtremors.arcile.core.storage.domain.CleanerGroup
 import dev.qtremors.arcile.core.storage.domain.CleanerGroupType
-import dev.qtremors.arcile.core.storage.domain.CleanerRiskLevel
 import dev.qtremors.arcile.core.storage.domain.CleanerSectionRule
 import dev.qtremors.arcile.core.storage.domain.StorageCleanerRules
 import dev.qtremors.arcile.core.storage.domain.StorageCleanerScanProgress
 import dev.qtremors.arcile.core.ui.ArcilePullRefreshIndicator
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.withTapHaptic
+import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
 private val cleanerPathListSaver = Saver<List<String>, ArrayList<String>>(
     save = { ArrayList(it) },
@@ -73,7 +82,7 @@ internal fun CleanerDetailsScreen(
     isPullToRefreshing: Boolean = false,
     scanProgress: StorageCleanerScanProgress? = null,
     onRefresh: () -> Unit = {},
-    onNavigateBack: () -> Unit,
+    onNavigateBack: (() -> Unit)?,
     selectedFiles: Set<String>,
     onSelectedFilesChange: (Set<String>) -> Unit,
     onRequestClean: (Set<String>) -> Unit,
@@ -95,15 +104,14 @@ internal fun CleanerDetailsScreen(
     }
 
     val isInSelectionMode = selectedFiles.isNotEmpty()
-    val selectableCandidates = remember(group.candidates) {
-        group.candidates.filterNot { it.riskLevel == CleanerRiskLevel.High }
-    }
-    val allSelectableSelected = selectableCandidates.isNotEmpty() &&
-        selectableCandidates.all { it.absolutePath in selectedFiles }
+    val selectablePaths = remember(group) { selectAllPaths(group) }
+    val allSelectableSelected = selectablePaths.isNotEmpty() && selectedFiles.containsAll(selectablePaths)
 
+    val topBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
+        modifier = Modifier.arcileTopAppBarNestedScroll(topBarScrollBehavior),
         topBar = {
-            TopAppBar(
+            ArcileLargeTopAppBar(
                 title = {
                     if (isInSelectionMode) {
                         Text(pluralStringResource(R.plurals.selected_count, selectedFiles.size, selectedFiles.size))
@@ -112,15 +120,16 @@ internal fun CleanerDetailsScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = {
+                    // Beside the cleaner list the page has nothing to go back to; only selection closes.
+                    if (isInSelectionMode || onNavigateBack != null) IconButton(
+                        onClick = withTapHaptic {
                             if (isInSelectionMode) {
                                 onSelectedFilesChange(emptySet())
                             } else {
-                                onNavigateBack()
+                                onNavigateBack?.invoke()
                             }
                         },
-                        modifier = Modifier.clip(CircleShape)
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             if (isInSelectionMode) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
@@ -131,68 +140,61 @@ internal fun CleanerDetailsScreen(
                     }
                 },
                 actions = {
-                    if (isInSelectionMode) {
-                        IconButton(
-                            onClick = { onRequestClean(selectedFiles) },
-                            enabled = isLoaded && !isCleaning && !isScanning,
-                            modifier = Modifier.clip(CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = stringResource(R.string.cleaner_delete_selected),
-                                tint = MaterialTheme.colorScheme.error
-                            )
+                    val deleteDesc = stringResource(R.string.cleaner_delete_selected)
+                    val selectAllDesc = stringResource(
+                        if (allSelectableSelected) R.string.clear_selection else R.string.cleaner_select_all
+                    )
+                    val settingsDesc = stringResource(R.string.cleaner_section_settings_title, cleanerTitle(group.type))
+                    val riskDesc = stringResource(R.string.cleaner_risk_info_title)
+                    val toggleSelectAll = {
+                        if (allSelectableSelected) {
+                            onSelectedFilesChange(selectedFiles - selectablePaths)
+                        } else {
+                            onSelectedFilesChange(selectedFiles + selectablePaths)
                         }
                     }
-                    IconButton(
-                        onClick = {
-                            val selectablePaths = selectableCandidates.map { it.absolutePath }.toSet()
-                            if (allSelectableSelected) {
-                                onSelectedFilesChange(selectedFiles - selectablePaths)
-                            } else {
-                                onSelectedFilesChange(selectedFiles + selectablePaths)
-                            }
-                        },
-                        modifier = Modifier.clip(CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SelectAll,
-                            contentDescription = stringResource(
-                                if (allSelectableSelected) R.string.clear_selection else R.string.cleaner_select_all
-                            ),
-                            tint = if (allSelectableSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    if (!isInSelectionMode) {
-                        IconButton(
-                            onClick = { showSectionSettings = true },
-                            modifier = Modifier.clip(CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = stringResource(
-                                    R.string.cleaner_section_settings_title,
-                                    cleanerTitle(group.type)
-                                )
+                    val selectAllAction = ToolbarAction(
+                        icon = Icons.Default.SelectAll,
+                        contentDescription = selectAllDesc,
+                        containerColor = if (allSelectableSelected) MaterialTheme.colorScheme.primaryContainer else null,
+                        tint = if (allSelectableSelected) MaterialTheme.colorScheme.onPrimaryContainer else null,
+                        // Nothing found, or only files that are never picked in bulk.
+                        enabled = selectablePaths.isNotEmpty(),
+                        onClick = toggleSelectAll
+                    )
+                    TopBarActionGroup(
+                        actions = if (isInSelectionMode) {
+                            listOf(
+                                ToolbarAction(
+                                    icon = Icons.Default.Delete,
+                                    contentDescription = deleteDesc,
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    enabled = isLoaded && !isCleaning && !isScanning,
+                                    onClick = { onRequestClean(selectedFiles) }
+                                ),
+                                selectAllAction
+                            )
+                        } else {
+                            listOf(
+                                selectAllAction,
+                                ToolbarAction(Icons.Default.Tune, settingsDesc, onClick = { showSectionSettings = true }),
+                                ToolbarAction(Icons.Default.Info, riskDesc, onClick = { showRiskInfo = true })
                             )
                         }
-                        IconButton(
-                            onClick = { showRiskInfo = true },
-                            modifier = Modifier.clip(CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = stringResource(R.string.cleaner_risk_info_title)
-                            )
-                        }
-                    }
-                }
+                    )
+                },
+                scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior, forceCompact = isInSelectionMode),
+                // Plain in selection too, like the Trash Bin; the count and the toolbar mark the mode.
+                colors = TopAppBarDefaults.topAppBarColors()
             )
         }
     ) { padding ->
         val pullRefreshState = rememberPullToRefreshState()
+        // Once the scan card shows progress the spinner steps aside; it sat on the card's text.
+        val showPullIndicator = isPullToRefreshing && !isScanning
         PullToRefreshBox(
-            isRefreshing = isPullToRefreshing,
+            isRefreshing = showPullIndicator,
             onRefresh = {
                 if (!isScanning && !isCleaning) onRefresh()
             },
@@ -202,7 +204,7 @@ internal fun CleanerDetailsScreen(
                 .padding(padding),
             indicator = {
                 ArcilePullRefreshIndicator(
-                    isRefreshing = isPullToRefreshing,
+                    isRefreshing = showPullIndicator,
                     state = pullRefreshState
                 )
             }
@@ -223,27 +225,20 @@ internal fun CleanerDetailsScreen(
             if (group.candidates.isEmpty() && !isScanning) {
                 LazyColumn(modifier = Modifier.weight(1f)) {
                     item {
-                        Box(
+                        EmptyState(
                             modifier = Modifier.fillParentMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.cleaner_empty),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                            icon = cleanerIcon(group.type),
+                            title = stringResource(R.string.cleaner_empty),
+                            description = cleanerDescription(group.type)
+                        )
                     }
                 }
             } else if (group.type == CleanerGroupType.Duplicates) {
-                val duplicateGroups = remember(group.candidates) {
-                    group.candidates.groupBy { it.duplicateGroupKey ?: it.absolutePath }.values
-                        .filter { it.size > 1 }
-                        .toList()
-                }
+                val duplicateGroups = remember(group.candidates) { duplicateSets(group.candidates) }
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(duplicateGroups, key = { it.first().absolutePath }) { filesInGroup ->
                         DuplicateGroupCard(
@@ -263,14 +258,11 @@ internal fun CleanerDetailsScreen(
                     }
                 }
             } else if (group.type == CleanerGroupType.FilenameVersions) {
-                val versionFamilies = remember(group.candidates) {
-                    group.candidates.groupBy { it.filenameVersionMetadata?.familyKey ?: it.absolutePath }.values
-                        .filter { it.size > 1 }
-                        .toList()
-                }
+                val versionFamilies = remember(group.candidates) { versionFamilies(group.candidates) }
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(versionFamilies, key = { it.first().filenameVersionMetadata?.familyKey ?: it.first().absolutePath }) { filesInFamily ->
                         FilenameVersionFamilyCard(
@@ -328,16 +320,15 @@ internal fun CleanerDetailsScreen(
     if (showRiskInfo) {
         AlertDialog(
             onDismissRequest = { showRiskInfo = false },
+            icon = { Icon(Icons.Default.Info, contentDescription = null) },
             title = { Text(stringResource(R.string.cleaner_risk_info_title)) },
-            text = { Text(stringResource(R.string.cleaner_risk_info_description)) },
+            text = { CleanerRiskLegend() },
             confirmButton = {
                 val dismissClick = { showRiskInfo = false }
-                TextButton(
+                DialogDismissButton(
                     onClick = dismissClick,
-                    shape = ExpressiveShapes.medium
-                ) {
-                    Text(stringResource(R.string.ok))
-                }
+                    text = stringResource(R.string.ok)
+                )
             }
         )
     }
@@ -388,6 +379,11 @@ private fun CleanerDetailStorageMap(
         .filter { it.absolutePath in selectedFiles }
         .sumOf(CleanerCandidate::size)
         .coerceIn(0L, total)
+    // Marker files and empty folders weigh nothing: a bar of "0 B of 0 B" says nothing.
+    if (total == 0L) {
+        Spacer(modifier = Modifier.height(12.dp))
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -400,7 +396,7 @@ private fun CleanerDetailStorageMap(
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f)
             )
-            val context = androidx.compose.ui.platform.LocalContext.current
+            val context = LocalContext.current
             Text(
                 stringResource(
                     R.string.cleaner_detail_storage_selected,
@@ -438,6 +434,27 @@ private fun CleanerDetailStorageMap(
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             )
+        }
+    }
+}
+
+/** Each risk as the list shows it, with one line on what puts a file there. */
+@Composable
+private fun CleanerRiskLegend() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        listOf(
+            CleanerRiskLevel.Low to R.string.cleaner_risk_low_info,
+            CleanerRiskLevel.Review to R.string.cleaner_risk_review_info,
+            CleanerRiskLevel.High to R.string.cleaner_risk_high_info
+        ).forEach { (level, info) ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                CleanerRiskChip(level)
+                Text(
+                    text = stringResource(info),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -33,7 +33,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ClipboardToolbar(
     title: String,
-    subtitle: String,
+    /** Null while it is still being worked out, such as a folder's size. */
+    subtitle: String?,
     icon: ImageVector,
     onStatusClick: () -> Unit,
     onPaste: (() -> Unit)?,
@@ -49,7 +50,7 @@ fun ClipboardToolbar(
         ))
         if (onCancel != null) add(ToolbarAction(
             Icons.Default.Close, stringResource(R.string.action_cancel_transfer),
-            tint = Color.White, containerColor = MaterialTheme.colorScheme.error, onClick = onCancel
+            tint = MaterialTheme.colorScheme.onError, containerColor = MaterialTheme.colorScheme.error, onClick = onCancel
         ))
     }
     FloatingSelectionToolbar(
@@ -64,11 +65,12 @@ fun ClipboardToolbar(
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 tonalElevation = 4.dp,
                 shadowElevation = 2.dp,
-                modifier = Modifier.height(56.dp).padding(end = 8.dp).width(192.dp).animateContentSize()
+                // Grows to fit "3 items ready to paste" instead of cutting it off; the cap leaves room for the buttons.
+                modifier = Modifier.height(56.dp).padding(end = 8.dp).widthIn(min = 192.dp, max = 264.dp).animateContentSize()
             ) {
                 Box(
                     contentAlignment = Alignment.CenterStart,
-                    modifier = Modifier.fillMaxSize().drawBehind {
+                    modifier = Modifier.fillMaxHeight().drawBehind {
                         if (progress != null) {
                             drawRect(progressColor, size = Size(size.width * progress.coerceIn(0f, 1f), size.height))
                         }
@@ -85,7 +87,7 @@ fun ClipboardToolbar(
                                 title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis
                             )
-                            Text(
+                            if (subtitle != null) Text(
                                 subtitle, style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis

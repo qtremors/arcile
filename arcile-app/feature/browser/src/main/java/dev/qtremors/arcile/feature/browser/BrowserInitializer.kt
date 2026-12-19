@@ -126,7 +126,10 @@ internal class BrowserInitializer(
         scope.launch {
             val restoredState = navigation.state.first { !it.isLoading }
             if (generation != initializationGeneration) return@launch
-            _state.value = restoredState.error?.let(BrowserInitializationState::Failed)
+            // A damaged archive still opens its screen and says so there; only failing to reach a location fails here.
+            _state.value = restoredState.error
+                ?.takeIf { restoredState.archiveContext == null }
+                ?.let(BrowserInitializationState::Failed)
                 ?: BrowserInitializationState.Ready
             if (state.value == BrowserInitializationState.Ready) {
                 queuedEntryRequest?.also {
@@ -180,6 +183,7 @@ internal class BrowserInitializer(
             is BrowserEntry.Archive -> navigation.openArchive(
                 archivePath = entry.path,
                 entryPrefix = entry.entryPrefix,
+                seedHistory = entry.seedHistory,
                 isRootStorageScope = entry.isRootStorageScope
             )
             is BrowserEntry.Category -> navigation.navigateToCategory(entry.name, entry.volumeId)

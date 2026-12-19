@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.audio.AudioQueuePanel
+import dev.qtremors.arcile.core.ui.audio.AudioQueuePlacement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -242,25 +244,35 @@ internal fun VaultAudioPreview(
         artwork = { track, artworkModifier ->
             AudioArtwork(track, artworkModifier, RoundedCornerShape(24.dp), model = nodesByReference[track.file.reference]?.thumbnailRequest(512))
         },
-        queueContent = { dismiss ->
+        queueContent = { placement ->
             val byId = sharedTracks.associateBy { it.file.reference }
             val order = playback.shuffleMediaIds.takeIf { playback.shuffleEnabled && it.isNotEmpty() } ?: playback.queueMediaIds
-            AudioQueueSheet(
-                queue = order.mapNotNull(byId::get), currentMediaId = playback.currentMediaId,
-                shuffleEnabled = playback.shuffleEnabled,
-                onTrackClick = { reference ->
-                    val index = sharedTracks.indexOfFirst { it.file.reference == reference }
-                    if (index >= 0) { player?.seekToDefaultPosition(index); player?.play() }
-                    dismiss()
-                },
-                onMoveTrack = playbackQueue::move,
-                onRemoveTrack = { reference ->
-                    player?.let { removeAudioQueueItems(it, setOf(reference)) }
-                    playbackQueue.remove(reference)
-                },
-                onClearQueue = { player?.clearMediaItems(); playbackQueue.clear() },
-                onDismiss = dismiss, artwork = artwork
-            )
+            val dismiss = (placement as? AudioQueuePlacement.Sheet)?.onDismiss ?: {}
+            val queue = order.mapNotNull(byId::get)
+            val onTrackClick: (String) -> Unit = { reference ->
+                val index = sharedTracks.indexOfFirst { it.file.reference == reference }
+                if (index >= 0) { player?.seekToDefaultPosition(index); player?.play() }
+                dismiss()
+            }
+            val onRemoveTrack: (String) -> Unit = { reference ->
+                player?.let { removeAudioQueueItems(it, setOf(reference)) }
+                playbackQueue.remove(reference)
+            }
+            val onClearQueue = { player?.clearMediaItems(); playbackQueue.clear() }
+            when (placement) {
+                is AudioQueuePlacement.Sheet -> AudioQueueSheet(
+                    queue = queue, currentMediaId = playback.currentMediaId,
+                    shuffleEnabled = playback.shuffleEnabled, onTrackClick = onTrackClick,
+                    onMoveTrack = playbackQueue::move, onRemoveTrack = onRemoveTrack,
+                    onClearQueue = onClearQueue, onDismiss = dismiss, artwork = artwork
+                )
+                is AudioQueuePlacement.Docked -> AudioQueuePanel(
+                    queue = queue, currentMediaId = playback.currentMediaId,
+                    shuffleEnabled = playback.shuffleEnabled, onTrackClick = onTrackClick,
+                    onMoveTrack = playbackQueue::move, onRemoveTrack = onRemoveTrack,
+                    onClearQueue = onClearQueue, artwork = artwork, modifier = placement.modifier
+                )
+            }
         },
         modifier = modifier, onOpenWith = { onAction(ViewerFileAction.OpenWith) }.takeIf { ViewerFileAction.OpenWith in allowedActions },
         onShare = { onAction(ViewerFileAction.Share) }.takeIf { ViewerFileAction.Share in allowedActions },

@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Crop
+import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -45,6 +48,7 @@ internal sealed interface GestureHudState {
     data class PlayPause(val isPlaying: Boolean) : GestureHudState
     data class Brightness(val percentage: Int) : GestureHudState
     data class Volume(val percentage: Int) : GestureHudState
+    data class Resize(val text: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) : GestureHudState
 }
 
 @Composable
@@ -83,6 +87,19 @@ internal fun VideoPlayerGestureHud(
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(32.dp)
+                    )
+                }
+                is GestureHudState.Resize -> {
+                    Icon(
+                        imageVector = state.icon,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Text(
+                        text = state.text,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
                     )
                 }
                 is GestureHudState.Brightness -> {
@@ -131,3 +148,19 @@ private fun GesturePercentage(percentage: Int) {
         )
     }
 }
+
+/** The icon of a fit mode, shown on the fit button and when the mode changes. */
+internal fun videoResizeModeIcon(index: Int): androidx.compose.ui.graphics.vector.ImageVector = when (index) {
+    0 -> Icons.Default.FitScreen
+    1 -> Icons.Default.Crop
+    else -> Icons.Default.AspectRatio
+}
+
+@Composable
+internal fun videoResizeModeLabel(index: Int): String = androidx.compose.ui.res.stringResource(
+    when (index) {
+        0 -> dev.qtremors.arcile.core.ui.R.string.video_player_resize_fit
+        1 -> dev.qtremors.arcile.core.ui.R.string.video_player_resize_zoom
+        else -> dev.qtremors.arcile.core.ui.R.string.video_player_resize_fill
+    }
+)

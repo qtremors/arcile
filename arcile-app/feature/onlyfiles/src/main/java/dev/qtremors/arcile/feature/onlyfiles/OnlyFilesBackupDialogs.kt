@@ -1,14 +1,13 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,24 +17,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.FieldShape
+import androidx.compose.material3.LinearWavyProgressIndicator
 
 @Composable
 internal fun OnlyFilesBackupDialogs(state: OnlyFilesUiState, viewModel: OnlyFilesViewModel) {
-    state.backupRequest?.let {
-        VaultBackupCredentialsDialog(it, viewModel::dismissBackupRequest, viewModel::submitBackup)
+    state.backupRequest?.let { request ->
+        // A backup starts out named after its vault; a restore after the backup file it comes from.
+        val suggestedName = if (request.mode == VaultBackupMode.CREATE) {
+            state.vaults.firstOrNull { it.id == request.vaultId }?.name.orEmpty()
+        } else request.path.substringAfterLast('/').substringBeforeLast('.')
+        VaultBackupCredentialsDialog(request, suggestedName, viewModel::dismissBackupRequest, viewModel::submitBackup)
     }
     state.backupInProgress?.let { mode ->
         AlertDialog(
+            fitsAboveKeyboard = true,
             onDismissRequest = {},
             title = {
                 Text(stringResource(if (mode == VaultBackupMode.CREATE) {
                     R.string.onlyfiles_creating_backup
                 } else R.string.onlyfiles_restoring_backup))
             },
-            text = { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) },
+            text = { LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth()) },
             confirmButton = {
-                TextButton(onClick = viewModel::cancelBackup) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                DialogDismissButton(
+                    onClick = viewModel::cancelBackup,
+                    text = stringResource(R.string.onlyfiles_cancel)
+                )
             }
         )
     }
@@ -44,11 +52,12 @@ internal fun OnlyFilesBackupDialogs(state: OnlyFilesUiState, viewModel: OnlyFile
 @Composable
 private fun VaultBackupCredentialsDialog(
     request: VaultBackupRequest,
+    suggestedName: String,
     onDismiss: () -> Unit,
     onSubmit: (String, String, Boolean) -> Unit
 ) {
     val creating = request.mode == VaultBackupMode.CREATE
-    var label by remember(request) { mutableStateOf("") }
+    var label by remember(request) { mutableStateOf(suggestedName) }
     var password by remember(request) { mutableStateOf("") }
     var confirmation by remember(request) { mutableStateOf("") }
     var reveal by remember(request) { mutableStateOf(false) }
@@ -59,6 +68,7 @@ private fun VaultBackupCredentialsDialog(
     val valid = label.isNotBlank() && password.isNotEmpty() &&
         (!creating || (confirmation == password && (!weak || weakConfirmed)))
     AlertDialog(
+        fitsAboveKeyboard = true,
         onDismissRequest = onDismiss,
         title = { Text(action) },
         text = {
@@ -67,9 +77,9 @@ private fun VaultBackupCredentialsDialog(
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
-                    label = { Text(stringResource(R.string.onlyfiles_name)) },
+                    label = { Text(stringResource(if (creating) R.string.onlyfiles_backup_name else R.string.onlyfiles_name)) },
                     singleLine = true,
-                    shape = ExpressiveShapes.medium,
+                    shape = FieldShape,
                     modifier = Modifier.fillMaxWidth()
                 )
                 PasswordField(password, { password = it }, reveal, { reveal = !reveal })
@@ -84,16 +94,12 @@ private fun VaultBackupCredentialsDialog(
             }
         },
         confirmButton = {
-            Button(
+            DialogConfirmButton(
+                text = action,
                 onClick = { onSubmit(label.trim(), password, weakConfirmed) },
-                enabled = valid,
-                shape = ExpressiveShapes.medium
-            ) { Text(action) }
+                enabled = valid
+            )
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shape = ExpressiveShapes.medium) {
-                Text(stringResource(R.string.onlyfiles_cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel)) }
     )
 }

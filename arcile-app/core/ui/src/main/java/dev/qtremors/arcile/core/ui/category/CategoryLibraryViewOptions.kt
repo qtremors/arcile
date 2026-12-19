@@ -2,7 +2,8 @@
 
 package dev.qtremors.arcile.core.ui.category
 
-import dev.qtremors.arcile.core.ui.ExpressiveSwitch
+import dev.qtremors.arcile.core.ui.ArcileToggleRow
+import androidx.compose.material3.ListItemDefaults
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
@@ -61,8 +62,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -130,6 +129,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
+import dev.qtremors.arcile.core.ui.ArcileSlider
+import androidx.compose.material3.ButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileModalSheet
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -156,7 +158,7 @@ internal fun CategoryLibraryViewOptionsSheet(
     var draftShowFileDetails by remember(showFileDetails) {
         mutableStateOf(showFileDetails)
     }
-    ModalBottomSheet(
+    ArcileModalSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -196,6 +198,7 @@ internal fun CategoryLibraryViewOptionsSheet(
                 )
                 CategorySortSection(
                     preferences = draft,
+                    includeFileCounts = isFolderPage,
                     onSortChange = { draft = draft.copy(sortOption = it) }
                 )
                 if (!isFolderPage) {
@@ -203,14 +206,25 @@ internal fun CategoryLibraryViewOptionsSheet(
                         selected = draftGrouping,
                         onSelected = { draftGrouping = it }
                     )
-                    CategoryThumbnailSection(
-                        showThumbnails = draft.showThumbnails,
-                        onShowThumbnailsChange = { draft = draft.copy(showThumbnails = it) }
-                    )
-                    CategoryDetailsSection(
-                        showFileDetails = draftShowFileDetails,
-                        onShowFileDetailsChange = { draftShowFileDetails = it }
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        ArcileToggleRow(
+                            title = stringResource(R.string.settings_show_thumbnails),
+                            checked = draft.showThumbnails,
+                            onCheckedChange = { draft = draft.copy(showThumbnails = it) },
+                            index = 0,
+                            count = 2,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                        ArcileToggleRow(
+                            title = stringResource(R.string.category_show_file_details),
+                            description = stringResource(R.string.category_show_file_details_description),
+                            checked = draftShowFileDetails,
+                            onCheckedChange = { draftShowFileDetails = it },
+                            index = 1,
+                            count = 2,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                    }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -222,7 +236,7 @@ internal fun CategoryLibraryViewOptionsSheet(
                             haptics.selectionChanged()
                             onDismiss()
                         },
-                        shape = ExpressiveShapes.medium
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Text(stringResource(R.string.cancel))
                     }
@@ -242,7 +256,7 @@ internal fun CategoryLibraryViewOptionsSheet(
                                 draftShowFileDetails
                             )
                         },
-                        shape = ExpressiveShapes.medium
+                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -372,7 +386,7 @@ private fun CategorySizeSection(
             )
         }
         if (isList) {
-            Slider(
+            ArcileSlider(
                 value = preferences.listZoom,
                 onValueChange = {
                     onPreferencesChange(preferences.copy(listZoom = it))
@@ -381,7 +395,7 @@ private fun CategorySizeSection(
                 steps = 7
             )
         } else {
-            Slider(
+            ArcileSlider(
                 value = selectedOptionIndex.toFloat().coerceIn(0f, maxGridIndex),
                 onValueChange = { indexFloat ->
                     val idx = indexFloat.roundToInt().coerceIn(0, gridOptions.size - 1)
@@ -400,11 +414,12 @@ private fun CategorySizeSection(
 @Composable
 private fun CategorySortSection(
     preferences: FileListingPreferences,
+    includeFileCounts: Boolean,
     onSortChange: (FileSortOption) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CategorySectionTitle(stringResource(R.string.action_sort))
-        FileSortOption.entries.chunked(2).forEach { options ->
+        sortOptionsFor(includeFileCounts).chunked(2).forEach { options ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEach { option ->
                     ExpressiveFilterChip(
@@ -422,55 +437,6 @@ private fun CategorySortSection(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun CategoryThumbnailSection(
-    showThumbnails: Boolean,
-    onShowThumbnailsChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = stringResource(R.string.settings_show_thumbnails),
-            style = MaterialTheme.typography.bodyMedium
-        )
-        ExpressiveSwitch(
-            checked = showThumbnails,
-            onCheckedChange = onShowThumbnailsChange
-        )
-    }
-}
-
-@Composable
-private fun CategoryDetailsSection(
-    showFileDetails: Boolean,
-    onShowFileDetailsChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.category_show_file_details),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = stringResource(R.string.category_show_file_details_description),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        ExpressiveSwitch(
-            checked = showFileDetails,
-            onCheckedChange = onShowFileDetailsChange
-        )
     }
 }
 

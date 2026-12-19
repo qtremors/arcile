@@ -24,6 +24,7 @@ import dev.qtremors.arcile.core.storage.domain.FileConflict
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.runtime.di.ArcileDispatchers
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.nio.file.Files
 import java.util.UUID
@@ -39,7 +40,9 @@ class DefaultArchiveManager(
     private val safetyPolicy: ArchiveSafetyPolicy = ArchiveSafetyPolicy(),
     private val dispatchers: ArcileDispatchers = ArcileDispatchers.Standard,
     private val mutationJournal: MutationJournal = NoOpMutationJournal(),
-    private val rename: (File, File) -> Boolean = { source, target -> source.renameTo(target) }
+    private val rename: (File, File) -> Boolean = { source, target -> source.renameTo(target) },
+    /** App-private folders whose archives may be read but never written: nested archives staged out of another. */
+    private val readOnlyRoots: List<String> = emptyList()
 ) : ArchiveManager {
     private val zipHandler by lazy { ZipArchiveHandler(safetyPolicy, ::validateMutationPath) }
     private val sevenZipHandler by lazy { SevenZipHandler(safetyPolicy, ::validateMutationPath) }
@@ -114,7 +117,49 @@ class DefaultArchiveManager(
                 throw e
             }
             cleanupReplacementBackups(replacementBackups)
-            mutationFinalizer.finalize(destination.absolutePath)
+            // Every folder written into, not just the destination, so their cached sizes and counts refresh.
+            val changedFolders = (createdOutputs + replacementBackups.keys)
+                .mapNotNull { it.parentFile?.absolutePath }
+            mutationFinalizer.finalize(*(listOf(destination.absolutePath) + changedFolders).distinct().toTypedArray())
+        }
+    }
+
+    @SuppressLint("UsableSpace")
+    override suspend fun copyArchiveEntry(
+        archivePath: String,
+        entryPath: String,
+        targetPath: String,
+        password: String?,
+        nameEncoding: ArchiveNameEncoding
+    ): Result<Unit> = withContext(dispatchers.io) {
+        runArchiveCatching {
+            val archive = File(archivePath)
+            validatePath(archive).getOrThrow()
+            require(archive.isFile) { "Archive is not available" }
+            val wanted = entryPath.normalizeEntryName().trimEnd('/')
+            val target = File(targetPath)
+            readArchive(archive, supportedFormat(archivePath), password, nameEncoding) { reader ->
+                val entry = reader.entries.firstOrNull { entry ->
+                    !entry.isDirectory && entry.toModel()?.path?.normalizeEntryName() == wanted
+                } ?: throw FileNotFoundException("This file is no longer in the archive")
+                val parent = requireNotNull(target.parentFile) { "Invalid target" }
+                if (!parent.exists()) parent.mkdirs()
+                val free = parent.usableSpace
+                require(free <= 0L || entry.size <= (free - ARCHIVE_EXTRACTION_FREE_SPACE_RESERVE_BYTES).coerceAtLeast(0L)) {
+                    "Not enough free space to open this file"
+                }
+                try {
+                    entry.openStream().buffered().use { input ->
+                        target.outputStream().buffered().use { output ->
+                            copyWithProgress(input::read, output::write) {}
+                        }
+                    }
+                } catch (e: Exception) {
+                    target.delete()
+                    throw e
+                }
+            }
+            Unit
         }
     }
 
@@ -288,7 +333,7 @@ class DefaultArchiveManager(
     }
 
     private fun validatePath(file: File): Result<Unit> =
-        PathSafety.validatePath(file, volumeProvider.activeStorageRoots)
+        PathSafety.validatePath(file, volumeProvider.activeStorageRoots + readOnlyRoots)
 
     private fun validateMutationPath(file: File): Result<Unit> =
         PathSafety.validatePath(file, volumeProvider.activeStorageRoots, PathSafety.OperationPolicy.RECURSIVE_MUTATE)

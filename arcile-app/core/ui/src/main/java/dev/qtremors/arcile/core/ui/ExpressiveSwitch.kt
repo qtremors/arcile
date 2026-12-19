@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +21,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 @Composable
 fun ExpressiveSwitch(
@@ -40,6 +41,17 @@ fun ExpressiveSwitch(
     enabled: Boolean = true
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+
+    // Plays on the state change rather than in the click handler, so it fires once whether the
+    // switch itself or its parent row did the toggling. The first composition stays silent.
+    val haptics = rememberArcileHaptics()
+    val lastChecked = remember { booleanArrayOf(checked) }
+    LaunchedEffect(checked) {
+        if (lastChecked[0] != checked) {
+            lastChecked[0] = checked
+            haptics.toggle(checked)
+        }
+    }
 
     val trackColor by animateColorAsState(
         targetValue = if (checked) {
@@ -61,7 +73,7 @@ fun ExpressiveSwitch(
 
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 24.dp else 4.dp,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
         ),
@@ -70,7 +82,7 @@ fun ExpressiveSwitch(
 
     val checkedFraction by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = spring(
+        animationSpec = ArcileMotion.spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
         ),

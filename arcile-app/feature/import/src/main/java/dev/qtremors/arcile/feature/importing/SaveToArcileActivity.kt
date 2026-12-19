@@ -7,6 +7,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import dagger.hilt.android.AndroidEntryPoint
 import dev.qtremors.arcile.core.operation.BulkFileOperationCoordinator
 import dev.qtremors.arcile.core.operation.SaveToArcileImportItem
@@ -17,6 +19,7 @@ import dev.qtremors.arcile.core.storage.domain.VolumeRepository
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.ArcileTheme
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
+import dev.qtremors.arcile.core.ui.theme.UiPreferencesStore
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
@@ -34,6 +37,8 @@ class SaveToArcileActivity : ComponentActivity() {
     @Inject
     lateinit var saveDestinationBrowser: SaveDestinationBrowser
 
+    private val uiPreferencesStore by lazy { UiPreferencesStore(applicationContext) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val preflight = IncomingShareReader.preflightFromIntent(this, intent)
@@ -47,10 +52,11 @@ class SaveToArcileActivity : ComponentActivity() {
         }
 
         setContent {
-            ArcileTheme(uiPreferences = UiPreferences()) {
+            // The user's theme, accent and pure black, as in the main app.
+            val uiPreferences by uiPreferencesStore.uiPreferences.collectAsState(initial = UiPreferences())
+            ArcileTheme(uiPreferences = uiPreferences) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     SaveToArcileRoute(
-                        incoming = preflight.accepted,
                         loadVolumes = {
                             volumeRepository.getStorageVolumes().getOrElse { emptyList() }
                         },

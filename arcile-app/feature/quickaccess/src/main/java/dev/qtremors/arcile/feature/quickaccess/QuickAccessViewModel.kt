@@ -3,6 +3,7 @@ package dev.qtremors.arcile.feature.quickaccess
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.qtremors.arcile.core.storage.domain.PinnedFileDetails
 import dev.qtremors.arcile.core.storage.domain.QuickAccessPreferencesStore
 import dev.qtremors.arcile.core.storage.domain.QuickAccessItem
 import dev.qtremors.arcile.core.storage.domain.QuickAccessType
@@ -24,8 +25,12 @@ import javax.inject.Inject
 internal data class QuickAccessState(
     val items: List<QuickAccessItem> = emptyList(),
     val isLoading: Boolean = true,
-    val error: String? = null
-)
+    val error: String? = null,
+    /** Size and date of pinned files by target; null for one that is no longer where it was pinned. */
+    val fileDetails: Map<String, PinnedFileDetails?> = emptyMap()
+) {
+    fun isMissing(target: String): Boolean = target in fileDetails && fileDetails[target] == null
+}
 
 @HiltViewModel
 internal class QuickAccessViewModel @Inject constructor(
@@ -40,6 +45,8 @@ internal class QuickAccessViewModel @Inject constructor(
         quickAccessRepository.quickAccessItems
             .onEach { items ->
                 _state.update { it.copy(items = items, isLoading = false, error = null) }
+                val details = quickAccessRepository.pinnedFileDetails(items)
+                _state.update { it.copy(fileDetails = details) }
             }
             .catch { e ->
                 _state.update { it.copy(isLoading = false, error = e.message) }

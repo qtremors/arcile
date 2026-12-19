@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.SearchFilters
@@ -59,17 +60,17 @@ fun ActiveFiltersRow(
     if (filters.includeHidden) {
         activeChips.add(Pair(stringResource(R.string.filter_chip_hidden), filters.copy(includeHidden = false)))
     }
+    val volumes by dev.qtremors.arcile.core.ui.rememberStorageVolumes()
     filters.storageVolumeId?.let { storageVolumeId ->
-        activeChips.add(Pair(stringResource(R.string.filter_chip_volume, storageVolumeId), filters.copy(storageVolumeId = null)))
+        val volumeName = volumes.firstOrNull { it.id == storageVolumeId }?.name ?: storageVolumeId
+        activeChips.add(Pair(stringResource(R.string.filter_chip_volume, volumeName), filters.copy(storageVolumeId = null)))
     }
     filters.folderScopePath?.let { folderScopePath ->
-        activeChips.add(Pair(stringResource(R.string.filter_chip_scope, folderScopePath), filters.copy(folderScopePath = null)))
+        val folderName = dev.qtremors.arcile.core.ui.folderDisplayName(folderScopePath)
+        activeChips.add(Pair(stringResource(R.string.filter_chip_scope, folderName), filters.copy(folderScopePath = null)))
     }
     filters.mimeType?.let { mimeType ->
         activeChips.add(Pair(stringResource(R.string.filter_chip_mime, mimeType), filters.copy(mimeType = null)))
-    }
-    filters.savedPresetName?.let { savedPresetName ->
-        activeChips.add(Pair(stringResource(R.string.filter_chip_preset, savedPresetName), filters.copy(savedPresetName = null)))
     }
 
     if (activeChips.isNotEmpty()) {

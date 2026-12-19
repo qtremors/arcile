@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.core.ui.archive
 
+import dev.qtremors.arcile.core.ui.TopBarActionGroup
+import dev.qtremors.arcile.core.ui.ToolbarAction
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateDpAsState
@@ -41,7 +43,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -72,6 +73,12 @@ import dev.qtremors.arcile.core.presentation.formatFileSize
 import dev.qtremors.arcile.core.storage.domain.FileModel
 import dev.qtremors.arcile.core.ui.viewer.ViewerFileAction
 import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
+import dev.qtremors.arcile.core.ui.theme.ArcileSurfaces
+import androidx.compose.material3.IconButtonDefaults
+import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
+import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 
@@ -187,6 +194,7 @@ fun ArchiveViewerScreen(
         )
     }
 
+    val topBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     ArcileScreenScaffold(
         modifier = Modifier.graphicsLayer {
             if (isBackPredicting) {
@@ -196,7 +204,7 @@ fun ArchiveViewerScreen(
                 translationX = backProgress * 100.dp.toPx()
                 alpha = 1f - (backProgress * 0.4f)
             }
-        },
+        }.arcileTopAppBarNestedScroll(topBarScrollBehavior),
         isLoading = state.isLoading,
         snackbarHost = {
             ArcileSnackbarHost(
@@ -205,7 +213,7 @@ fun ArchiveViewerScreen(
             )
         },
         topBar = {
-            TopAppBar(
+            ArcileLargeTopAppBar(
                 title = {
                     if (isInSelectionMode) {
                         Text(
@@ -240,7 +248,7 @@ fun ArchiveViewerScreen(
                                 onNavigateBack()
                             }
                         },
-                        modifier = Modifier.clip(CircleShape)
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             imageVector = if (isInSelectionMode) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
@@ -249,54 +257,55 @@ fun ArchiveViewerScreen(
                     }
                 },
                 actions = {
-                    if (isInSelectionMode) {
-                        IconButton(
-                            onClick = onSelectAll,
-                            modifier = Modifier.clip(CircleShape)
-                        ) {
-                            Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.select_all))
-                        }
-                        IconButton(
-                            onClick = { onExtractSelected(null) },
-                            enabled = state.extractionEnabled,
-                            modifier = Modifier.clip(CircleShape)
-                        ) {
-                            Icon(Icons.Default.Unarchive, contentDescription = stringResource(R.string.archive_extract_archive))
-                        }
-                    } else {
-                        if (state.archiveFormat == ArchiveFormat.ZIP) {
-                            IconButton(
-                                onClick = { showEncodingDialog = true },
-                                modifier = Modifier.clip(CircleShape)
-                            ) {
-                                Icon(Icons.Default.TextFields, contentDescription = state.nameEncoding.displayName)
-                            }
-                        }
-                        if (state.currentPrefix != null) {
-                            IconButton(
-                                onClick = { onExtractCurrentFolder(null) },
+                    val selectAllDesc = stringResource(R.string.select_all)
+                    val extractArchiveDesc = stringResource(R.string.archive_extract_archive)
+                    val extractFolderDesc = stringResource(R.string.archive_extract_folder)
+                    val topActions = if (isInSelectionMode) {
+                        listOf(
+                            ToolbarAction(Icons.Default.SelectAll, selectAllDesc, onClick = onSelectAll),
+                            ToolbarAction(
+                                Icons.Default.Unarchive,
+                                extractArchiveDesc,
                                 enabled = state.extractionEnabled,
-                                modifier = Modifier.clip(CircleShape)
-                            ) {
-                                Icon(Icons.Default.Unarchive, contentDescription = stringResource(R.string.archive_extract_folder))
+                                onClick = { onExtractSelected(null) }
+                            )
+                        )
+                    } else {
+                        buildList {
+                            if (state.archiveFormat == ArchiveFormat.ZIP) {
+                                add(ToolbarAction(Icons.Default.TextFields, state.nameEncoding.displayName, onClick = { showEncodingDialog = true }))
                             }
-                        }
-                        IconButton(
-                            onClick = { onExtractAll(null) },
-                            enabled = state.extractionEnabled,
-                            modifier = Modifier.clip(CircleShape)
-                        ) {
-                            Icon(Icons.Default.FolderZip, contentDescription = stringResource(R.string.archive_extract_archive))
+                            if (state.currentPrefix != null) {
+                                add(
+                                    ToolbarAction(
+                                        Icons.Default.Unarchive,
+                                        extractFolderDesc,
+                                        enabled = state.extractionEnabled,
+                                        onClick = { onExtractCurrentFolder(null) }
+                                    )
+                                )
+                            }
+                            add(
+                                ToolbarAction(
+                                    Icons.Default.FolderZip,
+                                    extractArchiveDesc,
+                                    enabled = state.extractionEnabled,
+                                    onClick = { onExtractAll(null) }
+                                )
+                            )
                         }
                     }
-                    ViewerOverflowMenu(
-                        currentFile = archiveFileModel,
-                        allowedActions = viewerActions,
-                        onAction = onViewerAction,
-                        buttonColor = Color.Transparent,
-                        buttonContentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                    TopBarActionGroup(actions = topActions) {
+                        ViewerOverflowMenu(
+                            currentFile = archiveFileModel,
+                            allowedActions = viewerActions,
+                            onAction = onViewerAction,
+                            buttonColor = MaterialTheme.colorScheme.secondaryContainer,
+                            buttonContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                },
+                scrollBehavior = arcileTopAppBarScrollBehavior(topBarScrollBehavior)
             )
         }
     ) { padding ->
@@ -394,7 +403,7 @@ fun ArchiveViewerScreen(
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+                                    .background(ArcileSurfaces.placeholder, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(

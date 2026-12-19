@@ -11,8 +11,7 @@ data class SearchFilters(
     val includeHidden: Boolean = false,
     val storageVolumeId: String? = null,
     val folderScopePath: String? = null,
-    val mimeType: String? = null,
-    val savedPresetName: String? = null
+    val mimeType: String? = null
 ) {
     val hasActiveFilters: Boolean
         get() = fileType != null ||

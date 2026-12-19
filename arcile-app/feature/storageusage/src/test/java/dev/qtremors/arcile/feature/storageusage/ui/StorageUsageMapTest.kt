@@ -15,7 +15,6 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.longClick
 import dev.qtremors.arcile.core.storage.domain.StorageUsageNode
 import dev.qtremors.arcile.core.storage.domain.StorageUsageNodeKind
@@ -49,26 +48,26 @@ class StorageUsageMapTest {
     }
 
     @Test
-    fun `fallback segment row selects node`() {
+    fun `segment row without loaded contents selects on tap`() {
         var selectedPath: String? = null
         setStorageUsageContent(onSelectedNode = { selectedPath = it.path })
 
         composeRule
-            .onNodeWithContentDescription("Downloads, 768 B, 1 item")
+            .onNodeWithContentDescription("Documents, 256 B, 1 item")
             .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
-        assertEquals("/storage/emulated/0/Download", selectedPath)
+        assertEquals("/storage/emulated/0/Documents", selectedPath)
     }
 
     @Test
-    fun `fallback segment row drills into folder on double tap`() {
+    fun `segment row with contents opens on one tap`() {
         var drilledPath: String? = null
         setStorageUsageContent(onDrilledNode = { drilledPath = it.path })
 
         composeRule
             .onNodeWithContentDescription("Downloads, 768 B, 1 item")
-            .performTouchInput { doubleClick() }
+            .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
         assertEquals("/storage/emulated/0/Download", drilledPath)

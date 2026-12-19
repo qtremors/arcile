@@ -104,7 +104,10 @@ internal fun BrowserNavigationController.loadDirectory(
                             }
                         }
                         val now = System.currentTimeMillis()
+                        // Marked stale after a change (cachedAt 0): recount even though an older copy is on screen.
+                        val invalidated = cachedStats.filterValues { it.cachedAt == 0L }.keys
                         val fresh = folderPaths.filter { folderPath ->
+                            if (folderPath in invalidated) return@filter false
                             val cached = merged[folderPath] ?: return@filter false
                             val ttl = if (cached.status == FolderStatsStatus.Unavailable)
                                 FolderStatsCachePolicy.FAILURE_TTL_MS else FolderStatsCachePolicy.FRESH_TTL_MS

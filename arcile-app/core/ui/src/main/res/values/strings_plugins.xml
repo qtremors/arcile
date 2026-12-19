@@ -1,16 +1,15 @@
 <resources>
     <string name="plugins_title">Plugins</string>
-    <string name="plugins_settings_description">Manage installed Arcile plugins.</string>
-    <string name="plugins_available">Arcile plugins</string>
-    <string name="plugin_missing_title">%1$s Plugin is not installed</string>
+    <string name="plugins_settings_description">Manage installed Arcile plugins</string>
+    <string name="plugins_available">Arcile Plugins</string>
+    <string name="plugin_missing_title">%1$s Plugin Not Installed</string>
     <string name="plugin_missing_message">Install the %1$s plugin from GitHub Releases?</string>
-    <string name="plugin_incompatible_title">Plugin update required</string>
+    <string name="plugin_incompatible_title">Plugin Update Required</string>
     <string name="plugin_incompatible_message">%1$s uses an incompatible Arcile plugin API. Update it before opening this file.</string>
-    <string name="plugin_status_installed">Installed %1$s · API %2$d</string>
-    <string name="plugin_status_incompatible">Incompatible · API %1$d</string>
+    <string name="plugin_status_installed">Installed %1$s • API %2$d</string>
+    <string name="plugin_status_incompatible">Incompatible • API %1$d</string>
     <string name="plugin_status_not_installed">Not installed</string>
-    <string name="plugins_empty_title">No plugins installed</string>
-    <string name="plugins_empty_description">Installed Arcile plugins will appear here.</string>
+    <string name="plugins_empty_title">No Plugins Installed</string>
     <string name="view_github">View GitHub</string>
     <string name="uninstall">Uninstall</string>
     <string name="install">Install</string>
@@ -21,7 +20,7 @@
     <string name="volume_usage">%1$s used of %2$s</string>
     <string name="plugin_update_available">Update available: %1$s</string>
     <string name="plugin_update_action">Update</string>
-    <string name="arcile_update_available_title">Arcile update found</string>
+    <string name="arcile_update_available_title">Arcile Update Found</string>
     <string name="arcile_update_available_message">A signed update for Arcile (v%1$s) was found on your device.</string>
     <string name="arcile_update_action">Install Update</string>
     <string name="arcile_update_dismiss">Dismiss</string>

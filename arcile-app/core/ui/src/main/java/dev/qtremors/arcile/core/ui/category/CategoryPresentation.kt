@@ -107,6 +107,7 @@ fun buildCategoryFolders(files: List<FileModel>): List<CategoryFolderSummary> =
                 preview = children.maxByOrNull(FileModel::lastModified)
             )
         }
+        .markSharedNames(CategoryFolderSummary::label) { it.copy(location = storageParentPath(it.path)) }
 
 fun sortCategoryFiles(
     files: List<FileModel>,
@@ -146,3 +147,11 @@ internal fun categorySortLabelResource(option: FileSortOption): Int = when (opti
     FileSortOption.FILE_COUNT_HIGHEST -> dev.qtremors.arcile.core.ui.R.string.sort_file_count_highest
     FileSortOption.FILE_COUNT_LOWEST -> dev.qtremors.arcile.core.ui.R.string.sort_file_count_lowest
 }
+
+/** Sort choices for a list; file counts only mean something for folders. */
+fun sortOptionsFor(includeFileCounts: Boolean): List<FileSortOption> =
+    if (includeFileCounts) {
+        FileSortOption.entries
+    } else {
+        FileSortOption.entries - setOf(FileSortOption.FILE_COUNT_HIGHEST, FileSortOption.FILE_COUNT_LOWEST)
+    }

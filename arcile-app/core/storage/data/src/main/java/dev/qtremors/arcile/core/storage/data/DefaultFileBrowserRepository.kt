@@ -20,10 +20,14 @@ import kotlinx.coroutines.withContext
 class DefaultFileBrowserRepository(
     private val fileSystemDataSource: FileSystemDataSource,
     private val folderStatsStore: FolderStatsStore,
-    private val dispatchers: ArcileDispatchers
+    private val dispatchers: ArcileDispatchers,
+    private val mediaFolderReindexer: MediaFolderReindexer? = null
 ) : FileBrowserRepository {
     override suspend fun listFiles(path: String): Result<List<FileModel>> =
         fileSystemDataSource.listFiles(path)
+
+    override suspend fun reindexFolder(path: String): Int =
+        mediaFolderReindexer?.reindex(path) ?: 0
 
     override fun listFilePages(path: String, pageSize: Int): Flow<ListingPage> =
         runCatchingPreservingCancellation { StorageNodePath.of(path) }
