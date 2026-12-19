@@ -2,13 +2,14 @@
 
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.FilledTonalButton
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.audio.AudioTextField
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +22,6 @@ import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun AudioAddToPlaylistDialog(
@@ -76,12 +75,12 @@ internal fun AudioAddToPlaylistDialog(
             }
         },
         confirmButton = {
-            FilledTonalButton(onClick = withTapHaptic { onCreate(newName.trim()) }, enabled = newName.isNotBlank(), shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(R.string.audio_create_and_add))
-            }
+            DialogConfirmButton(
+                text = stringResource(R.string.audio_create_and_add),
+                onClick = { onCreate(newName.trim()) },
+                enabled = newName.isNotBlank()
+            )
         },
-        dismissButton = { TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
-        } }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }

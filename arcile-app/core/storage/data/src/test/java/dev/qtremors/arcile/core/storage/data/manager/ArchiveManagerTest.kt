@@ -105,6 +105,29 @@ class ArchiveManagerTest {
     }
 
     @Test
+    fun `an archive in a read-only root can be listed but one outside every root cannot`() = runTest {
+        val staging = kotlin.io.path.createTempDirectory(prefix = "archive-staging").toFile().canonicalFile
+        val outside = kotlin.io.path.createTempDirectory(prefix = "archive-outside").toFile().canonicalFile
+        try {
+            val nested = zipWithEntries("inner.zip", "docs/a.txt" to "alpha")
+            val staged = nested.copyTo(File(staging, "inner.zip"))
+            val stray = nested.copyTo(File(outside, "inner.zip"))
+            val reader = DefaultArchiveManager(
+                volumeProvider, finalizer, mutationJournal = mutationJournal,
+                readOnlyRoots = listOf(staging.absolutePath)
+            )
+
+            assertTrue(reader.listArchiveEntries(staged.absolutePath).getOrThrow().any { it.path == "docs/a.txt" })
+            assertTrue(reader.listArchiveEntries(stray.absolutePath).isFailure)
+            // Read-only: extracting into the staging folder is still refused.
+            assertTrue(reader.extractArchive(staged.absolutePath, File(staging, "out").absolutePath).isFailure)
+        } finally {
+            staging.deleteRecursively()
+            outside.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `7z archive can be created listed and extracted`() = runTest {
         val source = File(root, "note.txt").apply { writeText("seven zip") }
         val archive = File(root, "note.7z")

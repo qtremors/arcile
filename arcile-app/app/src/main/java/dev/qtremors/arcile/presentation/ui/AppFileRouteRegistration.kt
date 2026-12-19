@@ -79,6 +79,9 @@ internal fun NavGraphBuilder.registerFileRoutes(
                     AppRoutes.Main(initialPage = BROWSER_PAGE, path = destination.path)
                 )
                 is StorageDashboardDestination.File -> actions.openPath(destination.path)
+                StorageDashboardDestination.Trash -> navController.navigate(AppRoutes.Trash) {
+                    launchSingleTop = true
+                }
             }
         }
     )

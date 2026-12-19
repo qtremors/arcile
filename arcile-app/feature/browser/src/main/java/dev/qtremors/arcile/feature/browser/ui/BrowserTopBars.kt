@@ -107,6 +107,7 @@ internal fun BrowserTopBars(
                 rootStorageTitle = rootStorageTitle
             )
 
+            val archiveListable = state.archiveContext?.let { !it.unreadable && !it.locked } ?: true
             ArcileTopBar(
                 title = when {
                     state.archiveContext != null -> state.archiveContext.archiveName
@@ -119,8 +120,9 @@ internal fun BrowserTopBars(
                 options = dev.qtremors.arcile.core.ui.ArcileTopBarOptions(
                     showNowPlaying = true,
                     showBackArrow = true,
-                    showSearchAction = true,
-                    showSortAction = !state.isVolumeRootScreen,
+                    // An archive that can't be listed has nothing to search or sort.
+                    showSearchAction = archiveListable,
+                    showSortAction = !state.isVolumeRootScreen && archiveListable,
                     showNewFolderAction = !state.isVolumeRootScreen &&
                         !state.isCategoryScreen &&
                         state.archiveContext == null,

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -450,6 +451,25 @@ fun ZoomableImageViewer(
 /** Shown in place of an image the platform decoder can't read (TIFF, damaged files). */
 @Composable
 internal fun ImageRenderFailure(onOpenWith: () -> Unit, modifier: Modifier = Modifier) {
+    ViewerFailure(
+        title = stringResource(R.string.cannot_render_image),
+        onOpenWith = onOpenWith,
+        modifier = modifier
+    )
+}
+
+/**
+ * What every viewer shows for a file it can't show: a plain title, Open with for another app,
+ * and Retry where trying again can help, such as a video that stalled.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ViewerFailure(
+    title: String,
+    onOpenWith: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null
+) {
     Column(
         modifier = modifier
             .padding(24.dp)
@@ -459,16 +479,31 @@ internal fun ImageRenderFailure(onOpenWith: () -> Unit, modifier: Modifier = Mod
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = stringResource(R.string.cannot_render_image),
+            text = title,
             color = Color.White,
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = onOpenWith, shapes = ButtonDefaults.shapes()) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.viewer_open_with))
+        if (onOpenWith != null || onRetry != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            androidx.compose.foundation.layout.Row(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+            ) {
+                if (onRetry != null) {
+                    androidx.compose.material3.FilledTonalButton(onClick = dev.qtremors.arcile.core.ui.withTapHaptic(onRetry), shapes = ButtonDefaults.shapes()) {
+                        Icon(Icons.Default.Replay, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.video_player_retry))
+                    }
+                }
+                if (onOpenWith != null) {
+                    Button(onClick = dev.qtremors.arcile.core.ui.withTapHaptic(onOpenWith), shapes = ButtonDefaults.shapes()) {
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.viewer_open_with))
+                    }
+                }
+            }
         }
     }
 }

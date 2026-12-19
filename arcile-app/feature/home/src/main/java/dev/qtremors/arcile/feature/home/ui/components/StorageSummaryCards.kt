@@ -215,7 +215,9 @@ private fun MountedStorageSummaryCard(
                     }
                 }
 
-                if ((categoryStorages.isNotEmpty() || state.trashStorageUsage.totalBytes > 0L) && !showPlaceholder) {
+                // Waits for the category breakdown like the bar does: with only Trash known, every
+                // used byte would be counted as system data.
+                if (categoryStorages.isNotEmpty() && !showPlaceholder) {
                     Spacer(modifier = Modifier.height(MaterialTheme.spacing.space12))
                     val systemBytes = systemInaccessibleBytes(
                         totalBytes = total,

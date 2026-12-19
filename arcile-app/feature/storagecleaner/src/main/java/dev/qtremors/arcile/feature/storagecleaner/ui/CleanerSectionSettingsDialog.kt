@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -190,27 +192,15 @@ internal fun CleanerSectionSettingsDialog(
                     )
                 )
             }
-            FilledTonalButton(
-                onClick = withTapHaptic(saveClick),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.apply))
-            }
+            DialogConfirmButton(
+                text = stringResource(R.string.apply),
+                onClick = saveClick
+            )
         },
         dismissButton = {
             Row {
-                TextButton(
-                    onClick = withTapHaptic(onReset),
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) {
-                    Text(stringResource(R.string.reset))
-                }
-                TextButton(
-                    onClick = withTapHaptic(onDismiss),
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
+                DialogDismissButton(onClick = onReset, text = stringResource(R.string.reset))
+                DialogDismissButton(onClick = onDismiss)
             }
         }
     )

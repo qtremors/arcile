@@ -2,7 +2,8 @@ package dev.qtremors.arcile.feature.onboarding.ui
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -15,6 +16,7 @@ import dev.qtremors.arcile.feature.onboarding.OnboardingRestoreState
 import dev.qtremors.arcile.feature.onboarding.ui.OnboardingScreen
 import dev.qtremors.arcile.core.ui.testing.ArcileTestTheme
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,8 +48,10 @@ class OnboardingScreenTest {
         }
         
         composeRule.onNodeWithText("Welcome to Arcile").assertExists()
-        composeRule.onAllNodesWithText("Multi-Volume Support").assertCountEquals(2)
+        composeRule.onNodeWithText("All Your Storage").assertExists()
+        composeRule.onNodeWithText("OnlyFiles Vaults").assertExists()
         composeRule.onNodeWithText("Offline by Design").assertExists()
+        composeRule.onNodeWithText("Continue").assertIsEnabled()
         composeRule.onNodeWithText("Restore").assertDoesNotExist()
         composeRule.onNodeWithText("Skip").assertDoesNotExist()
         composeRule.onAllNodesWithTag("onboardingStepIndicator").assertCountEquals(2)
@@ -84,7 +88,8 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun `setup page includes restore theme storage and notification controls`() {
+    fun `setup page asks for storage access until it is granted`() {
+        var storageRequests = 0
         composeRule.setContent {
             ArcileTestTheme {
                 OnboardingScreen(
@@ -97,23 +102,26 @@ class OnboardingScreenTest {
                     onNext = {},
                     onBack = {},
                     onStepSelected = {},
-                    onOpenStoragePermissionSettings = {},
+                    onOpenStoragePermissionSettings = { storageRequests++ },
                     onRequestNotificationPermission = {}
                 )
             }
         }
 
-        composeRule.onNodeWithText("Storage Access").assertExists()
-        composeRule.onNodeWithText("View and manage files on your device.").assertExists()
+        composeRule.onNodeWithText("Storage").assertExists()
+        composeRule.onNodeWithText("Required to manage files").assertExists()
         composeRule.onNodeWithText("Notifications").assertExists()
-        composeRule.onNodeWithText("Show progress for background file operations.").assertExists()
-        composeRule.onNodeWithText("Restore from file").assertExists()
+        composeRule.onNodeWithText("Progress of long file operations").assertExists()
+        composeRule.onNodeWithText("Restore backup").assertExists()
         composeRule.onNodeWithText("Theme mode").assertExists()
         composeRule.onNodeWithText("Accent color").assertExists()
-        composeRule.onNodeWithText("Enable").assertExists()
-        composeRule.onNodeWithText("Back").assertExists()
+        composeRule.onAllNodesWithText("Allow").assertCountEquals(2)
+        composeRule.onNodeWithContentDescription("Back").assertExists()
         composeRule.onNodeWithText("Skip").assertDoesNotExist()
-        composeRule.onNodeWithText("Finish").assertIsNotEnabled()
+        // No dead Finish: the main button asks for the access it waits on.
+        composeRule.onNodeWithText("Finish").assertDoesNotExist()
+        composeRule.onNodeWithText("Allow storage access").performClick()
+        assertEquals(1, storageRequests)
     }
 
     @Test
@@ -137,9 +145,9 @@ class OnboardingScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Storage Access").assertExists()
-        composeRule.onNodeWithText("Granted").assertExists()
-        composeRule.onNodeWithText("Enable").assertExists()
+        composeRule.onNodeWithText("Allowed").assertExists()
+        composeRule.onAllNodesWithText("Allow").assertCountEquals(1)
+        composeRule.onNodeWithText("Allow storage access").assertDoesNotExist()
         composeRule.onNodeWithText("Finish").assertIsEnabled()
     }
 }

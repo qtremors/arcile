@@ -61,8 +61,13 @@ internal fun BrowserScrollEffects(
                 if (savedPosition != null && displayedFiles.isNotEmpty()) {
                     scroll.restorePosition(state, savedPosition)
                 } else if (displayedFiles.isNotEmpty()) {
-                    scroll.listState.scrollToItem(0)
-                    scroll.gridState.scrollToItem(0)
+                    // Only the view on screen: a lazy state that isn't laid out waits for its first
+                    // layout before scrolling, which would stall this effect and the top bar below.
+                    if (state.browserViewMode == FileViewMode.GRID) {
+                        scroll.gridState.scrollToItem(0)
+                    } else {
+                        scroll.listState.scrollToItem(0)
+                    }
                 }
                 // The top bar is shared across folders, so it follows the list being shown: open at
                 // the top of a folder, collapsed when coming back to one scrolled down.

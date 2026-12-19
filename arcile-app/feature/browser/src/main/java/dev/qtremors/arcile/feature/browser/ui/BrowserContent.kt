@@ -1,6 +1,11 @@
 package dev.qtremors.arcile.feature.browser.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -446,6 +451,22 @@ private fun BrowserListingContent(
             variant = EmptyStateVariant.Archive,
             title = stringResource(R.string.archive_unreadable_title),
             description = stringResource(R.string.archive_unreadable_description),
+            // As in the viewers: another app may read what this one can't. A nested archive is a
+            // private staged copy, so it has nothing to hand over.
+            action = state.archiveContext.takeIf { it.nestedInPath == null }?.let { archive ->
+                {
+                    Button(
+                        onClick = dev.qtremors.arcile.core.ui.withTapHaptic {
+                            selectionIntents.onOpenSelectedWith(archive.archivePath)
+                        },
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.viewer_open_with))
+                    }
+                }
+            },
             modifier = Modifier.fillMaxSize()
         )
     } else if (displayedFiles.isEmpty() && !state.isLoading && state.archiveContext != null) {

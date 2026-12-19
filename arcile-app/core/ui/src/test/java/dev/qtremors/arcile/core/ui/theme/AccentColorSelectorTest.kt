@@ -14,6 +14,8 @@ class AccentColorSelectorTest {
         assertEquals(accents.size, uniqueKeys.size)
         assertEquals(1, accents.count { it == AccentColor.DYNAMIC })
         assertEquals(1, accents.count { it == AccentColor.MONOCHROME })
+        // Custom has its own swatch, drawn in the saved color.
+        assertEquals(0, accents.count { it == AccentColor.CUSTOM })
     }
 
     @Test

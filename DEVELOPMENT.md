@@ -2,7 +2,7 @@
 
 How Arcile is built, the rules the code follows, and how to verify and release it.
 
-**Version:** 2.5.9 | **Last Updated:** 2026-12-18
+**Version:** 2.6.0 | **Last Updated:** 2026-12-19
 
 ---
 
@@ -245,7 +245,9 @@ The plugin's version comes from `PackageInfo.versionName` and `longVersionCode`;
 
 Material 3 Expressive with Arcile's own theme layer in `core:ui`.
 
-- **Themes:** Light, Dark, System, and OLED (pure black surfaces), plus Dracula and Tokyo Night presets and a Custom mode with user colors. Accents come from the wallpaper (Android 12+), monochrome, or preset seeds; optional harmonization blends category colors into the scheme.
+- **Themes:** System, Light, Dark, and OLED mode tiles, with Pure black for any theme. Named themes live in `ThemeCatalog.kt`, each with official light and dark flavors, its own accents, and dark styles. Saved custom themes start from the current colors, a photo, or scratch, and follow Light and Dark. The Default theme's accent comes from the wallpaper (Android 12+), monochrome, a preset seed, or a custom color; custom themes and the custom accent share `HsvColorPicker`. Optional harmonization colors categories from the theme's palette.
+- **Settings search:** `SettingsSearchIndex` lists every searchable setting with its anchor, and `SettingsSearchTest` checks each anchor exists. Adding a setting means adding it to the index.
+- **Quick Access:** folders and files pinned from Browse land on the Quick Access page with Show on Home off; Home shows only what the user switches on there.
 - **Composition locals:** `LocalCategoryColors`, `LocalSemanticColors`, `LocalSpacing`, `LocalHapticsEnabled`, `LocalReducedMotionEnabled`, and the filename display locals.
 - **Motion:** springs are slightly under-damped (`dampingRatio = 0.75f`). Animated sizes and paddings are clamped to zero or more so overshoot can't produce negative layout values. Every animation honours Reduce Motion.
 - **Switches:** always `ExpressiveSwitch`, never the plain Material `Switch` (an architecture test enforces this). In a toggle row, pass `onCheckedChange = null` and make the row toggleable.
@@ -290,7 +292,7 @@ Material 3 Expressive with Arcile's own theme layer in `core:ui`.
 ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 
 # Instrumented tests (needs a device or emulator)
-./gradlew :app:connectedDebugAndroidTest :feature:quickaccess:connectedDebugAndroidTest
+./gradlew :core:ui:connectedDebugAndroidTest :feature:home:connectedDebugAndroidTest :feature:quickaccess:connectedDebugAndroidTest
 ```
 
 Run affected modules while working and the full suite at release milestones. Robolectric tests target SDK 34 or 35, below compile SDK 37. Vault changes need golden vectors, recovery, deep-tree, cancellation, and large-manifest tests. Player changes need source-adapter, session-lifecycle, and queue tests. Always test cancellation and removable-storage loss, not just success.
@@ -300,8 +302,8 @@ Run affected modules while working and the full suite at release milestones. Rob
 Run from `arcile-app/` with JDK 21 and Android SDK 37 (`gradlew.bat` on Windows). Builds run in parallel with the build cache and configuration cache on (`gradle.properties`).
 
 ```bash
-./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/Arcile-2.5.9-debug.apk
-./gradlew :app:assembleRelease   # app/build/outputs/apk/release/Arcile-2.5.9.apk
+./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/Arcile-2.6.0-debug.apk
+./gradlew :app:assembleRelease   # app/build/outputs/apk/release/Arcile-2.6.0.apk
 ```
 
 **Signing** reads `signing.properties`, falling back to `local.properties`. Never commit either file or a keystore.
@@ -316,14 +318,14 @@ signing.keyPassword=...
 **Google Play internal testing** builds a separate bundle with application ID `play.qtremors.arcile`:
 
 ```bash
-./gradlew :app:bundleRelease -Parcile.play=true   # app/build/outputs/bundle/release/Arcile-2.5.9.aab
+./gradlew :app:bundleRelease -Parcile.play=true   # app/build/outputs/bundle/release/Arcile-2.6.0.aab
 ```
 
 **Shrinking.** Release builds use R8 with resource shrinking. `app/proguard-rules.pro` holds only `-dontwarn` lines and line-number attributes; kotlinx.serialization, Hilt, and Navigation bring their own rules. Add a keep rule only for code reached by reflection, and smoke-test a release build after changing rules.
 
 **Compose reports** are off by default. Add `-Parcile.composeReports=true` to write stability reports under each module's `build/compose_compiler/`.
 
-**Permissions.** `MANAGE_EXTERNAL_STORAGE` (a file manager), `POST_NOTIFICATIONS`, foreground service (data sync and media playback), `REQUEST_INSTALL_PACKAGES` (APK installer), `QUERY_ALL_PACKAGES` (installed versions for any APK and app icons for `Android/data` folders), and `USE_BIOMETRIC` from OnlyFiles. Legacy storage permissions apply only to API 29 and below. There is no `INTERNET` permission.
+**Permissions.** `MANAGE_EXTERNAL_STORAGE` (a file manager), `POST_NOTIFICATIONS`, foreground service (data sync and media playback), `REQUEST_INSTALL_PACKAGES` (APK installer), `QUERY_ALL_PACKAGES` (installed versions for any APK and app icons for `Android/data` folders), `USE_BIOMETRIC` from OnlyFiles, `MODIFY_AUDIO_SETTINGS` (the audio player's spectrum), and `WAKE_LOCK` (added by Media3 ExoPlayer for playback). Legacy storage permissions apply only to API 29 and below. There is no `INTERNET` permission.
 
 **Backups.** `backup_rules.xml` (Android 11) and `data_extraction_rules.xml` (Android 12+) exclude keys, journals, staging, the Room cache, and all DataStore files, and must list the same paths (`BackupRulesTest` checks this). Settings move between devices through Arcile's own preferences backup.
 

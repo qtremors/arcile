@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
@@ -570,9 +571,10 @@ private fun OnlyFilesScreen(
             title = { Text(stringResource(R.string.onlyfiles_selecting_rows)) },
             text = { LinearWavyProgressIndicator(Modifier.fillMaxWidth()) },
             confirmButton = {
-                TextButton(onClick = withTapHaptic(viewModel::cancelSelection), shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(R.string.onlyfiles_cancel))
-                }
+                DialogDismissButton(
+                    onClick = viewModel::cancelSelection,
+                    text = stringResource(R.string.onlyfiles_cancel)
+                )
             }
         )
     }

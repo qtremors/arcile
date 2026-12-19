@@ -1,7 +1,6 @@
 package dev.qtremors.arcile.feature.videoplayer
 
 import androidx.compose.material3.Surface
-import dev.qtremors.arcile.core.ui.withTapHaptic
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.activity.compose.PredictiveBackHandler
@@ -34,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -97,7 +95,6 @@ import java.io.File
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import androidx.compose.material3.ButtonDefaults
 
 private const val DOUBLE_TAP_SEEK_MILLIS = 10_000L
 private const val VIDEO_LOADING_INDICATOR_DELAY_MILLIS = 350L
@@ -116,13 +113,25 @@ internal fun VideoPlayerItemView(
     playbackError: PlaybackException?,
     resizeMode: Int,
     onTap: () -> Unit,
+    resizeModeIndex: Int = 0,
+    controlsVisible: Boolean = false,
     onPlayPauseToggle: () -> Unit = {},
     onToggleMetadata: (Boolean) -> Unit = {},
     onDragDismiss: (Float) -> Unit = {},
     onDragDismissEnd: () -> Unit = {},
-    onZoomStateChanged: (Boolean) -> Unit = {}
+    onZoomStateChanged: (Boolean) -> Unit = {},
+    onOpenWith: (() -> Unit)? = null
 ) {
     var gestureFeedback by remember { mutableStateOf<GestureHudState?>(null) }
+    // A new fit mode is named in the player itself, like a gesture's feedback.
+    val resizeLabel = videoResizeModeLabel(resizeModeIndex)
+    var shownResizeIndex by remember { mutableIntStateOf(resizeModeIndex) }
+    LaunchedEffect(resizeModeIndex) {
+        if (resizeModeIndex != shownResizeIndex) {
+            shownResizeIndex = resizeModeIndex
+            gestureFeedback = GestureHudState.Resize(resizeLabel, videoResizeModeIcon(resizeModeIndex))
+        }
+    }
     val seekForwardFeedback = stringResource(R.string.video_player_seek_forward)
     val seekBackwardFeedback = stringResource(R.string.video_player_seek_backward)
     val playerDescription = stringResource(R.string.video_player_content_description, file.name)
@@ -365,6 +374,8 @@ internal fun VideoPlayerItemView(
                             PlayerView(viewContext).apply {
                                 this.player = player
                                 useController = false
+                                // Subtitles are drawn by VideoSubtitleOverlay, outside the zoomed frame.
+                                subtitleView?.visibility = android.view.View.GONE
                                 setKeepContentOnPlayerReset(true)
                                 setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                                 this.resizeMode = resizeMode
@@ -396,43 +407,31 @@ internal fun VideoPlayerItemView(
                 }
             }
 
+            if (attachPlayerSurface) {
+                VideoSubtitleOverlay(
+                    player = player,
+                    resizeMode = resizeMode,
+                    zoomScale = zoomScale,
+                    zoomOffsetX = zoomOffsetX,
+                    zoomOffsetY = zoomOffsetY,
+                    controlsVisible = controlsVisible
+                )
+            }
+
             if (shouldShowVideoLoadingIndicator(isBuffering, showPlaceholder, showDelayedLoading)) {
                 LoadingIndicator(color = Color.White)
             }
 
             // ExoPlayer messages are internal codes ("Source error"); people get one plain title.
-            playbackError?.let { _ ->
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = Color.Black.copy(alpha = 0.8f),
-                    contentColor = Color.White,
-                    modifier = Modifier.padding(horizontal = 24.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            playbackFailed,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        TextButton(
-                            onClick = withTapHaptic {
-                                player.prepare()
-                                player.play()
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-                        ) {
-                            Icon(Icons.Default.Replay, contentDescription = null)
-                            Text(
-                                stringResource(R.string.video_player_retry),
-                                modifier = Modifier.padding(start = 8.dp)
-                            )
-                        }
+            if (playbackError != null) {
+                dev.qtremors.arcile.core.ui.viewer.ViewerFailure(
+                    title = playbackFailed,
+                    onOpenWith = onOpenWith,
+                    onRetry = {
+                        player.prepare()
+                        player.play()
                     }
-                }
+                )
             }
 
             gestureFeedback?.let { feedback ->

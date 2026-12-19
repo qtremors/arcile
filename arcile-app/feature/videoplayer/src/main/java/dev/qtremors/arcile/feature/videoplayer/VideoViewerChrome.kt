@@ -1,6 +1,5 @@
 package dev.qtremors.arcile.feature.videoplayer
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.fadeIn
@@ -122,81 +121,18 @@ internal fun VideoViewerTopChrome(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val windowSize = LocalWindowInfo.current.containerSize
-    val isLandscape = windowSize.width > windowSize.height
-    AnimatedVisibility(
+    dev.qtremors.arcile.core.ui.viewer.ImageViewerTopChrome(
         visible = visible,
-        enter = fadeIn(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
-        exit = fadeOut(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
-                .padding(
-                    start = 16.dp,
-                    end = if (isLandscape && showThumbnails) {
-                        LandscapeChromeEndPadding
-                    } else {
-                        16.dp
-                    },
-                    top = 12.dp,
-                    bottom = 12.dp
-                )
-        ) {
-            FilledIconButton(
-                onClick = withTapHaptic(onNavigateBack),
-                modifier = Modifier.align(Alignment.TopStart),
-                shapes = IconButtonDefaults.shapes(),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color.Black.copy(alpha = 0.5f),
-                    contentColor = Color.White
-                )
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    tint = Color.White
-                )
-            }
-            if (currentFile != null) {
-                Column(
-                    horizontalAlignment = Alignment.Start,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(start = 56.dp, end = 4.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.Black.copy(alpha = 0.5f))
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    val titleText = currentFile.name
-                    Text(
-                        text = if (titleText.isBlank()) positionText else "$positionText • $titleText",
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                        overflow = if (marqueeEnabled) TextOverflow.Clip else TextOverflow.Ellipsis,
-                        modifier = if (marqueeEnabled) Modifier.basicMarquee() else Modifier
-                    )
-                    if (dateText.isNotEmpty() || resolutionText.isNotEmpty() || sizeText.isNotEmpty()) {
-                        Text(
-                            text = listOf(resolutionText, sizeText, dateText)
-                                .filter { it.isNotBlank() }
-                                .joinToString(" • "),
-                            color = Color.White.copy(alpha = 0.7f),
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = if (marqueeEnabled) TextOverflow.Clip else TextOverflow.Ellipsis,
-                            modifier = if (marqueeEnabled) Modifier.basicMarquee() else Modifier
-                        )
-                    }
-                }
-            }
-        }
-    }
+        currentFile = currentFile,
+        positionText = positionText,
+        dateText = dateText,
+        resolutionText = resolutionText,
+        sizeText = sizeText,
+        marqueeEnabled = marqueeEnabled,
+        modifier = modifier,
+        reserveStripSpace = showThumbnails,
+        onBack = onNavigateBack
+    )
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -491,20 +427,7 @@ internal fun VideoViewerBottomChrome(
                 val deleteTint = MaterialTheme.colorScheme.error
                 val playDescription = stringResource(R.string.video_player_play)
                 val pauseDescription = stringResource(R.string.video_player_pause)
-                val resizeDescription = stringResource(
-                    when (resizeModeIndex) {
-                        0 -> R.string.video_player_resize_fit
-                        1 -> R.string.video_player_resize_zoom
-                        else -> R.string.video_player_resize_fill
-                    }
-                )
-                val nextResizeDescription = stringResource(
-                    when (nextVideoResizeModeIndex(resizeModeIndex)) {
-                        0 -> R.string.video_player_resize_fit
-                        1 -> R.string.video_player_resize_zoom
-                        else -> R.string.video_player_resize_fill
-                    }
-                )
+                val resizeDescription = videoResizeModeLabel(resizeModeIndex)
                 val toolbarActions = remember(
                     currentFile,
                     isFavorite,
@@ -519,8 +442,7 @@ internal fun VideoViewerBottomChrome(
                     playDescription,
                     pauseDescription,
                     resizeDescription,
-                    nextResizeDescription,
-                    context,
+                    resizeModeIndex,
                     actions
                 ) {
                     buildList {
@@ -558,17 +480,12 @@ internal fun VideoViewerBottomChrome(
                         // Fit/Resize screen action in main buttons
                         add(
                             ToolbarAction(
-                                icon = Icons.Default.AspectRatio,
+                                icon = videoResizeModeIcon(resizeModeIndex),
                                 contentDescription = resizeDescription,
                                 tint = Color.White,
                                 onClick = {
                                     haptics.selectionChanged()
                                     actions.onResizeModeToggle()
-                                    Toast.makeText(
-                                        context,
-                                        nextResizeDescription,
-                                        Toast.LENGTH_SHORT
-                                    ).show()
                                 }
                             )
                         )
@@ -618,6 +535,7 @@ internal fun VideoViewerBottomChrome(
                     currentFile = currentFile,
                     allowedActions = viewerActions,
                     onAction = onViewerAction,
+                    deleteInMenu = false,
                     onExpandedChange = onMenuExpandedChange,
                     onShowMetadata = if (canShowMetadata && currentFile != null) {
                         { actions.onShowMetadata(currentFile.reference) }

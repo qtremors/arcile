@@ -1,6 +1,12 @@
 package dev.qtremors.arcile.core.ui
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -43,7 +49,9 @@ fun ExpressiveFilterChip(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    leadingIcon: @Composable (() -> Unit)? = null
+    leadingIcon: @Composable (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null
 ) {
     val haptics = rememberArcileHaptics()
     ToggleButton(
@@ -52,7 +60,18 @@ fun ExpressiveFilterChip(
             haptics.selectionChanged()
             onClick()
         },
-        modifier = modifier.heightIn(min = 44.dp),
+        modifier = modifier
+            .then(
+                if (onLongClick != null && enabled) {
+                    Modifier.longPressBeforeClick(onLongClickLabel) {
+                        haptics.selectionStart()
+                        onLongClick()
+                    }
+                } else {
+                    Modifier
+                }
+            )
+            .heightIn(min = 44.dp),
         enabled = enabled,
         shapes = standaloneToggleShapes(),
         // Checked uses the same primary fill as ExpressiveSegmentedRow; sort grids sit beside segmented rows.
@@ -123,3 +142,36 @@ fun ConnectedChoiceRow(
         }
     }
 }
+
+/**
+ * A long press for a button that only takes clicks. Touches are watched before the button sees
+ * them, and once the press fires the rest of that touch is consumed, so no click follows it.
+ */
+private fun Modifier.longPressBeforeClick(label: String?, onLongPress: () -> Unit): Modifier =
+    semantics {
+        onLongClick(label) {
+            onLongPress()
+            true
+        }
+    }.pointerInput(onLongPress) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val endedEarly = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                var ended = false
+                while (!ended) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                        .firstOrNull { it.id == down.id }
+                    ended = change == null || !change.pressed ||
+                        (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                }
+                true
+            }
+            if (endedEarly == null) {
+                onLongPress()
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    event.changes.forEach { it.consume() }
+                } while (event.changes.any { it.pressed })
+            }
+        }
+    }

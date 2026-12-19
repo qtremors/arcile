@@ -2,8 +2,9 @@
 
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.ListItemDefaults
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
@@ -22,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -31,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 
 @Composable
@@ -118,14 +117,11 @@ internal fun AudioPlaylistEditorDialog(
             }
         },
         confirmButton = {
-            FilledTonalButton(onClick = withTapHaptic { onSave(ordered.toList()) }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(R.string.audio_save))
-            }
+            DialogConfirmButton(
+                text = stringResource(R.string.audio_save),
+                onClick = { onSave(ordered.toList()) }
+            )
         },
-        dismissButton = {
-            TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }

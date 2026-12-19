@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.gallery
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.material3.TimePickerDialog
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Arrangement
@@ -327,8 +328,8 @@ internal fun MetadataEditor(
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
-                TextButton(
-                    onClick = withTapHaptic {
+                DialogDismissButton(
+                    onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
                             val cal = Calendar.getInstance().apply { timeInMillis = millis }
                             val sdf = SimpleDateFormat("yyyy:MM:dd", Locale.US)
@@ -336,19 +337,10 @@ internal fun MetadataEditor(
                         }
                         showDatePicker = false
                     },
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) {
-                    Text(stringResource(android.R.string.ok))
-                }
+                    text = stringResource(android.R.string.ok)
+                )
             },
-            dismissButton = {
-                TextButton(
-                    onClick = withTapHaptic { showDatePicker = false },
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { showDatePicker = false }) }
         ) {
             DatePicker(state = datePickerState)
         }
@@ -373,8 +365,8 @@ internal fun MetadataEditor(
             title = { Text(stringResource(R.string.image_gallery_metadata_set_time)) },
             onDismissRequest = { showTimePicker = false },
             confirmButton = {
-                TextButton(
-                    onClick = withTapHaptic {
+                DialogDismissButton(
+                    onClick = {
                         val formattedTime = String.format(
                             Locale.US,
                             "%02d:%02d:00",
@@ -384,19 +376,10 @@ internal fun MetadataEditor(
                         timePart = formattedTime
                         showTimePicker = false
                     },
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) {
-                    Text(stringResource(android.R.string.ok))
-                }
+                    text = stringResource(android.R.string.ok)
+                )
             },
-            dismissButton = {
-                TextButton(
-                    onClick = withTapHaptic { showTimePicker = false },
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { showTimePicker = false }) }
         ) {
             TimePicker(state = timePickerState)
         }

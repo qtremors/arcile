@@ -3,6 +3,7 @@ package dev.qtremors.arcile.presentation.ui
 import androidx.lifecycle.SavedStateHandle
 import dev.qtremors.arcile.AppLaunchMode
 import dev.qtremors.arcile.core.storage.domain.AppStartPage
+import dev.qtremors.arcile.core.ui.theme.SecondPaneStart
 import dev.qtremors.arcile.feature.browser.BrowserEntry
 import dev.qtremors.arcile.feature.browser.BrowserEntryRequest
 import dev.qtremors.arcile.feature.browser.BrowserRouteStatus
@@ -375,6 +376,36 @@ class MainRouteTest {
 
         assertEquals(1, coordinator.activeBrowserTabId)
         assertNull(coordinator.pendingBrowserTabId)
+    }
+
+    @Test
+    fun `second pane starts where its setting says, and a saved location still wins`() {
+        assertEquals(BrowserEntry.PrimaryStorage, secondPaneEntry(SecondPaneStart.INTERNAL_STORAGE, "/storage/emulated/0/DCIM"))
+        assertEquals(BrowserEntry.Root(true), secondPaneEntry(SecondPaneStart.SAME_FOLDER, null))
+        assertEquals(
+            BrowserEntry.Path("/storage/emulated/0/DCIM"),
+            secondPaneEntry(SecondPaneStart.FOLDER, "/storage/emulated/0/DCIM")
+        )
+        assertEquals(BrowserEntry.PrimaryStorage, secondPaneEntry(SecondPaneStart.FOLDER, null))
+
+        val fresh = initialBrowserEntryRequests(
+            hasSavedTabs = false,
+            initialTabs = listOf(BrowserTab(1)),
+            restoredPinnedTabs = emptyList(),
+            requestedEntry = null,
+            defaultEntry = BrowserEntry.PrimaryStorage
+        )
+        assertEquals(BrowserEntry.PrimaryStorage, fresh[1]?.entry)
+        assertFalse(fresh[1]?.preferSavedLocation == true)
+
+        val recreated = initialBrowserEntryRequests(
+            hasSavedTabs = true,
+            initialTabs = listOf(BrowserTab(1)),
+            restoredPinnedTabs = emptyList(),
+            requestedEntry = null,
+            defaultEntry = BrowserEntry.PrimaryStorage
+        )
+        assertTrue(recreated[1]?.preferSavedLocation == true)
     }
 
     @Test

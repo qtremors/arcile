@@ -43,7 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -107,6 +106,14 @@ import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 
 /** Video details beside the player on large screens. */
 private val VideoDetailsPaneWidth = 400.dp
+
+/** Fit, Zoom and Stretch, in the fit button's order; a function, as lint only accepts Media3's opt-in there. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+private fun videoResizeMode(index: Int): Int = when (index) {
+    1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+    2 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+    else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+}
 
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -299,13 +306,6 @@ internal fun VideoViewerPlaybackSurface(
             }
             val playbackStateKey = session.sourceUpdates ?: session
             var resizeModeIndex by rememberSaveable(playbackStateKey) { mutableIntStateOf(0) }
-            val resizeModes = remember {
-                intArrayOf(
-                    AspectRatioFrameLayout.RESIZE_MODE_FIT,
-                    AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
-                    AspectRatioFrameLayout.RESIZE_MODE_FILL
-                )
-            }
             val playbackPositions = remember(playbackStateKey) { LinkedHashMap<String, Long>() }
             var loadedPath by remember(player) {
                 mutableStateOf(
@@ -506,6 +506,9 @@ internal fun VideoViewerPlaybackSurface(
                 onFileRenamed = viewModel::applyViewerRename,
                 onFileDeleted = viewModel::applyViewerDelete
             )
+            val openCurrentWith: () -> Unit = {
+                currentPlaybackItem?.onOpenWith?.invoke() ?: viewerActionController.onAction(ViewerFileAction.OpenWith)
+            }
             val metadataCache = remember { mutableStateMapOf<String, VideoFileMetadata>() }
             LaunchedEffect(state.isRefreshing) {
                 if (state.isRefreshing) {
@@ -616,7 +619,9 @@ internal fun VideoViewerPlaybackSurface(
                                 isBuffering = isCurrentPage && isBuffering && !isScrubbing,
                                 showPlaceholder = isCurrentPage && renderedPath != file.reference,
                                 playbackError = playbackError.takeIf { isCurrentPage },
-                                resizeMode = resizeModes[resizeModeIndex],
+                                resizeMode = videoResizeMode(resizeModeIndex),
+                                resizeModeIndex = resizeModeIndex,
+                                controlsVisible = state.viewerUiVisible,
                                 onTap = { viewModel.toggleViewerUi() },
                                 onPlayPauseToggle = {
                                     if (player.isPlaying) {
@@ -641,7 +646,8 @@ internal fun VideoViewerPlaybackSurface(
                                 onDragDismissEnd = onDragDismissEnd,
                                 onZoomStateChanged = { zoomed ->
                                     if (isCurrentPage) currentVideoZoomed = zoomed
-                                }
+                                },
+                                onOpenWith = openCurrentWith.takeIf { canOpenWith }
                             )
                         } else {
                             Box(
@@ -770,14 +776,8 @@ internal fun VideoViewerPlaybackSurface(
                 } else viewerActionController.state.allowedActions,
                 onViewerAction = { action ->
                     when (action) {
-                        ViewerFileAction.Share -> {
-                            currentPlaybackItem?.onShare?.invoke()
-                                ?: viewerActionController.onAction(action)
-                        }
-                        ViewerFileAction.OpenWith -> {
-                            currentPlaybackItem?.onOpenWith?.invoke()
-                                ?: viewerActionController.onAction(action)
-                        }
+                        ViewerFileAction.Share -> currentPlaybackItem?.onShare?.invoke() ?: viewerActionController.onAction(action)
+                        ViewerFileAction.OpenWith -> openCurrentWith()
                         ViewerFileAction.Properties -> currentFile?.takeIf { canShowCurrentMetadata }?.let {
                             viewModel.setViewerMetadataVisible(it.reference, visible = true)
                         }

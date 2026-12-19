@@ -92,10 +92,22 @@ internal fun CategoryGrid(
     ) {
         val columnWidth = maxWidth / 3
 
-        // Tiles keep one order so a tap always lands where it did yesterday; sizes change, places don't.
-        categories.forEachIndexed { index, cat ->
-            val xOffset = columnWidth * (index % 3)
-            val yOffset = rowHeight * (index / 3)
+        // Biggest first, like the storage bar. The sort is stable, so while sizes load (all zero)
+        // and on ties the tiles keep their usual order. Each tile is composed in that fixed order
+        // and springs to its ranked place, so a tile slides when sizes change instead of jumping.
+        val ranked = categories.sortedByDescending { it.sizeBytes }
+        categories.forEach { cat ->
+            val index = ranked.indexOf(cat)
+            val xOffset by animateDpAsState(
+                targetValue = columnWidth * (index % 3),
+                animationSpec = ArcileMotion.rememberSpatialSpring(),
+                label = "${cat.id}_xOffset"
+            )
+            val yOffset by animateDpAsState(
+                targetValue = rowHeight * (index / 3),
+                animationSpec = ArcileMotion.rememberSpatialSpring(),
+                label = "${cat.id}_yOffset"
+            )
 
             Box(
                 modifier = Modifier

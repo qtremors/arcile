@@ -2,6 +2,8 @@
 
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
 import dev.qtremors.arcile.core.storage.domain.CategoryLibraryPage
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -40,7 +42,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.withTapHaptic
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -556,22 +557,20 @@ private fun AudioSongFilterBar(
             title = { Text(stringResource(R.string.audio_clear_listening_history)) },
             text = { Text(stringResource(R.string.audio_clear_listening_history_note)) },
             confirmButton = {
-                FilledTonalButton(
-                    onClick = withTapHaptic {
+                DialogConfirmButton(
+                    text = stringResource(R.string.audio_clear),
+                    onClick = {
                         onClearListeningHistory()
                         confirmClear = false
                     },
-                    shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                ) { Text(stringResource(R.string.audio_clear)) }
+                    destructive = true
+                )
             },
             dismissButton = {
-                TextButton(onClick = withTapHaptic { confirmClear = false }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(R.string.audio_cancel))
-                }
+                DialogDismissButton(
+                    onClick = { confirmClear = false },
+                    text = stringResource(R.string.audio_cancel)
+                )
             }
         )
     }

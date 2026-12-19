@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -27,7 +29,6 @@ import androidx.compose.material.icons.filled.ScreenLockPortrait
 import androidx.compose.material.icons.filled.Screenshot
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -39,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -359,11 +359,12 @@ private fun VaultSettingsDialogs(
             title = { Text(stringResource(R.string.onlyfiles_reset_vault_folder_views)) },
             text = { Text(stringResource(R.string.onlyfiles_reset_vault_folder_views_message)) },
             confirmButton = {
-                Button(onClick = withTapHaptic { close(); viewModel.resetVaultFolderViews() }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(R.string.onlyfiles_reset_vault_folder_views))
-                }
+                DialogConfirmButton(
+                    text = stringResource(R.string.onlyfiles_reset_vault_folder_views),
+                    onClick = { close(); viewModel.resetVaultFolderViews() }
+                )
             },
-            dismissButton = { TextButton(onClick = withTapHaptic(close), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) } }
+            dismissButton = { DialogDismissButton(onClick = close, text = stringResource(R.string.onlyfiles_cancel)) }
         )
         VaultSettingDialog.REMOVE_REGISTRATION -> ConfirmationDialog(
             stringResource(R.string.onlyfiles_remove_registration),

@@ -1,6 +1,7 @@
 package dev.qtremors.arcile.core.ui.archive
 
-import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,13 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.keyboardInputField
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.ArcileChoiceRow
 import androidx.compose.material3.ListItemDefaults
 import dev.qtremors.arcile.core.ui.theme.FieldShape
@@ -44,7 +42,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.ButtonDefaults
 
 enum class ArchiveExtractionChoice { NAMED_FOLDER, SAME_FOLDER, CUSTOM_FOLDER }
 
@@ -56,12 +53,14 @@ fun ExtractArchiveDialog(
     onDismiss: () -> Unit,
     onConfirm: (ArchiveExtractionChoice, String?) -> Unit,
     privateSession: Boolean = false,
+    /** The destinations on offer; with one, the choice rows are left out. */
+    choices: List<ArchiveExtractionChoice> = ArchiveExtractionChoice.entries,
     customDestinationContent: (@Composable () -> Unit)? = null,
     canConfirmTarget: (ArchiveExtractionChoice) -> Boolean = { true },
     extraContent: @Composable (ArchiveExtractionChoice) -> Unit = {}
 ) {
-    var target by if (privateSession) remember(archiveName) { mutableStateOf(ArchiveExtractionChoice.NAMED_FOLDER) }
-        else rememberSaveable(archiveName) { mutableStateOf(ArchiveExtractionChoice.NAMED_FOLDER) }
+    var target by if (privateSession) remember(archiveName) { mutableStateOf(choices.first()) }
+        else rememberSaveable(archiveName) { mutableStateOf(choices.first()) }
     var customDestination by if (privateSession) remember(defaultDestinationPath) { mutableStateOf(defaultDestinationPath) }
         else rememberSaveable(defaultDestinationPath) { mutableStateOf(defaultDestinationPath) }
     AlertDialog(
@@ -70,8 +69,8 @@ fun ExtractArchiveDialog(
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(archiveName, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                    val options = ArchiveExtractionChoice.entries
+                if (choices.size > 1) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    val options = choices
                     options.forEachIndexed { index, option ->
                         ArcileChoiceRow(
                             title = stringResource(when (option) {
@@ -103,16 +102,12 @@ fun ExtractArchiveDialog(
             val enabled = canConfirmTarget(target) && (target != ArchiveExtractionChoice.CUSTOM_FOLDER ||
                 customDestinationContent != null || customDestination.isNotBlank())
             val confirm = { onConfirm(target, customDestination.takeIf { target == ArchiveExtractionChoice.CUSTOM_FOLDER }) }
-            FilledTonalButton(enabled = enabled, onClick = withTapHaptic(confirm), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
-                Icon(Icons.Default.Check, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.archive_extract_archive))
-            }
+            DialogConfirmButton(
+                text = stringResource(R.string.archive_extract_archive),
+                onClick = confirm,
+                enabled = enabled
+            )
         },
-        dismissButton = {
-            TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }

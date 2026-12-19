@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.quickaccess
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.core.net.toUri
@@ -12,17 +13,16 @@ import androidx.compose.runtime.setValue
 import dev.qtremors.arcile.core.ui.picker.FolderPickerDialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.storage.domain.QuickAccessItem
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 
 internal data class QuickAccessActions(
     val navigateBack: () -> Unit,
     val navigateToPath: (String) -> Unit,
+    val openFile: (String) -> Unit,
     val navigateToSaf: (String) -> Unit,
     val navigateToRestrictedFolder: (QuickAccessItem) -> Unit,
     val togglePin: (QuickAccessItem) -> Unit,
@@ -51,6 +51,7 @@ internal fun QuickAccessRoute(
             navigateToPath = { path ->
                 onDestination(QuickAccessDestination.LocalPath(path))
             },
+            openFile = { path -> onDestination(QuickAccessDestination.LocalFile(path)) },
             navigateToSaf = { uri ->
                 onDestination(QuickAccessDestination.ExternalFolder(uri))
             },
@@ -97,9 +98,10 @@ internal fun QuickAccessRoute(
             title = { Text(stringResource(R.string.quick_access_error_title)) },
             text = { Text(message) },
             confirmButton = {
-                TextButton(onClick = viewModel::dismissError, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(R.string.ok))
-                }
+                DialogDismissButton(
+                    onClick = viewModel::dismissError,
+                    text = stringResource(R.string.ok)
+                )
             }
         )
     }

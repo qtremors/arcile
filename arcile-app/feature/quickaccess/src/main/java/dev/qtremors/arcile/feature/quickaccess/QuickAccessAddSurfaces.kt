@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.quickaccess
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +17,6 @@ import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -29,9 +30,7 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.keyboardInputField
 import dev.qtremors.arcile.core.ui.menus.ExpandableFabMenu
 import dev.qtremors.arcile.core.ui.menus.FabMenuItem
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.FieldShape
-import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun QuickAccessCustomPathDialog(
@@ -68,19 +67,13 @@ internal fun QuickAccessCustomPathDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = canConfirm,
+            DialogConfirmButton(
+                text = stringResource(R.string.add),
                 onClick = onConfirm,
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.add))
-            }
+                enabled = canConfirm
+            )
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }
 

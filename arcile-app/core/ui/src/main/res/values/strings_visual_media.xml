@@ -33,7 +33,7 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
-    <string name="viewer_metadata_title">Details</string>
+    <string name="viewer_metadata_title">Properties</string>
     <string name="viewer_metadata_label_title">Name</string>
     <string name="viewer_metadata_label_date">Modified</string>
     <string name="viewer_metadata_label_date_taken">Date taken</string>
@@ -46,6 +46,7 @@
     <string name="viewer_metadata_label_extension">Extension</string>
     <string name="image_gallery_metadata_erase">Erase EXIF metadata</string>
     <string name="image_gallery_metadata_erase_dialog_title">Erase EXIF Metadata</string>
+    <string name="image_gallery_metadata_erase_confirm">Erase</string>
     <string name="image_gallery_metadata_erase_dialog_message">Remove EXIF, camera, and GPS data from this file? This can\'t be undone.</string>
     <string name="image_gallery_metadata_edit">Edit metadata</string>
     <string name="image_gallery_metadata_save">Save metadata</string>
@@ -93,9 +94,9 @@
     <string name="video_player_playback_failed">Can’t Play This Video</string>
     <string name="video_player_seek_forward">+10 seconds</string>
     <string name="video_player_seek_backward">−10 seconds</string>
-    <string name="video_player_resize_fit">Resize: fit</string>
-    <string name="video_player_resize_zoom">Resize: zoom</string>
-    <string name="video_player_resize_fill">Resize: fill</string>
+    <string name="video_player_resize_fit">Fit</string>
+    <string name="video_player_resize_zoom">Zoom</string>
+    <string name="video_player_resize_fill">Stretch</string>
     <string name="video_player_show_remaining_time">Show remaining time</string>
     <string name="video_player_show_total_time">Show total duration</string>
     <string name="video_gallery_metadata_duration">Duration</string>

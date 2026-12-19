@@ -20,75 +20,20 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.theme.spacing
 import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 
-@Composable
-internal fun QuickAccessSections(
-    state: QuickAccessState,
-    actions: QuickAccessActions,
-    modifier: Modifier = Modifier
-) {
-    val pinnedItems = remember(state.items) { state.items.filter(QuickAccessItem::isPinned) }
-    val hiddenSections = remember(state.items) {
-        state.items.filterNot(QuickAccessItem::isPinned).toQuickAccessSections()
-    }
-    val shownOnHomeTitle = stringResource(R.string.quick_access_show_on_home)
-    val storageTitle = stringResource(R.string.quick_access_section_storage)
-    val customTitle = stringResource(R.string.quick_access_section_custom)
-    val systemTitle = stringResource(R.string.quick_access_section_system)
-    val appsTitle = stringResource(R.string.quick_access_section_apps)
-    val filesTitle = stringResource(R.string.quick_access_section_files)
-
-    ReadableLazyColumn(
-        modifier = modifier,
-        minHorizontalPadding = 0.dp,
-        topPadding = 0.dp,
-        bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-            MaterialTheme.spacing.toolbarBottomGap,
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-    ) {
-        quickAccessSection(
-            title = shownOnHomeTitle,
-            items = pinnedItems,
-            actions = actions,
-            orderedPinnedCount = pinnedItems.size
-        )
-        quickAccessSection(
-            title = storageTitle,
-            items = hiddenSections.storage,
-            actions = actions
-        )
-        quickAccessSection(
-            title = customTitle,
-            items = hiddenSections.custom,
-            actions = actions
-        )
-        quickAccessSection(
-            title = systemTitle,
-            items = hiddenSections.system,
-            actions = actions
-        )
-        quickAccessSection(
-            title = appsTitle,
-            items = hiddenSections.apps,
-            actions = actions
-        )
-        quickAccessSection(
-            title = filesTitle,
-            items = hiddenSections.files,
-            actions = actions
-        )
-    }
-}
-
-private fun LazyListScope.quickAccessSection(
-    title: String,
+internal fun LazyListScope.quickAccessSection(
+    /** Null for a tab that is one list, with no header. */
+    title: String?,
     items: List<QuickAccessItem>,
     actions: QuickAccessActions,
-    orderedPinnedCount: Int? = null
+    orderedPinnedCount: Int? = null,
+    state: QuickAccessState? = null
 ) {
     if (items.isEmpty()) return
 
-    item(key = "header_$title") {
-        SectionHeader(title)
+    if (title != null) {
+        item(key = "header_$title") {
+            SectionHeader(title)
+        }
     }
     itemsIndexed(
         items = items,
@@ -106,6 +51,8 @@ private fun LazyListScope.quickAccessSection(
                     item.type == QuickAccessType.FILES_APP
                 ) {
                     actions.navigateToSaf(item.targetReference)
+                } else if (item.type == QuickAccessType.FILE) {
+                    actions.openFile(item.targetReference)
                 } else {
                     actions.navigateToPath(item.targetReference)
                 }
@@ -116,6 +63,8 @@ private fun LazyListScope.quickAccessSection(
             reorderCount = orderedPinnedCount ?: 0,
             onMoveUp = { actions.movePinnedItem(item.id, -1) },
             onMoveDown = { actions.movePinnedItem(item.id, 1) },
+            missing = state?.isMissing(item.targetReference) == true,
+            fileDetails = state?.fileDetails?.get(item.targetReference),
             modifier = Modifier
                 .padding(horizontal = 16.dp)
                 .animateItem()
@@ -128,7 +77,8 @@ internal data class QuickAccessSectionItems(
     val custom: List<QuickAccessItem>,
     val system: List<QuickAccessItem>,
     val apps: List<QuickAccessItem>,
-    val files: List<QuickAccessItem>
+    /** The Files app and folders reached through it. */
+    val external: List<QuickAccessItem>
 )
 
 internal fun List<QuickAccessItem>.toQuickAccessSections(): QuickAccessSectionItems =
@@ -142,7 +92,7 @@ internal fun List<QuickAccessItem>.toQuickAccessSections(): QuickAccessSectionIt
                 !it.isAppFolderShortcut()
         },
         apps = filter { it.type == QuickAccessType.STANDARD && it.isAppFolderShortcut() },
-        files = filter {
+        external = filter {
             it.type == QuickAccessType.FILES_APP ||
                 it.type == QuickAccessType.SAF_TREE ||
                 it.type == QuickAccessType.EXTERNAL_HANDOFF

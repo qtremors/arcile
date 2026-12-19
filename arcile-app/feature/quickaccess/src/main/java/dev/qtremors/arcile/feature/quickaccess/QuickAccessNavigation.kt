@@ -11,6 +11,7 @@ import dev.qtremors.arcile.core.ui.navigation.depthComposable
 sealed interface QuickAccessDestination {
     data class LocalPath(val path: String) : QuickAccessDestination
     data class ExternalFolder(val uri: String) : QuickAccessDestination
+    data class LocalFile(val path: String) : QuickAccessDestination
 }
 
 fun NavGraphBuilder.registerQuickAccessRoute(

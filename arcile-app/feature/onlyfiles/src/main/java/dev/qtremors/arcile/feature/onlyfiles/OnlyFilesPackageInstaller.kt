@@ -1,9 +1,8 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
-import dev.qtremors.arcile.core.ui.withTapHaptic
-import androidx.compose.material3.Button
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -14,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.vault.domain.VaultExternalGrant
 import dev.qtremors.arcile.core.vault.domain.VaultNodeMetadata
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 
 @Composable
@@ -43,8 +41,9 @@ internal fun VaultPackageInstaller(
                 else Text(stringResource(R.string.onlyfiles_install_vault_package_message))
             },
             confirmButton = {
-                Button(
-                    onClick = withTapHaptic {
+                DialogConfirmButton(
+                    text = stringResource(R.string.onlyfiles_continue),
+                    onClick = {
                         request.pending = true
                         viewModel.issuePackageAccess(node, onReady = { issued ->
                             if (request.closed) viewModel.revokeExternalAccess(listOf(issued))
@@ -53,11 +52,15 @@ internal fun VaultPackageInstaller(
                             if (!request.closed) request.pending = false
                         })
                     },
-                    enabled = !request.pending,
-                    shapes = ButtonDefaults.shapes()
-                ) { Text(stringResource(R.string.onlyfiles_continue)) }
+                    enabled = !request.pending
+                )
             },
-            dismissButton = { TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) } }
+            dismissButton = {
+                DialogDismissButton(
+                    onClick = onDismiss,
+                    text = stringResource(R.string.onlyfiles_cancel)
+                )
+            }
         )
     }
 }

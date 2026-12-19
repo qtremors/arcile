@@ -2,6 +2,7 @@
 
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.TextButtonLabelInset
 import androidx.compose.foundation.layout.offset
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
@@ -64,7 +65,7 @@ internal fun VaultStorageUsageDialog(
                 else -> Text(stringResource(R.string.onlyfiles_vault_storage_unavailable))
             }
         },
-        confirmButton = { TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.action_close)) } }
+        confirmButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(UiR.string.action_close)) }
     )
 }
 
@@ -179,6 +180,6 @@ internal fun VaultExternalGrantsDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.action_close)) } }
+        confirmButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(UiR.string.action_close)) }
     )
 }

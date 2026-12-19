@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
@@ -114,10 +116,11 @@ internal fun OnlyFilesMoveIntoVaultDialog(onConfirm: () -> Unit, onDismiss: () -
         title = { Text(stringResource(R.string.onlyfiles_move_into_vault)) },
         text = { Text(stringResource(R.string.onlyfiles_move_into_vault_confirm)) },
         confirmButton = {
-            Button(onClick = withTapHaptic(onConfirm), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_move_into_vault)) }
+            DialogConfirmButton(
+                text = stringResource(R.string.onlyfiles_move_into_vault),
+                onClick = onConfirm
+            )
         },
-        dismissButton = {
-            TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel)) }
     )
 }

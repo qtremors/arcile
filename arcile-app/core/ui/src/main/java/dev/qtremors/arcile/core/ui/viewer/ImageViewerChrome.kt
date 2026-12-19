@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -66,6 +65,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.foundation.layout.size
 import coil3.compose.AsyncImage
 import coil3.request.crossfade
 import coil3.request.ImageRequest
@@ -103,6 +104,8 @@ fun ImageViewerTopChrome(
     sizeText: String,
     marqueeEnabled: Boolean,
     modifier: Modifier = Modifier,
+    /** In landscape, leaves room at the end for a thumbnail strip down the side. */
+    reserveStripSpace: Boolean = true,
     onBack: (() -> Unit)? = null
 ) {
     val haptics = rememberArcileHaptics()
@@ -117,17 +120,18 @@ fun ImageViewerTopChrome(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
+                // Safe drawing, not the status bar, so a viewer that keeps the bars hidden still
+                // clears the camera cutout.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End))
                 .padding(
                     start = 16.dp,
-                    end = if (isLandscape) LandscapeChromeEndPadding else 16.dp,
+                    end = if (isLandscape && reserveStripSpace) LandscapeChromeEndPadding else 16.dp,
                     top = 12.dp,
                     bottom = 12.dp
                 )
         ) {
             if (currentFile != null) {
-                // Back sits inside the header pill, as in the video player's header.
+                // Back sits inside the header pill; the video player shares this header.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -410,6 +414,7 @@ fun ImageViewerBottomChrome(
                     currentFile = currentFile,
                     allowedActions = viewerActions,
                     onAction = onViewerAction,
+                    deleteInMenu = !showDelete,
                     onShowMetadata = if (!readOnly && currentFile != null) {
                         { actions.onShowMetadata(currentFile.reference) }
                     } else {
@@ -470,12 +475,23 @@ private fun ImageViewerStripThumbnail(
                 .crossfade(false)
                 .build()
         }
+        var failed by remember(file.reference) { mutableStateOf(false) }
         AsyncImage(
             model = model,
             contentDescription = file.name,
             contentScale = ContentScale.Crop,
+            onError = { failed = true },
             modifier = Modifier.fillMaxSize()
         )
+        if (failed) {
+            // The same image icon the file list shows for a file that can't be read.
+            Icon(
+                imageVector = Icons.Default.Image,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.align(Alignment.Center).size(18.dp)
+            )
+        }
     }
 }
 

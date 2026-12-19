@@ -33,15 +33,21 @@ fun ToolsScreen(
     onNavigateToTrash: () -> Unit,
     onNavigateToActivity: () -> Unit,
     onNavigateToOnlyFiles: () -> Unit,
-    homeUtilityIds: List<String>,
+    homeUtilityIds: List<String>?,
     onUtilityHomeVisibilityChange: (String, Boolean) -> Unit,
     onMoveUtility: (String, Int) -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val selectedDefinitions = homeUtilityIds.mapNotNull { id ->
+    val loaded = homeUtilityIds != null
+    val shownIds = homeUtilityIds.orEmpty()
+    val selectedDefinitions = shownIds.mapNotNull { id ->
         ArcileUtilityCatalog.firstOrNull { it.id == id }
     }
-    val displayed = selectedDefinitions + ArcileUtilityCatalog.filterNot { it.id in homeUtilityIds }
+    val displayed = if (loaded) {
+        selectedDefinitions + ArcileUtilityCatalog.filterNot { it.id in shownIds }
+    } else {
+        emptyList()
+    }
     fun open(definition: UtilityDefinition) = when (definition.action) {
         UtilityAction.Cleaner -> onNavigateToCleaner()
         UtilityAction.Trash -> onNavigateToTrash()
@@ -80,7 +86,7 @@ fun ToolsScreen(
                 )
             }
             itemsIndexed(displayed, key = { _, definition -> definition.id }) { index, definition ->
-                val homeIndex = homeUtilityIds.indexOf(definition.id)
+                val homeIndex = shownIds.indexOf(definition.id)
                 val shown = homeIndex >= 0
                 SegmentedListItem(
                     onClick = withTapHaptic { open(definition) },
@@ -118,7 +124,7 @@ fun ToolsScreen(
                                 ReorderControls(
                                     itemLabel = stringResource(definition.nameRes),
                                     position = homeIndex,
-                                    itemCount = homeUtilityIds.size,
+                                    itemCount = shownIds.size,
                                     onMoveUp = { onMoveUtility(definition.id, -1) },
                                     onMoveDown = { onMoveUtility(definition.id, 1) }
                                 )

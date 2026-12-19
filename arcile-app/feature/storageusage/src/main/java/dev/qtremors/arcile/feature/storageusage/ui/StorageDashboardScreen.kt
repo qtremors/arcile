@@ -1,6 +1,14 @@
 package dev.qtremors.arcile.feature.storageusage.ui
 
 import dev.qtremors.arcile.core.ui.TopBarActionGroup
+import dev.qtremors.arcile.core.ui.ArcileDropdownMenu
+import dev.qtremors.arcile.core.ui.ArcileDropdownMenuItem
+import dev.qtremors.arcile.core.ui.ArcilePagerTabRow
+import dev.qtremors.arcile.core.ui.TopBarOverflowButton
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.automirrored.filled.LabelOff
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +33,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,18 +45,23 @@ import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +78,6 @@ import dev.qtremors.arcile.core.storage.domain.StorageVolume
 import dev.qtremors.arcile.core.storage.domain.isIndexed
 import dev.qtremors.arcile.core.ui.EmptyState
 import dev.qtremors.arcile.core.ui.EmptyStateVariant
-import dev.qtremors.arcile.core.ui.ExpressiveTab
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
@@ -93,12 +106,15 @@ internal fun StorageDashboardScreen(
     onCategoryClick: (String, String?) -> Unit,
     onOpenPath: (String) -> Unit,
     onOpenFile: (String) -> Unit,
+    onOpenTrash: () -> Unit,
     onLoadUsage: (String?) -> Unit,
     onSelectUsageNode: (StorageUsageNode) -> Unit,
     onDrillIntoUsageNode: (StorageUsageNode) -> Unit,
     onUsageBreadcrumbClick: (Int) -> Unit,
     onResetUsageOverview: () -> Unit,
-    onRefreshUsage: () -> Unit
+    onRefreshUsage: () -> Unit,
+    showSegmentLabels: Boolean = true,
+    onShowSegmentLabelsChange: (Boolean) -> Unit = {}
 ) {
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -139,9 +155,12 @@ internal fun StorageDashboardScreen(
     val unassignedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
 
     var showLoading by remember { mutableStateOf(false) }
-    var selectedTabIndex by remember(explicitScope) {
-        mutableIntStateOf(if (explicitScope) 1 else 0)
-    }
+    // Summary and Usage Map side by side: tap a tab or swipe between them.
+    val pagerState = rememberPagerState { 2 }
+    // The page being headed for, so the bar's actions follow a tap at once. Read only where it's
+    // used: read here, a switch would rebuild the whole screen, map included, mid-slide.
+    val isMapShown: () -> Boolean = { explicitScope || pagerState.targetPage == 1 }
+    val currentOnLoadUsage by rememberUpdatedState(onLoadUsage)
 
     LaunchedEffect(state.isLoading, state.isCalculatingStorage) {
         if (state.isLoading || state.isCalculatingStorage) {
@@ -151,9 +170,9 @@ internal fun StorageDashboardScreen(
             showLoading = false
         }
     }
-    LaunchedEffect(selectedTabIndex, selectedVolumeId, explicitScope) {
-        if (explicitScope || selectedTabIndex == 1) {
-            onLoadUsage(selectedVolumeId)
+    LaunchedEffect(pagerState, selectedVolumeId, explicitScope) {
+        snapshotFlow { isMapShown() }.collect { shown ->
+            if (shown) currentOnLoadUsage(selectedVolumeId)
         }
     }
 
@@ -187,17 +206,58 @@ internal fun StorageDashboardScreen(
                     }
                 },
                 actions = {
-                    if (explicitScope || selectedTabIndex == 1) {
-                        TopBarActionGroup(
-                            actions = listOf(
-                                ToolbarAction(
-                                    icon = Icons.Default.Refresh,
-                                    contentDescription = stringResource(R.string.refresh),
-                                    onClick = onRefreshUsage
-                                )
+                    // The map's actions stay built and fade with the page: adding and removing
+                    // them on every switch cost a dropped frame. Hidden, they do nothing and
+                    // aren't announced.
+                    val mapShown = isMapShown()
+                    val actionsAlpha by animateFloatAsState(
+                        targetValue = if (mapShown) 1f else 0f,
+                        animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "dashboardActionsAlpha"
+                    )
+                    var showMenu by remember { mutableStateOf(false) }
+                    LaunchedEffect(mapShown) { if (!mapShown) showMenu = false }
+                    TopBarActionGroup(
+                        modifier = Modifier
+                            .graphicsLayer { alpha = actionsAlpha }
+                            .then(if (mapShown) Modifier else Modifier.clearAndSetSemantics {}),
+                        actions = listOf(
+                            ToolbarAction(
+                                icon = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.refresh),
+                                onClick = { if (isMapShown()) onRefreshUsage() }
                             )
-                        )
-                    }
+                        ),
+                        trailing = {
+                            Box {
+                                TopBarOverflowButton(
+                                    checked = showMenu,
+                                    onCheckedChange = { if (isMapShown()) showMenu = it }
+                                )
+                                ArcileDropdownMenu(
+                                    expanded = showMenu,
+                                    onDismissRequest = { showMenu = false },
+                                    items = listOf {
+                                        ArcileDropdownMenuItem(
+                                            text = stringResource(R.string.storage_usage_map_show_labels),
+                                            isSelected = showSegmentLabels,
+                                            leadingIcon = {
+                                                Icon(
+                                                    if (showSegmentLabels) Icons.AutoMirrored.Filled.Label
+                                                    else Icons.AutoMirrored.Filled.LabelOff,
+                                                    contentDescription = null
+                                                )
+                                            },
+                                            onClick = {
+                                                showMenu = false
+                                                onShowSegmentLabelsChange(!showSegmentLabels)
+                                            }
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    )
                 },
                 scrollBehavior = arcileTopAppBarScrollBehavior(scrollBehavior)
             )
@@ -208,29 +268,8 @@ internal fun StorageDashboardScreen(
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding())
         ) {
-            if (!explicitScope) {
-                PrimaryTabRow(
-                    selectedTabIndex = selectedTabIndex
-                ) {
-                    ExpressiveTab(
-                        selected = selectedTabIndex == 0,
-                        onClick = { selectedTabIndex = 0 },
-                        index = 0,
-                        selectedIndex = selectedTabIndex,
-                        text = { Text(stringResource(R.string.storage_dashboard_summary_tab)) }
-                    )
-                    ExpressiveTab(
-                        selected = selectedTabIndex == 1,
-                        onClick = { selectedTabIndex = 1 },
-                        index = 1,
-                        selectedIndex = selectedTabIndex,
-                        text = { Text(stringResource(R.string.storage_dashboard_usage_map_tab)) }
-                    )
-                }
-            }
-
-            Box(modifier = Modifier.weight(1f)) {
-                if (!explicitScope && selectedTabIndex == 0) {
+            val summaryPage: @Composable () -> Unit = {
+                Box(modifier = Modifier.fillMaxSize()) {
                     StorageSummaryTab(
                         state = state,
                         selectedVolume = selectedVolume,
@@ -247,6 +286,7 @@ internal fun StorageDashboardScreen(
                         singleIndexedVolumeId = singleIndexedVolumeId,
                         unassignedColor = unassignedColor,
                         onCategoryClick = onCategoryClick,
+                        onOpenTrash = onOpenTrash,
                         onOpenRootStorage = { onOpenPath("/") }
                     )
 
@@ -258,29 +298,59 @@ internal fun StorageDashboardScreen(
                             LoadingIndicator()
                         }
                     }
-                } else {
-                    // Back climbs out of an opened folder before it leaves the dashboard, like Browse.
-                    val crumbs = usageState.breadcrumbs.size
-                    BackHandler(enabled = crumbs > 1) {
-                        if (crumbs == 2) onResetUsageOverview() else onUsageBreadcrumbClick(crumbs - 2)
-                    }
-                    StorageUsageMap(
-                        state = usageState,
-                        onSelectNode = onSelectUsageNode,
-                        onDrillInto = onDrillIntoUsageNode,
-                        onBreadcrumbClick = onUsageBreadcrumbClick,
-                        onResetToOverview = onResetUsageOverview,
-                        onOpenPath = onOpenPath,
-                        onOpenFile = onOpenFile,
-                        onRefresh = onRefreshUsage,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = 12.dp)
+                }
+            }
+            val usageMapPage: @Composable () -> Unit = {
+                // Back climbs out of an opened folder before it leaves the dashboard, like Browse.
+                val crumbs = usageState.breadcrumbs.size
+                ScopedBackHandler(enabled = { crumbs > 1 && isMapShown() }) {
+                    if (crumbs == 2) onResetUsageOverview() else onUsageBreadcrumbClick(crumbs - 2)
+                }
+                StorageUsageMap(
+                    state = usageState,
+                    onSelectNode = onSelectUsageNode,
+                    onDrillInto = onDrillIntoUsageNode,
+                    onBreadcrumbClick = onUsageBreadcrumbClick,
+                    onResetToOverview = onResetUsageOverview,
+                    onOpenPath = onOpenPath,
+                    onOpenFile = onOpenFile,
+                    onRefresh = onRefreshUsage,
+                    showSegmentLabels = showSegmentLabels,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 12.dp)
+                )
+            }
+
+            if (explicitScope) {
+                Box(modifier = Modifier.weight(1f)) { usageMapPage() }
+            } else {
+                ArcilePagerTabRow(
+                    pagerState = pagerState,
+                    titles = listOf(
+                        stringResource(R.string.storage_dashboard_summary_tab),
+                        stringResource(R.string.storage_dashboard_usage_map_tab)
                     )
+                )
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.weight(1f),
+                    // Both pages stay built, so a switch only moves them: building the map mid-way
+                    // would cost the frames the spring is drawn in.
+                    beyondViewportPageCount = 1,
+                    verticalAlignment = Alignment.Top
+                ) { page ->
+                    if (page == 0) summaryPage() else usageMapPage()
                 }
             }
         }
     }
+}
+
+/** [BackHandler] whose condition is read in its own scope, so a change rebuilds nothing else. */
+@Composable
+private fun ScopedBackHandler(enabled: () -> Boolean, onBack: () -> Unit) {
+    BackHandler(enabled = enabled(), onBack = onBack)
 }
 
 @Composable
@@ -300,6 +370,7 @@ private fun StorageSummaryTab(
     singleIndexedVolumeId: String?,
     unassignedColor: Color,
     onCategoryClick: (String, String?) -> Unit,
+    onOpenTrash: () -> Unit,
     onOpenRootStorage: () -> Unit
 ) {
     ReadableLazyColumn(
@@ -402,31 +473,13 @@ private fun StorageSummaryTab(
                 }
             }
 
-            if (trashBytes > 0) {
-                item {
-                    StorageSectionHeader(stringResource(R.string.storage_usage_title))
-                }
-                item {
-                    StorageUsageTile(
-                        name = stringResource(R.string.trash_bin),
-                        sizeBytes = trashBytes,
-                        totalBytes = totalBytes,
-                        icon = Icons.Default.Delete,
-                        color = MaterialTheme.colorScheme.error,
-                        index = 0,
-                        count = 1,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-            }
-
             val visibleCategories = displayCategories.filter { (cat, _, _) ->
                 cat.sizeBytes > 0 || totalBytes == 0L
             }
             val categorizedBytes = categoryStorages.sumOf { it.sizeBytes }
             val actualUsedBytes = totalBytes - freeBytes
             val otherUsedBytes = (actualUsedBytes - categorizedBytes - trashBytes).coerceAtLeast(0)
-            val categoryRowCount = visibleCategories.size + if (otherUsedBytes > 0) 1 else 0
+            val categoryRowCount = visibleCategories.size
 
             if (categoryRowCount > 0) {
                 item {
@@ -448,16 +501,39 @@ private fun StorageSummaryTab(
                 )
             }
 
+            // What no category holds, after the categories it would otherwise sit between.
+            val otherRowCount = (if (trashBytes > 0) 1 else 0) + (if (otherUsedBytes > 0) 1 else 0)
+            if (otherRowCount > 0) {
+                item {
+                    StorageSectionHeader(stringResource(R.string.storage_other_title))
+                }
+            }
+            if (trashBytes > 0) {
+                item {
+                    StorageUsageTile(
+                        name = stringResource(R.string.trash_bin),
+                        sizeBytes = trashBytes,
+                        totalBytes = totalBytes,
+                        icon = Icons.Default.Delete,
+                        color = MaterialTheme.colorScheme.error,
+                        index = 0,
+                        count = otherRowCount,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        onClick = onOpenTrash
+                    )
+                }
+            }
             if (otherUsedBytes > 0) {
                 item {
                     StorageUsageTile(
                         name = stringResource(R.string.other_files_system),
                         sizeBytes = otherUsedBytes,
                         totalBytes = totalBytes,
-                        icon = Icons.Default.Android,
+                        // Not the APKs icon: this is space Arcile can't see into.
+                        icon = Icons.Default.Lock,
                         color = unassignedColor,
-                        index = categoryRowCount - 1,
-                        count = categoryRowCount,
+                        index = otherRowCount - 1,
+                        count = otherRowCount,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }

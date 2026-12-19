@@ -44,8 +44,10 @@ private const val MAX_SUNBURST_CHILDREN_PER_NODE = 18
 @Composable
 internal fun StorageUsageBreadcrumbs(
     breadcrumbs: List<StorageUsageNode>,
-    onBreadcrumbClick: (Int) -> Unit
+    onBreadcrumbClick: (Int) -> Unit,
+    onOpenBreadcrumb: ((StorageUsageNode) -> Unit)? = null
 ) {
+    val openLabel = stringResource(R.string.file_item_open_folder)
     LazyRow(
         modifier = Modifier
             .fillMaxWidth()
@@ -68,6 +70,9 @@ internal fun StorageUsageBreadcrumbs(
             ExpressiveFilterChip(
                 selected = index == breadcrumbs.lastIndex,
                 onClick = { onBreadcrumbClick(index) },
+                // Holding a crumb opens that folder in Browse, the current one included.
+                onLongClick = onOpenBreadcrumb?.let { open -> { open(node) } },
+                onLongClickLabel = openLabel,
                 label = {
                     Text(
                         text = displayName,

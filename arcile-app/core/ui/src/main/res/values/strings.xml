@@ -58,6 +58,7 @@
     <string name="action_merge">Merge</string>
     <string name="action_skip">Skip</string>
     <string name="action_cancel_paste">Cancel paste</string>
+    <string name="action_cancel_extraction">Cancel extraction</string>
     <string name="action_apply_to_all">Do this for all remaining conflicts</string>
     <string name="title_folder_conflict">Folder Conflict (%1$d/%2$d)</string>
     <string name="title_file_conflict">File Conflict (%1$d/%2$d)</string>
@@ -113,7 +114,7 @@
     
     <!-- Storage Dashboard -->
     <string name="storage_dashboard_title">Storage Dashboard</string>
-    <string name="storage_usage_title">Storage Usage</string>
+    <string name="storage_other_title">Other</string>
     <string name="temp_storage_notice">"Temporary external storage is mounted but excluded from indexed dashboard insights."</string>
     <string name="insights_unavailable">Insights Unavailable</string>
     <string name="no_indexed_volumes">"We couldn't find any indexed storage volumes to analyze."</string>
@@ -124,7 +125,7 @@
     <string name="storage_dashboard_usage_map_tab">Usage Map</string>
 
     <!-- Permission Request -->
-    <string name="grant_permission">Grant Permission</string>
+    <string name="grant_permission">Grant permission</string>
 
     <!-- Home Screen -->
     <string name="home_storage">Storage</string>
@@ -379,6 +380,7 @@
     <string name="archive_password_protect">Password protect</string>
     <string name="archive_password">Password</string>
     <string name="archive_password_description">Enter the password to open this archive.</string>
+    <string name="archive_password_wrong">Wrong password</string>
     <string name="archive_password_show">Show password</string>
     <string name="archive_password_hide">Hide password</string>
     <string name="archive_confirm_password">Confirm password</string>
@@ -479,6 +481,7 @@
     <!-- Text / Markdown Editor -->
     <string name="text_editor_mode_edit">Edit</string>
     <string name="text_editor_mode_preview">Preview</string>
+    <string name="text_editor_mode_source">Source</string>
     <string name="text_editor_save">Save</string>
     <string name="text_editor_saved">Saved</string>
     <string name="text_editor_saving">Saving…</string>
@@ -489,20 +492,21 @@
     <string name="text_editor_save_and_exit">Save and exit</string>
     <string name="text_editor_discard">Discard</string>
     <string name="text_editor_read_only">Read-only</string>
+    <string name="text_editor_empty">Empty</string>
+    <string name="text_editor_read_only_large">Read-only, too long to edit here</string>
     <plurals name="text_editor_line_count">
-        <item quantity="one">%d line</item>
-        <item quantity="other">%d lines</item>
+        <item quantity="one">%s line</item>
+        <item quantity="other">%s lines</item>
     </plurals>
     <plurals name="text_editor_word_count">
-        <item quantity="one">%d word</item>
-        <item quantity="other">%d words</item>
+        <item quantity="one">%s word</item>
+        <item quantity="other">%s words</item>
     </plurals>
     <plurals name="text_editor_character_count">
-        <item quantity="one">%d character</item>
-        <item quantity="other">%d characters</item>
+        <item quantity="one">%s character</item>
+        <item quantity="other">%s characters</item>
     </plurals>
-    <string name="text_editor_file_info">Document Info</string>
-    <string name="text_editor_file_info_action">Document info</string>
+    <string name="text_editor_file_info">Properties</string>
     <string name="text_editor_provider_save_success">Saved. This storage can\'t replace files in one step.</string>
     <string name="text_editor_save_failed_detail">Failed to save file: %1$s</string>
     <string name="text_editor_unknown_error">Unknown error</string>

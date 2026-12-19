@@ -131,6 +131,7 @@ fun BrowserRoute(
 ) {
     val viewModel = hiltViewModel<BrowserViewModel>(key = viewModelKey)
     val pinViewModel = hiltViewModel<BrowserQuickAccessViewModel>()
+    val quickAccessTargets by pinViewModel.pinnedTargets.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val initializationState by viewModel.initializationState.collectAsStateWithLifecycle()
     val batchRenameHistory by viewModel.batchRenameHistory.collectAsStateWithLifecycle()
@@ -258,6 +259,33 @@ fun BrowserRoute(
         }
     }
 
+    // A file opened inside an archive that asked for a password: opened again once one is entered.
+    var archiveEntryAwaitingPassword by remember { mutableStateOf<String?>(null) }
+    val openArchiveEntry: (String) -> Unit = { path ->
+        val nested = ArchiveFormat.isSupported(path)
+        val stagingDir = ExternalFileAccessHelper.archiveEntryStagingDir(context).let { dir ->
+            // Each nested archive gets its own folder, so opening a same-named file can't replace it.
+            if (nested) java.io.File(dir, "nested/${path.hashCode().toUInt()}").apply { mkdirs() } else dir
+        }.absolutePath
+        archiveEntryAwaitingPassword = path
+        viewModel.openArchiveEntry(path, stagingDir) { stagedPath ->
+            archiveEntryAwaitingPassword = null
+            if (nested) {
+                viewModel.openNestedArchive(stagedPath)
+            } else {
+                context.startActivity(
+                    ExternalFileAccessHelper.createStagedViewIntent(context, java.io.File(stagedPath), openWithTitle)
+                )
+            }
+        }
+    }
+    LaunchedEffect(state.archiveContext?.archivePath) { archiveEntryAwaitingPassword = null }
+    val archivePassword = state.archiveContext?.password
+    LaunchedEffect(archivePassword) {
+        val pending = archiveEntryAwaitingPassword
+        if (archivePassword != null && pending != null) openArchiveEntry(pending)
+    }
+
     val screenIntents = BrowserIntents(
         navigation = BrowserNavigationIntents(
             onNavigateBack = navigateBack,
@@ -274,12 +302,7 @@ fun BrowserRoute(
                 saveCurrentScrollPosition()
                 if (path.startsWith(ArchiveEntryThumbnailData.VIRTUAL_PREFIX)) {
                     // A file inside an archive: copy it out to the private staging area and view that copy.
-                    val stagingDir = ExternalFileAccessHelper.archiveEntryStagingDir(context).absolutePath
-                    viewModel.openArchiveEntry(path, stagingDir) { stagedPath ->
-                        context.startActivity(
-                            ExternalFileAccessHelper.createStagedViewIntent(context, java.io.File(stagedPath), openWithTitle)
-                        )
-                    }
+                    openArchiveEntry(path)
                 } else if (ArchiveFormat.isSupported(path) && !state.isCategoryScreen) {
                     viewModel.openArchive(path)
                 } else {
@@ -330,7 +353,9 @@ fun BrowserRoute(
             onDismissProperties = viewModel::dismissProperties,
             onInvertSelection = viewModel::invertSelection,
             onSelectAll = viewModel::selectAll,
-            onPinToQuickAccess = pinViewModel::addCustomFolder
+            onPinToQuickAccess = pinViewModel::addCustomFolder,
+            quickAccessTargets = quickAccessTargets,
+            onToggleQuickAccessPin = pinViewModel::togglePin
         ),
         mutation = BrowserMutationIntents(
             onCreateFolder = viewModel::createFolder,
@@ -378,7 +403,10 @@ fun BrowserRoute(
                     viewModel.submitArchivePassword(password)
                 }
             },
-            onDismissArchivePassword = viewModel::dismissArchivePasswordPrompt
+            onDismissArchivePassword = {
+                archiveEntryAwaitingPassword = null
+                viewModel.dismissArchivePasswordPrompt()
+            }
         ),
         operation = BrowserOperationIntents(
             onClearFileOperationStatusMessage = viewModel::clearFileOperationStatusMessage,

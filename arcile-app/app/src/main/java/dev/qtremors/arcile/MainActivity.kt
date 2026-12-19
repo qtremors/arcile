@@ -78,6 +78,9 @@ class MainActivity : ComponentActivity() {
         }
         splashScreen.setKeepOnScreenCondition { keepSplashScreen }
         
+        // Known before the first frame, so onboarding can tell an update from a new install.
+        viewModel.updatePermission(checkStoragePermission())
+
         traceStartupSection("Arcile.setContent") {
             setContent {
                 val vaultLockController = (application as ArcileApp).vaultAutoLockController

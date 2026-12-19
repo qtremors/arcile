@@ -8,6 +8,7 @@ import dev.qtremors.arcile.core.ui.utilities.HomeUtilityCatalog
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -20,8 +21,10 @@ class HomeAndUtilityPreferencesViewModel @Inject constructor(
     private val allowedHomeUtilityIds = HomeUtilityCatalog.mapTo(mutableSetOf()) { it.id }
     private val mutations = Mutex()
 
-    val homeUtilityIds = homeAndUtilityPreferencesStore.homeUtilityIds
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf("trash", "cleaner"))
+    // Null until the saved order is read, so the Utilities list never lays out the defaults first
+    // and then reshuffles into the user's order.
+    val homeUtilityIds: StateFlow<List<String>?> = homeAndUtilityPreferencesStore.homeUtilityIds
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun setUtilityShownOnHome(id: String, show: Boolean) {
         if (id !in allowedHomeUtilityIds) return

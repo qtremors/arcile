@@ -160,7 +160,7 @@ fun cameraDeviceLabel(maker: String?, model: String?): String? {
 
 fun formatMediaResolution(width: Int, height: Int): String? {
     if (width <= 0 || height <= 0) return null
-    return "$width x $height"
+    return "$width × $height"
 }
 
 private val CommonAspectRatios = listOf(1 to 1, 5 to 4, 4 to 3, 3 to 2, 16 to 10, 16 to 9, 2 to 1)

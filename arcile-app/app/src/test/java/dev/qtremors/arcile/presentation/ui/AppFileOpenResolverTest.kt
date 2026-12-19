@@ -247,8 +247,38 @@ class AppFileOpenResolverTest {
         assertTrue(request != null)
     }
 
+    @Test
+    fun `file without extension opens in the editor when it reads as text`() = runTest {
+        val resolver = resolver(fileHead = "Plain notes\nwith café\n".toByteArray())
+
+        assertEquals(
+            AppFileOpenResolution.EditText("/storage/README"),
+            resolver.resolve("/storage/README", emptyList())
+        )
+    }
+
+    @Test
+    fun `file without extension goes to the chooser when it is binary or unreadable`() = runTest {
+        val binary = resolver(fileHead = byteArrayOf(0x7F, 'E'.code.toByte(), 'L'.code.toByte(), 'F'.code.toByte(), 0, 1))
+        val unreadable = resolver(fileHead = null)
+
+        val expected = AppFileOpenResolution.External("/storage/blob", forceChooser = true)
+        assertEquals(expected, binary.resolve("/storage/blob", emptyList()))
+        assertEquals(expected, unreadable.resolve("/storage/blob", emptyList()))
+    }
+
+    @Test
+    fun `text sniffing accepts a character cut at the end and rejects invalid UTF-8`() {
+        val cut = "naïve ".toByteArray() + "日".toByteArray().copyOf(2)
+        assertTrue(looksLikeText(cut))
+        assertTrue(looksLikeText(ByteArray(0)))
+        assertEquals(false, looksLikeText(byteArrayOf(0xC3.toByte(), 0x28)))
+        assertEquals(false, looksLikeText("a\u0000b".toByteArray()))
+    }
+
     private fun resolver(
-        pluginResolution: PluginFileResolution = PluginFileResolution.NotApplicable
+        pluginResolution: PluginFileResolution = PluginFileResolution.NotApplicable,
+        fileHead: ByteArray? = null
     ) = AppFileOpenResolver(
         pluginGateway = PluginFileResolutionGateway { _, _, _ -> pluginResolution },
         mimeTypeForExtension = { extension ->
@@ -258,7 +288,8 @@ class AppFileOpenResolverTest {
                 "pdf" -> "application/pdf"
                 else -> null
             }
-        }
+        },
+        readFileHead = { fileHead }
     )
 
     private fun file(

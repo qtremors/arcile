@@ -32,7 +32,6 @@ import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -81,7 +80,6 @@ import dev.qtremors.arcile.core.ui.viewer.ViewerOverflowMenu
 import dev.qtremors.arcile.core.ui.viewer.ViewerSourceScope
 import dev.qtremors.arcile.core.ui.viewer.rememberViewerActionController
 import dev.qtremors.arcile.core.ui.theme.ArcileMotion
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 
 @Composable
@@ -186,6 +184,7 @@ fun StandaloneImageViewer(
                 ImageRenderFailure(onOpenWith = onOpenWith, modifier = Modifier.align(Alignment.Center))
             }
 
+            dev.qtremors.arcile.core.ui.viewer.ViewerSystemBars(chromeVisible = uiVisible || metadataVisible)
             AnimatedVisibility(
                 visible = uiVisible && !metadataVisible,
                 enter = fadeIn(animationSpec = ArcileMotion.spring(stiffness = Spring.StiffnessLow)),

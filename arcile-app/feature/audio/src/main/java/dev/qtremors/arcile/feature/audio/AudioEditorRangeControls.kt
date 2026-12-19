@@ -2,6 +2,7 @@
 
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
 import dev.qtremors.arcile.core.ui.ExpressiveSwitch
 import android.graphics.BitmapFactory
@@ -177,9 +178,10 @@ internal fun AudioMetadataSummary(source: AudioEditorSource) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = withTapHaptic { showDetails = false }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(dev.qtremors.arcile.core.ui.R.string.ok))
-                }
+                DialogDismissButton(
+                    onClick = { showDetails = false },
+                    text = stringResource(dev.qtremors.arcile.core.ui.R.string.ok)
+                )
             }
         )
     }

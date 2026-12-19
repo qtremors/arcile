@@ -46,7 +46,8 @@ internal fun StorageUsageMap(
     onOpenPath: (String) -> Unit,
     onOpenFile: (String) -> Unit,
     onRefresh: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showSegmentLabels: Boolean = true
 ) {
     when {
         state.unavailableVolume != null -> {
@@ -87,7 +88,8 @@ internal fun StorageUsageMap(
                     onResetToOverview = onResetToOverview,
                     volumeTotalBytes = state.volumeTotalBytes,
                     volumeFreeBytes = state.volumeFreeBytes,
-                    isVolumeRoot = isVolumeRoot
+                    isVolumeRoot = isVolumeRoot,
+                    showLabels = showSegmentLabels
                 )
             }
             val bottomPadding = WindowInsets.navigationBars
@@ -125,7 +127,8 @@ internal fun StorageUsageMap(
                             Spacer(modifier = Modifier.height(8.dp))
                             StorageUsageBreadcrumbs(
                                 breadcrumbs = state.breadcrumbs,
-                                onBreadcrumbClick = onBreadcrumbClick
+                                onBreadcrumbClick = onBreadcrumbClick,
+                                onOpenBreadcrumb = { onOpenPath(it.path) }
                             )
                             LazyColumn(
                                 modifier = Modifier
@@ -142,7 +145,8 @@ internal fun StorageUsageMap(
                     Column(modifier = Modifier.fillMaxSize()) {
                         StorageUsageBreadcrumbs(
                             breadcrumbs = state.breadcrumbs,
-                            onBreadcrumbClick = onBreadcrumbClick
+                            onBreadcrumbClick = onBreadcrumbClick,
+                            onOpenBreadcrumb = { onOpenPath(it.path) }
                         )
                         LazyColumn(
                             modifier = Modifier

@@ -65,7 +65,7 @@ class HomeCachedPresentationTest {
     }
 
     @Test
-    fun `category shortcuts keep their places when sizes change`() {
+    fun `category shortcuts follow size, biggest first`() {
         val categories = mutableStateOf<List<CategoryStorage>>(listOf(
             CategoryStorage("Images", 900L, emptySet()),
             CategoryStorage("Videos", 800L, emptySet())
@@ -77,8 +77,9 @@ class HomeCachedPresentationTest {
             categories.value = listOf(CategoryStorage("Images", 10L, emptySet()), CategoryStorage("Videos", 1100L, emptySet()))
         }
         compose.mainClock.advanceTimeBy(2000)
-        assertEquals(images, compose.onNodeWithText("Images").fetchSemanticsNode().boundsInRoot)
-        assertEquals(videos, compose.onNodeWithText("Videos").fetchSemanticsNode().boundsInRoot)
+        // Videos is now the biggest, so the two swap places.
+        assertEquals(images, compose.onNodeWithText("Videos").fetchSemanticsNode().boundsInRoot)
+        assertEquals(videos, compose.onNodeWithText("Images").fetchSemanticsNode().boundsInRoot)
     }
 
     @Test

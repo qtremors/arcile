@@ -2,6 +2,8 @@
 
 package dev.qtremors.arcile.core.ui.texteditor
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.runtime.runCatchingCancellable
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -39,8 +41,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -141,7 +141,10 @@ fun StandaloneTextEditor(
     val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
     var bottomChromeHeightPx by remember { mutableIntStateOf(0) }
 
-    val isDirty = writable && textState.text != originalText
+    // A text too long for a text field opens read-only in a list; see MAX_EDITABLE_CHARS.
+    val tooLargeToEdit = loadState is TextLoadState.Ready && !textFitsTextField(originalText)
+    val editable = writable && !tooLargeToEdit
+    val isDirty = editable && textState.text != originalText
 
     LaunchedEffect(reference, loadRequest) {
         loadState = TextLoadState.Loading
@@ -312,18 +315,19 @@ fun StandaloneTextEditor(
             title = { Text(stringResource(R.string.text_editor_recover_draft)) },
             text = { Text(stringResource(R.string.text_editor_recover_draft_message)) },
             confirmButton = {
-                FilledTonalButton(
-                    onClick = withTapHaptic {
+                DialogConfirmButton(
+                    text = stringResource(R.string.text_editor_recover_draft),
+                    onClick = {
                         textState = TextFieldValue(draft.text)
                         recoveryDraft = null
-                    },
-                    shapes = ButtonDefaults.shapes()
-                ) { Text(stringResource(R.string.text_editor_recover_draft)) }
+                    }
+                )
             },
             dismissButton = {
-                TextButton(onClick = withTapHaptic { recoveryDraft = null }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(R.string.text_editor_keep_current))
-                }
+                DialogDismissButton(
+                    onClick = { recoveryDraft = null },
+                    text = stringResource(R.string.text_editor_keep_current)
+                )
             }
         )
     }
@@ -344,15 +348,32 @@ fun StandaloneTextEditor(
                     modifier = Modifier.align(Alignment.Center)
                 )
                 TextLoadState.Ready -> {
+                    val editorTextStyle = TextStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 15.sp,
+                        lineHeight = 23.sp,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f)
+                    )
                     val topPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 92.dp
                     val bottomPadding = if (
-                        writable && supportsMarkdownPreview && mode == TextEditorMode.EDIT
+                        editable && supportsMarkdownPreview && mode == TextEditorMode.EDIT
                     ) {
                         168.dp
                     } else {
                         104.dp
                     } + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                    AnimatedContent(
+                    if (tooLargeToEdit) {
+                        LargeTextView(
+                            text = textState.text,
+                            textStyle = editorTextStyle,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                start = 18.dp,
+                                top = topPadding + 12.dp,
+                                end = 18.dp,
+                                bottom = bottomPadding + 12.dp
+                            )
+                        )
+                    } else AnimatedContent(
                         targetState = mode,
                         modifier = Modifier.fillMaxSize(),
                         transitionSpec = {
@@ -383,13 +404,19 @@ fun StandaloneTextEditor(
                                         end = 18.dp,
                                         bottom = bottomPadding + 12.dp
                                     ),
-                                textStyle = TextStyle(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 15.sp,
-                                    lineHeight = 23.sp,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f)
-                                ),
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary)
+                                textStyle = editorTextStyle,
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                decorationBox = { innerTextField ->
+                                    Box {
+                                        // An empty file otherwise looks like one that never loaded.
+                                        if (textState.text.isEmpty()) Text(
+                                            text = stringResource(R.string.text_editor_empty),
+                                            style = editorTextStyle,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                        )
+                                        innerTextField()
+                                    }
+                                }
                             )
                         }
                     }
@@ -406,8 +433,10 @@ fun StandaloneTextEditor(
                     title = title,
                     isDirty = isDirty,
                     isSaving = isSaving,
-                    writable = writable,
-                    onNavigateBack = attemptBack
+                    writable = editable,
+                    onNavigateBack = attemptBack,
+                    loading = loadState is TextLoadState.Loading,
+                    tooLargeToEdit = tooLargeToEdit
                 )
             }
             AnimatedVisibility(
@@ -420,7 +449,7 @@ fun StandaloneTextEditor(
                 TextEditorBottomChrome(
                     text = textState.text,
                     mode = mode,
-                    writable = writable,
+                    writable = editable,
                     supportsMarkdownPreview = supportsMarkdownPreview,
                     isDirty = isDirty,
                     isSaving = isSaving,
@@ -440,7 +469,7 @@ fun StandaloneTextEditor(
                 TextDocumentInfoSheet(
                     title = title,
                     reference = reference,
-                    sizeBytes = if (writable) textState.text.withLineEnding(lineEnding).toByteArray().size.toLong() else sizeBytes,
+                    sizeBytes = if (editable) textState.text.withLineEnding(lineEnding).toByteArray().size.toLong() else sizeBytes,
                     text = textState.text,
                     onDismiss = { infoVisible = false }
                 )
@@ -465,28 +494,27 @@ fun StandaloneTextEditor(
             title = { Text(stringResource(R.string.text_editor_unsaved_changes)) },
             text = { Text(stringResource(R.string.text_editor_unsaved_changes_message)) },
             confirmButton = {
-                FilledTonalButton(
-                    onClick = withTapHaptic {
+                DialogConfirmButton(
+                    text = stringResource(R.string.text_editor_save_and_exit),
+                    onClick = {
                         showUnsavedDialog = false
                         performSave(onSuccess = onNavigateBack)
-                    },
-                    shapes = ButtonDefaults.shapes()
-                ) { Text(stringResource(R.string.text_editor_save_and_exit)) }
+                    }
+                )
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = withTapHaptic { showUnsavedDialog = false }, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                    TextButton(
-                        onClick = withTapHaptic {
+                    DialogDismissButton(onClick = { showUnsavedDialog = false })
+                    // Discard throws the edits away, so it is red, but still a text button: Save is the action.
+                    DialogDismissButton(
+                        onClick = {
                             showUnsavedDialog = false
                             if (!privateSession) clearDraft(context, reference)
                             onNavigateBack()
                         },
-                        shapes = ButtonDefaults.shapes(),
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) { Text(stringResource(R.string.text_editor_discard)) }
+                        text = stringResource(R.string.text_editor_discard),
+                        destructive = true
+                    )
                 }
             }
         )

@@ -2,6 +2,7 @@
 
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.SegmentedListItem
@@ -18,14 +19,12 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun AudioFolderCoverDialog(
@@ -76,10 +75,6 @@ internal fun AudioFolderCoverDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
-            }
-        }
+        confirmButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }

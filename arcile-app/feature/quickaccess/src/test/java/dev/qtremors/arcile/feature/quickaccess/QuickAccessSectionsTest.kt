@@ -24,7 +24,7 @@ class QuickAccessSectionsTest {
         )
 
         val sections = items.toQuickAccessSections()
-        val mapped = sections.storage + sections.custom + sections.system + sections.apps + sections.files
+        val mapped = sections.storage + sections.custom + sections.system + sections.apps + sections.external
 
         assertEquals(items.map { it.id }.toSet(), mapped.map { it.id }.toSet())
         assertEquals(items.size, mapped.size)
@@ -32,7 +32,7 @@ class QuickAccessSectionsTest {
         assertEquals(listOf("work"), sections.custom.map { it.id })
         assertEquals(listOf("downloads"), sections.system.map { it.id })
         assertEquals(listOf("standard_whatsapp_media"), sections.apps.map { it.id })
-        assertEquals(listOf("tree", "files", "data"), sections.files.map { it.id })
+        assertEquals(listOf("tree", "files", "data"), sections.external.map { it.id })
     }
 
     @Test

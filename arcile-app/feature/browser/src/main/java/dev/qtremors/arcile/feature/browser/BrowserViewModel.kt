@@ -26,6 +26,7 @@ import dev.qtremors.arcile.core.storage.domain.usecase.ObserveStorageVolumesUseC
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.feature.browser.controller.BrowserConflictOwner
 import dev.qtremors.arcile.feature.browser.navigation.openArchive
+import dev.qtremors.arcile.feature.browser.navigation.openNestedArchive
 import dev.qtremors.arcile.feature.browser.navigation.submitArchivePassword
 import dev.qtremors.arcile.core.operation.BulkFileOperationCoordinator
 import kotlinx.coroutines.flow.SharingStarted
@@ -213,6 +214,7 @@ internal class BrowserViewModel @Inject constructor(
     fun navigateToCategory(categoryName: String, volumeId: String? = null) = navigationController.navigateToCategory(categoryName, volumeId)
     fun navigateToFolder(path: String) = navigationController.navigateToFolder(path)
     fun openArchive(path: String) = navigationController.openArchive(path)
+    fun openNestedArchive(stagedPath: String) = navigationController.openNestedArchive(stagedPath)
     fun submitArchivePassword(password: String) = navigationController.submitArchivePassword(password)
     fun requestArchivePassword() = navigationController.requestArchivePassword()
     fun navigateBack(allowVolumeRootFallback: Boolean = true): Boolean =

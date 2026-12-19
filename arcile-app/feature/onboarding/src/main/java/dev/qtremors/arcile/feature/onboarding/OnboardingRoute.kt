@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -38,6 +39,9 @@ fun OnboardingRoute(
     val hasNotificationPermission = !notificationPermissionRequired ||
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    // Someone updating from before onboarding already has access when Arcile opens. Decided once:
+    // a new user who grants access and then goes back to the first page isn't one.
+    val grantedAtLaunch = rememberSaveable { hasStoragePermission }
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
@@ -74,6 +78,7 @@ fun OnboardingRoute(
         if (
             state.preferencesLoaded &&
             !state.isCompleted &&
+            grantedAtLaunch &&
             hasStoragePermission &&
             state.step == OnboardingStep.WelcomeAndFeatures
         ) {
@@ -84,6 +89,7 @@ fun OnboardingRoute(
     val shouldAutoCompleteExistingUser =
         state.preferencesLoaded &&
             !state.isCompleted &&
+            grantedAtLaunch &&
             hasStoragePermission &&
             state.step == OnboardingStep.WelcomeAndFeatures
 
@@ -104,7 +110,6 @@ fun OnboardingRoute(
                     viewModel.handleNotificationPermissionResult()
                 }
             },
-            showOlderAndroidWarning = false,
             restoreState = state.backupState.toRestoreState(context),
             onChooseRestoreBackup = {
                 restoreLauncher.launch(arrayOf("application/json", "text/*", "*/*"))

@@ -126,12 +126,12 @@ fun resolveColorScheme(context: Context, uiPreferences: UiPreferences, isSystemD
             parseHexColorOrNull(uiPreferences.customBackgroundColorHex) ?: CustomThemeDefaults.Background,
             dark = dark
         )
-        ThemePreset.NONE -> defaultColorScheme(context, uiPreferences.accentColor, dark)
+        ThemePreset.NONE -> defaultColorScheme(context, uiPreferences, dark)
         else -> ThemeCatalog.family(preset)?.colorScheme(
             dark = dark,
             darkId = uiPreferences.themeDarkStyles[preset],
             accentId = uiPreferences.themeAccents[preset]
-        ) ?: defaultColorScheme(context, uiPreferences.accentColor, dark)
+        ) ?: defaultColorScheme(context, uiPreferences, dark)
     }
     return if (dark && uiPreferences.pureBlack) scheme.toPureBlack() else scheme
 }
@@ -160,8 +160,15 @@ fun resolveThemeColors(context: Context, uiPreferences: UiPreferences, isSystemD
     }
 }
 
-private fun defaultColorScheme(context: Context, accent: AccentColor, dark: Boolean): ColorScheme = when {
+private fun defaultColorScheme(context: Context, uiPreferences: UiPreferences, dark: Boolean): ColorScheme {
+    val accent = uiPreferences.accentColor
+    return defaultColorScheme(context, accent, dark, customAccent = parseHexColorOrNull(uiPreferences.customAccentColorHex))
+}
+
+/** The default theme in [accent]; [customAccent] is the color for [AccentColor.CUSTOM]. */
+fun defaultColorScheme(context: Context, accent: AccentColor, dark: Boolean, customAccent: Color?): ColorScheme = when {
     accent == AccentColor.MONOCHROME -> buildMonochromeScheme(isDark = dark)
+    accent == AccentColor.CUSTOM -> buildScheme(customAccent ?: AccentBlue, dark)
     accent == AccentColor.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     accent != AccentColor.DYNAMIC -> buildScheme(accent.color ?: AccentBlue, dark)

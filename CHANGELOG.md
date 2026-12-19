@@ -1,10 +1,61 @@
 # Arcile Changelog
 
 > **Project:** Arcile
-> **Version:** 2.5.9
-> **Last Updated:** 2026-12-18
+> **Version:** 2.6.0
+> **Last Updated:** 2026-12-19
 
 ---
+
+## [2.6.0] - 2026-12-19
+
+### Added
+- Custom accent for the default theme, picked from any color.
+- Pin or unpin a file or folder from a selection; it goes to Quick Access, and Home shows it only if switched on.
+- Setting for what the second pane opens: Storage, the same folder, or a chosen folder.
+- Usage Map rings show folder names, with a menu to hide them.
+- Storage Dashboard tabs swipe and spring between Summary and Usage Map.
+- Holding a Usage Map breadcrumb opens that folder in Browse.
+- Storage Dashboard lists Trash Bin and System & Inaccessible Data under Other.
+- An archive that can't be read offers Open with.
+- Archives inside archives open in place and extract to a chosen folder.
+- Files with no extension, such as README, open in the editor when they read as text.
+- Viewers offer the same grouped file menu as a selection.
+- Texts too long to edit, such as big logs, open read-only.
+
+### Changed
+- Quick Access has Folders, Files and Home Screen tabs; pinned files show size and date, sort, search, and mark missing ones.
+- Custom themes and the custom accent share one color picker.
+- Onboarding redesigned: highlights at a glance, then appearance, access and backup on one page.
+- Onboarding's main button asks for storage access until it's granted.
+- Home categories are ordered by size again and slide when sizes change.
+- Typing dialogs fit above the keyboard in landscape.
+- Create archive offers each tar format once.
+- Dropdowns are as wide as their field.
+- One button style across all dialogs.
+- Viewers hide the system bars with their controls.
+- PDF controls float on pills, as in the image viewer.
+- Video fit modes are Fit, Zoom and Stretch, named on screen when changed.
+- Subtitles stay readable on a zoomed video.
+- Viewer details are called Properties everywhere.
+- Text counts use digit grouping.
+- Read-only Markdown switches to Source instead of showing a pencil.
+- Archive passwords submit from the keyboard, flag a wrong password, then open the file.
+- Create archive suggests a free name.
+- Extract here is Extract archive, as it opens the options.
+- Extraction conflicts offer Cancel extraction; skipped files are counted in the result.
+- An archive that can't be opened hides search and sort.
+
+### Fixed
+- Going back to onboarding's first page after granting access no longer skips onboarding.
+- The welcome logo's shapes spin behind it instead of drifting aside.
+- Utilities open in the saved order without reshuffling.
+- Home's storage legend waits for the category scan instead of counting everything as system data.
+- Browse's top bar no longer sticks collapsed after changing folders.
+- Folder sizes refresh right after an extraction.
+- Archive Properties count files in selected folders and close with OK.
+- A PDF that fails to open keeps its file menu, without zoom or page controls.
+- The delete dialog scrolls in landscape.
+- No grey flash when the text editor opens.
 
 ## [2.5.9] - 2026-12-18
 

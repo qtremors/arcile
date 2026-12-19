@@ -34,6 +34,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":core:presentation"))
     implementation(project(":core:runtime"))
     implementation(project(":core:navigation:api"))
     implementation(project(":core:operation:api"))

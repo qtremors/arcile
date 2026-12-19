@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.core.ui
 
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -44,15 +45,18 @@ import dev.qtremors.arcile.core.ui.dialogs.OpenAsDialog
 data class SelectionMenuItem(
     val icon: ImageVector,
     val label: String,
-    val onClick: () -> Unit
+    val onClick: () -> Unit,
+    /** Shows the item as on, for a setting such as Keep screen on. */
+    val selected: Boolean = false
 )
 
 /**
  * Everything a file selection's more menu can offer. Every selection screen fills this in, so
  * the same actions sit in the same order everywhere; an action left null is not shown.
  *
- * The menu has up to three groups: opening the one selected file, the screen's own
- * [screenItems], then acting on the whole selection.
+ * The menu has up to four groups: opening the one selected file, the screen's own
+ * [screenItems], [fileItems] such as Rename or Copy where no toolbar holds them, then acting on
+ * the whole selection.
  */
 data class FileSelectionMenuActions(
     val openWith: (() -> Unit)? = null,
@@ -61,8 +65,12 @@ data class FileSelectionMenuActions(
     val extractHere: (() -> Unit)? = null,
     val openContainingFolder: (() -> Unit)? = null,
     val screenItems: List<SelectionMenuItem> = emptyList(),
+    val fileItems: List<SelectionMenuItem> = emptyList(),
     val createArchive: (() -> Unit)? = null,
     val sendToOnlyFiles: (() -> Unit)? = null,
+    /** Pins or unpins one item; [pinnedToQuickAccess] picks the label. */
+    val toggleQuickAccessPin: (() -> Unit)? = null,
+    val pinnedToQuickAccess: Boolean = false,
     val share: (() -> Unit)? = null,
     val properties: (() -> Unit)? = null
 )
@@ -76,32 +84,45 @@ internal fun fileSelectionMenuGroups(
     val open = buildList {
         actions.openWith?.let { add(SelectionMenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.viewer_open_with), it)) }
         if (actions.openAs != null) add(SelectionMenuItem(Icons.Default.FileOpen, stringResource(R.string.open_as), onOpenAs))
-        actions.extractHere?.let { add(SelectionMenuItem(Icons.Default.Unarchive, stringResource(R.string.archive_extract_here), it)) }
+        actions.extractHere?.let { add(SelectionMenuItem(Icons.Default.Unarchive, stringResource(R.string.archive_extract_archive), it)) }
         actions.openContainingFolder?.let { add(SelectionMenuItem(Icons.Default.Folder, stringResource(R.string.open_containing_folder), it)) }
     }
     val manage = buildList {
         actions.createArchive?.let { add(SelectionMenuItem(Icons.Default.FolderZip, stringResource(R.string.archive_create_menu_action), it)) }
         actions.sendToOnlyFiles?.let { add(SelectionMenuItem(Icons.Default.Lock, stringResource(R.string.send_to_onlyfiles), it)) }
+        actions.toggleQuickAccessPin?.let {
+            val label = if (actions.pinnedToQuickAccess) R.string.unpin_from_quick_access else R.string.pin_to_quick_access
+            add(SelectionMenuItem(Icons.Default.PushPin, stringResource(label), it))
+        }
         actions.share?.let { add(SelectionMenuItem(Icons.Default.Share, stringResource(R.string.share), it)) }
         actions.properties?.let { add(SelectionMenuItem(Icons.Default.Info, stringResource(R.string.properties_title), it)) }
     }
-    return listOf(open, actions.screenItems, manage).filter { it.isNotEmpty() }
+    return listOf(open, actions.screenItems, actions.fileItems, manage).filter { it.isNotEmpty() }
 }
 
 /**
- * The more button of a file selection and the menu it opens. [button] draws the button and gets
- * the action that opens the menu, so a floating toolbar and a category bar can each use their own.
+ * The more button of a file selection and the menu it opens. [button] draws the button from
+ * whether the menu is open and how to open or close it, so a floating toolbar and a viewer can
+ * each use their own. [onExpandedChange] lets a host keep its chrome up while the menu is open.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FileSelectionMoreMenu(
     actions: FileSelectionMenuActions,
-    button: @Composable (open: () -> Unit) -> Unit = { open -> FloatingSelectionOverflowButton(onClick = open) }
+    onExpandedChange: (Boolean) -> Unit = {},
+    button: @Composable (expanded: Boolean, setExpanded: (Boolean) -> Unit) -> Unit = { _, setExpanded ->
+        FloatingSelectionOverflowButton(onClick = { setExpanded(true) })
+    }
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var choosingOpenAs by rememberSaveable { mutableStateOf(false) }
+    val currentOnExpandedChange by androidx.compose.runtime.rememberUpdatedState(onExpandedChange)
+    androidx.compose.runtime.DisposableEffect(expanded) {
+        currentOnExpandedChange(expanded)
+        onDispose { if (expanded) currentOnExpandedChange(false) }
+    }
     Box {
-        button { expanded = true }
+        button(expanded) { expanded = it }
         val groups = fileSelectionMenuGroups(actions, onOpenAs = { choosingOpenAs = true })
         DropdownMenuPopup(
             expanded = expanded,
@@ -121,6 +142,7 @@ fun FileSelectionMoreMenu(
                                 ArcileDropdownMenuItem(
                                     text = item.label,
                                     leadingIcon = { Icon(item.icon, contentDescription = null) },
+                                    isSelected = item.selected,
                                     onClick = {
                                         expanded = false
                                         item.onClick()

@@ -1,6 +1,6 @@
 package dev.qtremors.arcile.feature.trash
 
-import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,8 +20,6 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.ArcileChoiceRow
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.ExpressiveFilterChip
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
-import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun TrashFilterRow(
@@ -83,14 +80,7 @@ internal fun TrashSortDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = withTapHaptic(onDismiss),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        confirmButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }
 

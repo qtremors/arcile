@@ -7,10 +7,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.qtremors.arcile.core.storage.domain.PinnedFileDetails
 import dev.qtremors.arcile.core.storage.domain.QuickAccessItem
 import dev.qtremors.arcile.core.storage.domain.QuickAccessPreferencesStore
 import dev.qtremors.arcile.core.storage.domain.QuickAccessType
+import dev.qtremors.arcile.core.runtime.di.ArcileDispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -24,7 +27,8 @@ val Context.quickAccessDataStore: DataStore<Preferences> by preferencesDataStore
 @Singleton
 class QuickAccessPreferencesRepository @Inject constructor(
     private val context: Context,
-    private val dataStore: DataStore<Preferences> = context.quickAccessDataStore
+    private val dataStore: DataStore<Preferences> = context.quickAccessDataStore,
+    private val dispatchers: ArcileDispatchers = ArcileDispatchers.Standard
 ) : QuickAccessPreferencesStore {
     private val QUICK_ACCESS_ITEMS_KEY = stringPreferencesKey("quick_access_items")
     private val ROOT_DEFAULT_UNPINNED_KEY = booleanPreferencesKey("root_default_unpinned")
@@ -229,6 +233,14 @@ class QuickAccessPreferencesRepository @Inject constructor(
             preferences[ROOT_DEFAULT_UNPINNED_KEY] = true
         }
     }
+
+    override suspend fun pinnedFileDetails(items: List<QuickAccessItem>): Map<String, PinnedFileDetails?> =
+        withContext(dispatchers.io) {
+            items.filter { it.type == QuickAccessType.FILE }.associate { item ->
+                val file = File(item.targetReference)
+                item.targetReference to file.takeIf { it.isFile }?.let { PinnedFileDetails(it.length(), it.lastModified()) }
+            }
+        }
 
     override suspend fun removeItem(id: String) {
          dataStore.edit { preferences ->

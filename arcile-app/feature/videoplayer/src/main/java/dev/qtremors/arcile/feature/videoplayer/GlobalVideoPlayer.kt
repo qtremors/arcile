@@ -28,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -91,7 +90,6 @@ internal fun GlobalVideoPlayer(
     val context = LocalContext.current
     val playerDescription = stringResource(R.string.video_player_content_description_generic)
     val replayLabel = stringResource(R.string.video_player_replay)
-    val retryLabel = stringResource(R.string.video_player_retry)
     val playbackFailedLabel = stringResource(R.string.video_player_playback_failed)
     val seekForwardLabel = stringResource(R.string.video_player_seek_forward)
     val seekBackwardLabel = stringResource(R.string.video_player_seek_backward)
@@ -238,33 +236,16 @@ internal fun GlobalVideoPlayer(
                 }
             }
             // ExoPlayer messages are internal codes ("Source error"); people get one plain title.
-            playbackError?.let { _ ->
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = Color.Black.copy(alpha = 0.8f),
-                    contentColor = Color.White,
-                    modifier = Modifier.padding(horizontal = 24.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            playbackFailedLabel,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        TextButton(
-                            onClick = withTapHaptic {
-                                playbackError = null
-                                player.prepare()
-                                player.play()
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-                        ) { Text(retryLabel) }
+            if (playbackError != null) {
+                dev.qtremors.arcile.core.ui.viewer.ViewerFailure(
+                    title = playbackFailedLabel,
+                    onOpenWith = null,
+                    onRetry = {
+                        playbackError = null
+                        player.prepare()
+                        player.play()
                     }
-                }
+                )
             }
         }
         seekFeedback?.let { feedback ->

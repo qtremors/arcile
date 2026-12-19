@@ -43,13 +43,14 @@ fun FolderPickerDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val navigator = remember(context, scope) {
+    val openFailed = stringResource(R.string.folder_picker_open_failed)
+    val navigator = remember(context, scope, openFailed) {
         val dependencies = EntryPointAccessors.fromApplication(
             context.applicationContext,
             FolderPickerEntryPoint::class.java
         )
         FolderPickerNavigator(dependencies.saveDestinationBrowser(), dependencies.volumeRepository(), scope) {
-            context.showArcileToast(context.getString(R.string.folder_picker_open_failed))
+            context.showArcileToast(openFailed)
         }
     }
     LaunchedEffect(navigator) { navigator.start(initialPath) }

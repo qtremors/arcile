@@ -334,6 +334,7 @@ private fun AccentSwatch(color: Color, label: String, selected: Boolean, onClick
 internal fun YourThemes(uiPreferences: UiPreferences, onThemeChange: (UiPreferences) -> Unit) {
     val haptics = rememberArcileHaptics()
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val systemDark = isSystemInDarkTheme()
     val firstName = stringResource(R.string.custom_theme_default_name, 1)
@@ -423,7 +424,7 @@ internal fun YourThemes(uiPreferences: UiPreferences, onThemeChange: (UiPreferen
                                 leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
                                 onClick = {
                                     menuOpen = false
-                                    val name = context.getString(R.string.custom_theme_copy_name, theme.name)
+                                    val name = resources.getString(R.string.custom_theme_copy_name, theme.name)
                                     onThemeChange(uiPreferences.withDuplicatedCustomTheme(theme, name, customThemes))
                                 }
                             )

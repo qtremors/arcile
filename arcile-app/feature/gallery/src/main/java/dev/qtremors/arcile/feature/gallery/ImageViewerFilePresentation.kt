@@ -57,10 +57,8 @@ internal fun formatExifDateTime(
     formatViewerDateTime(it, locale, timeZone)
 }
 
-internal fun formatResolution(width: Int, height: Int): String? {
-    if (width <= 0 || height <= 0) return null
-    return "$width x $height"
-}
+internal fun formatResolution(width: Int, height: Int): String? =
+    dev.qtremors.arcile.core.ui.metadata.formatMediaResolution(width, height)
 internal fun viewerParentPath(path: String): String? {
     val normalized = path.trimEnd('/', '\\')
     val separatorIndex = normalized.lastIndexOfAny(charArrayOf('/', '\\'))

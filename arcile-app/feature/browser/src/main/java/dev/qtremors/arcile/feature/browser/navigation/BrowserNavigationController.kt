@@ -265,6 +265,11 @@ internal class BrowserNavigationController(
                 ArchiveEntryThumbnailData.entryPathFromVirtualPath(path)?.let(::openArchiveFolder)
                 return
             }
+            // A nested archive's staged copy is off storage, so its root crumb reloads in place.
+            if (it.nestedInPath != null && path == it.archivePath) {
+                loadArchiveEntries(it.archivePath, null, it.password, it.nameEncoding, pushHistory = true)
+                return
+            }
             openArchive(path)
             return
         }
@@ -325,7 +330,8 @@ internal class BrowserNavigationController(
                         password = state.value.archiveContext?.takeIf { it.archivePath == previous.archivePath }?.password,
                         nameEncoding = state.value.archiveContext?.takeIf { it.archivePath == previous.archivePath }?.nameEncoding
                             ?: dev.qtremors.arcile.core.storage.domain.ArchiveNameEncoding.UTF_8,
-                        pushHistory = false
+                        pushHistory = false,
+                        nestedInPath = previous.nestedInPath
                     )
                     return true
                 }

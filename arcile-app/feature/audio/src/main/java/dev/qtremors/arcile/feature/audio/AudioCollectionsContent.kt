@@ -2,6 +2,8 @@
 
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.audio.AudioTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -348,21 +350,17 @@ internal fun AudioCollectionsContent(
                 )
             },
             confirmButton = {
-                FilledTonalButton(
-                    onClick = withTapHaptic {
+                DialogConfirmButton(
+                    text = stringResource(R.string.audio_create),
+                    onClick = {
                         onCreatePlaylist(playlistName)
                         playlistName = ""
                         showCreatePlaylist = false
                     },
-                    enabled = playlistName.isNotBlank(),
-                    shapes = ButtonDefaults.shapes()
-                ) { Text(stringResource(R.string.audio_create)) }
+                    enabled = playlistName.isNotBlank()
+                )
             },
-            dismissButton = {
-                TextButton(onClick = withTapHaptic { showCreatePlaylist = false }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { showCreatePlaylist = false }) }
         )
     }
     renamePlaylistId?.let { id ->
@@ -379,21 +377,17 @@ internal fun AudioCollectionsContent(
                 )
             },
             confirmButton = {
-                FilledTonalButton(
-                    onClick = withTapHaptic {
+                DialogConfirmButton(
+                    text = stringResource(R.string.audio_save),
+                    onClick = {
                         onRenamePlaylist(id, playlistName)
                         renamePlaylistId = null
                         playlistName = ""
                     },
-                    enabled = playlistName.isNotBlank(),
-                    shapes = ButtonDefaults.shapes()
-                ) { Text(stringResource(R.string.audio_save)) }
+                    enabled = playlistName.isNotBlank()
+                )
             },
-            dismissButton = {
-                TextButton(onClick = withTapHaptic { renamePlaylistId = null }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { renamePlaylistId = null }) }
         )
     }
     deletePlaylistId?.let { id ->
@@ -402,23 +396,16 @@ internal fun AudioCollectionsContent(
             title = { Text(stringResource(R.string.audio_delete_playlist_question)) },
             text = { Text(stringResource(R.string.audio_delete_playlist_note)) },
             confirmButton = {
-                FilledTonalButton(
-                    onClick = withTapHaptic {
+                DialogConfirmButton(
+                    text = stringResource(R.string.audio_delete),
+                    onClick = {
                         onDeletePlaylist(id)
                         deletePlaylistId = null
                     },
-                    shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                ) { Text(stringResource(R.string.audio_delete)) }
+                    destructive = true
+                )
             },
-            dismissButton = {
-                TextButton(onClick = withTapHaptic { deletePlaylistId = null }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { deletePlaylistId = null }) }
         )
     }
     editPlaylistId?.let { id ->

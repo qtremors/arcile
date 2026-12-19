@@ -331,7 +331,8 @@ internal fun HomeScreen(
                                         quickAccessItems = state.quickAccessItems,
                                         onOpenFileBrowser = navigationIntents.openFileBrowser,
                                         onNavigateToPath = navigationIntents.navigateToPath,
-                                        onNavigateToSaf = navigationIntents.navigateToExternalFolder
+                                        onNavigateToSaf = navigationIntents.navigateToExternalFolder,
+                                        onOpenFile = { path -> navigationIntents.openFileWithContext(path, emptyList()) }
                                     )
                                     HomeSectionIds.UTILITIES -> if (displayedHomeUtilities.isNotEmpty()) {
                                         androidx.compose.foundation.lazy.LazyRow(

@@ -1,13 +1,13 @@
 package dev.qtremors.arcile.feature.trash
 
-import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import dev.qtremors.arcile.core.ui.picker.FolderPickerDialog
 import androidx.compose.ui.Modifier
@@ -18,9 +18,7 @@ import dev.qtremors.arcile.core.storage.domain.isIndexed
 import dev.qtremors.arcile.core.storage.domain.TrashMetadata
 import dev.qtremors.arcile.core.storage.domain.TrashRestoreStatus
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.feature.trash.ui.originalLocationLabel
-import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun RestoreItemDialog(
@@ -47,16 +45,10 @@ internal fun RestoreItemDialog(
         },
         text = { Text(description) },
         confirmButton = {
-            DialogTextButton(
-                text = stringResource(R.string.restore),
-                onClick = onConfirm
-            )
+            DialogConfirmButton(text = stringResource(R.string.restore), onClick = onConfirm)
         },
         dismissButton = {
-            DialogTextButton(
-                text = stringResource(R.string.cancel),
-                onClick = onDismiss
-            )
+            DialogDismissButton(onClick = onDismiss)
         }
     )
 }
@@ -129,10 +121,7 @@ internal fun TrashPropertiesDialog(
             }
         },
         confirmButton = {
-            DialogTextButton(
-                text = stringResource(R.string.ok),
-                onClick = onDismiss
-            )
+            DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.ok))
         }
     )
 }
@@ -154,15 +143,3 @@ private fun TrashPropertyRow(label: String, value: String) {
     }
 }
 
-@Composable
-private fun DialogTextButton(
-    text: String,
-    onClick: () -> Unit
-) {
-    TextButton(
-        onClick = withTapHaptic(onClick),
-        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-    ) {
-        Text(text)
-    }
-}

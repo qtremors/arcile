@@ -70,4 +70,26 @@ class FileOperationFeedbackTest {
             copy(listOf("/a.txt", "/b.txt", "/c.txt").associateWith { ConflictResolution.SKIP })
         )
     }
+
+    @Test
+    fun `extraction message names skipped files instead of counting the archive`() {
+        fun extract(resolutions: Map<String, ConflictResolution>) = completedFileOperationMessage(
+            BulkFileOperationRequest(
+                operationId = "operation",
+                type = BulkFileOperationType.EXTRACT_ARCHIVE,
+                sourcePaths = listOf("/a.zip"),
+                destinationPath = "/Target",
+                resolutions = resolutions
+            )
+        )
+
+        assertEquals(
+            UiText.PluralResource(R.plurals.file_operation_extracted_items, 1, listOf(1)),
+            extract(mapOf("/Target/x.txt" to ConflictResolution.REPLACE))
+        )
+        assertEquals(
+            UiText.PluralResource(R.plurals.file_operation_extracted_skipped, 2, listOf(2)),
+            extract(mapOf("/Target/x.txt" to ConflictResolution.SKIP, "/Target/y.txt" to ConflictResolution.SKIP))
+        )
+    }
 }

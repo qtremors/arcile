@@ -22,10 +22,16 @@ private const val SYSTEM_OTHER_PATH_SUFFIX = "/__system_other__"
 
 /** Grouped nodes carry an internal English name; show them with a localized label. */
 @Composable
-internal fun StorageUsageNode.displayName(): String = when {
+internal fun StorageUsageNode.displayName(): String = label(
+    systemLabel = stringResource(R.string.other_files_system),
+    smallItemsLabel = stringResource(R.string.storage_usage_other_small_items)
+)
+
+/** [displayName] with the grouped labels already resolved, for drawing outside composition. */
+internal fun StorageUsageNode.label(systemLabel: String, smallItemsLabel: String): String = when {
     kind != StorageUsageNodeKind.Grouped -> name
-    path.endsWith(SYSTEM_OTHER_PATH_SUFFIX) -> stringResource(R.string.storage_usage_system_other)
-    else -> stringResource(R.string.storage_usage_other_small_items)
+    path.endsWith(SYSTEM_OTHER_PATH_SUFFIX) -> systemLabel
+    else -> smallItemsLabel
 }
 
 internal data class RingSegment(

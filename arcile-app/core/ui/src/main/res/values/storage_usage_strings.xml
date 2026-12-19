@@ -16,10 +16,10 @@
     <string name="storage_usage_map_select_segment">Select %1$s</string>
     <string name="storage_usage_map_reset_overview">Reset storage overview</string>
     <string name="storage_usage_map_segments_heading">Storage Segments</string>
+    <string name="storage_usage_map_show_labels">Show labels</string>
     <plurals name="storage_usage_map_segment_description">
         <item quantity="one">%1$s, %2$s, %3$d item</item>
         <item quantity="other">%1$s, %2$s, %3$d items</item>
     </plurals>
     <string name="storage_usage_other_small_items">Other small items</string>
-    <string name="storage_usage_system_other">System &amp; other</string>
 </resources>

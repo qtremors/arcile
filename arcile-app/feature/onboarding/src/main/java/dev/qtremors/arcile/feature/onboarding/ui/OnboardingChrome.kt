@@ -1,14 +1,11 @@
 package dev.qtremors.arcile.feature.onboarding.ui
 
-import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -19,34 +16,39 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
+import dev.qtremors.arcile.core.ui.theme.spacing
+import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.feature.onboarding.OnboardingStep
 import dev.qtremors.arcile.feature.onboarding.OnboardingUiState
-import dev.qtremors.arcile.core.ui.theme.spacing
-import dev.qtremors.arcile.core.ui.theme.ArcileMotion
-import androidx.compose.material3.ButtonDefaults
 
+/** Back (from the second page) and the page dots, in a row as tall as the app's top bars. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun OnboardingHeader(
     state: OnboardingUiState,
@@ -54,130 +56,94 @@ internal fun OnboardingHeader(
     currentPage: Int,
     onBack: () -> Unit
 ) {
-    val actionWidth = 104.dp
-    val actionPadding = PaddingValues(horizontal = 8.dp)
-
-    Surface(color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = MaterialTheme.spacing.large)
-                .padding(top = MaterialTheme.spacing.space12, bottom = MaterialTheme.spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space12)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .height(64.dp)
+            .padding(horizontal = 4.dp)
+    ) {
+        if (state.step == OnboardingStep.SetupPermissions) {
+            IconButton(
+                onClick = withTapHaptic(onBack),
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.align(Alignment.CenterStart)
             ) {
-                if (state.step != OnboardingStep.WelcomeAndFeatures && state.step != OnboardingStep.Done) {
-                    FilledTonalButton(
-                        onClick = withTapHaptic(onBack),
-                        contentPadding = PaddingValues(start = 8.dp, end = 12.dp),
-                        modifier = Modifier
-                            .width(actionWidth)
-                            .defaultMinSize(minHeight = 44.dp),
-                        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(text = stringResource(R.string.back), maxLines = 1)
-                        }
-                    }
-                } else {
-                    Spacer(modifier = Modifier.size(width = actionWidth, height = 44.dp))
-                }
-
-                // Dot Indicators
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    repeat(stepsCount) { index ->
-                        val isSelected = index == currentPage
-                        val width by animateDpAsState(
-                            targetValue = if (isSelected) 24.dp else 8.dp,
-                            animationSpec = ArcileMotion.spring(dampingRatio = Spring.DampingRatioNoBouncy),
-                            label = "indicator_width"
-                        )
-                        val color by animateColorAsState(
-                            targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                            label = "indicator_color"
-                        )
-                        Box(
-                            modifier = Modifier
-                                .height(8.dp)
-                                .width(width)
-                                .clip(CircleShape)
-                                .background(color)
-                                .testTag("onboardingStepIndicator")
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.size(width = actionWidth, height = 44.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+            }
+        }
+        Row(
+            modifier = Modifier.align(Alignment.Center),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            repeat(stepsCount) { index ->
+                val isSelected = index == currentPage
+                val width by animateDpAsState(
+                    targetValue = if (isSelected) 24.dp else 8.dp,
+                    animationSpec = ArcileMotion.spring(dampingRatio = Spring.DampingRatioNoBouncy),
+                    label = "indicator_width"
+                )
+                val color by animateColorAsState(
+                    targetValue = if (isSelected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                    label = "indicator_color"
+                )
+                Box(
+                    modifier = Modifier
+                        .height(8.dp)
+                        .width(width)
+                        .clip(CircleShape)
+                        .background(color)
+                        .testTag("onboardingStepIndicator")
+                )
             }
         }
     }
 }
 
+/**
+ * The page's one main action: Continue, then Finish. Until storage access is granted, the second
+ * page's button asks for it instead of sitting disabled.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun OnboardingBottomBar(
     state: OnboardingUiState,
-    onNext: () -> Unit
+    onNext: () -> Unit,
+    onAllowStorage: () -> Unit
 ) {
-    val buttonText = when (state.step) {
-        OnboardingStep.SetupPermissions -> stringResource(R.string.onboarding_finish)
-        OnboardingStep.Done -> stringResource(R.string.onboarding_finish)
-        else -> stringResource(R.string.onboarding_continue)
+    val onSetup = state.step == OnboardingStep.SetupPermissions || state.step == OnboardingStep.Done
+    val needsStorage = onSetup && !state.hasStoragePermission
+    val (label, icon) = when {
+        needsStorage -> stringResource(R.string.onboarding_allow_storage) to Icons.Default.Storage
+        onSetup -> stringResource(R.string.onboarding_finish) to Icons.Default.Check
+        else -> stringResource(R.string.onboarding_continue) to Icons.AutoMirrored.Filled.ArrowForward
     }
-    val isEnabled = when (state.step) {
-        OnboardingStep.SetupPermissions -> state.hasStoragePermission
-        OnboardingStep.Done -> !state.isCompleting
-        else -> true
-    }
-
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding()
             .padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.space12),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        contentAlignment = Alignment.Center
     ) {
-        if (!isEnabled && state.step == OnboardingStep.SetupPermissions) {
-            Text(
-                text = stringResource(R.string.onboarding_storage_permission_required_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center
-            )
-        }
-        val isFinish = state.step == OnboardingStep.SetupPermissions || state.step == OnboardingStep.Done
         Button(
-            onClick = withTapHaptic(onNext),
-            enabled = isEnabled,
+            onClick = withTapHaptic(if (needsStorage) onAllowStorage else onNext),
+            enabled = !state.isCompleting,
             shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
             modifier = Modifier
+                .widthIn(max = 560.dp)
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 56.dp)
         ) {
-            Icon(
-                imageVector = if (isFinish) Icons.Default.Check else Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text(buttonText)
+            Text(label)
         }
     }
 }
-

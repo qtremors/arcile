@@ -7,11 +7,6 @@
   - **Current:** Breadcrumbs renders clickable segments without text entry; directory navigation accepts paths.
   - **Change:** Allow typing/pasting accessible directory paths with validation, clear errors, and cancellation.
 
-- [ ] **FEAT-0002 - Pin Individual Files in Quick Access**
-  - **Location:** `arcile-app/feature/quickaccess/src/main/java/dev/qtremors/arcile/feature/quickaccess/QuickAccessAddSurfaces.kt`; `arcile-app/app/src/main/java/dev/qtremors/arcile/presentation/ui/QuickAccessDestinationMapper.kt`.
-  - **Current:** Custom-path and SAF additions target folders; the mapper has no individual-file opening branch.
-  - **Change:** Add file shortcuts routed through the normal opener, with missing/renamed-target handling.
-
 - [ ] **FEAT-0003 - Add Local File and Folder Tags with Tag Search**
   - **Location:** `arcile-app/core/storage/data/src/main/java/dev/qtremors/arcile/core/storage/data/db/ArcileDatabase.kt`; `arcile-app/core/storage/domain/src/main/java/dev/qtremors/arcile/core/storage/domain/QuickAccessItem.kt`.
   - **Current:** The inspected database stores storage/cache records and Quick Access stores shortcuts. No user-defined file-tag model was found.

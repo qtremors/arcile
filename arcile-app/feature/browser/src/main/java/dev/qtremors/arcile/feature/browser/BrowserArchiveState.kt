@@ -24,7 +24,12 @@ internal data class BrowserArchiveContext(
     val locked: Boolean = false,
     /** Listing failed for another reason: damaged, incomplete, or not really an archive. */
     val unreadable: Boolean = false,
-    val pendingPasswordAction: ArchivePasswordAction = ArchivePasswordAction.OPEN
+    val pendingPasswordAction: ArchivePasswordAction = ArchivePasswordAction.OPEN,
+    /**
+     * Set for an archive opened from inside another one: the outermost archive on storage. The nested
+     * archive itself is a private staged copy, so extraction defaults to the outer archive's folder.
+     */
+    val nestedInPath: String? = null
 ) {
     val archiveName: String get() = storagePathName(archivePath)
     val parentPath: String get() = storageParentPath(archivePath).orEmpty()

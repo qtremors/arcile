@@ -8,7 +8,8 @@ enum class QuickAccessType {
     CUSTOM,    // User-selected internal storage paths via Arcile picker
     SAF_TREE,  // Selected via ACTION_OPEN_DOCUMENT_TREE
     EXTERNAL_HANDOFF,
-    FILES_APP
+    FILES_APP,
+    FILE       // A single file, pinned from Browse; opens with the normal opener
 }
 
 @Serializable

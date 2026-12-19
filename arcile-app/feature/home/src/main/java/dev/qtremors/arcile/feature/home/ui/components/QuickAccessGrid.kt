@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.home.ui.components
 
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,7 +44,8 @@ internal fun QuickAccessGrid(
     quickAccessItems: List<QuickAccessItem>,
     onOpenFileBrowser: () -> Unit,
     onNavigateToPath: (String) -> Unit,
-    onNavigateToSaf: (QuickAccessItem) -> Unit
+    onNavigateToSaf: (QuickAccessItem) -> Unit,
+    onOpenFile: (String) -> Unit = {}
 ) {
     val folders = quickAccessItems.filter { it.isPinned }
 
@@ -66,6 +68,8 @@ internal fun QuickAccessGrid(
                             onOpenFileBrowser()
                         } else if (folder.type == QuickAccessType.SAF_TREE || folder.type == QuickAccessType.EXTERNAL_HANDOFF || folder.type == QuickAccessType.FILES_APP) {
                             onNavigateToSaf(folder)
+                        } else if (folder.type == QuickAccessType.FILE) {
+                            onOpenFile(folder.targetReference)
                         } else {
                             onNavigateToPath(folder.targetReference)
                         }
@@ -127,6 +131,7 @@ internal fun iconForHomeQuickAccessItem(item: QuickAccessItem): ImageVector {
     if (item.id == "standard_root_storage") return Icons.Outlined.AccountTree
     if (item.type == QuickAccessType.FILES_APP) return Icons.Outlined.Folder
     if (item.type == QuickAccessType.EXTERNAL_HANDOFF) return Icons.AutoMirrored.Outlined.OpenInNew
+    if (item.type == QuickAccessType.FILE) return Icons.AutoMirrored.Outlined.InsertDriveFile
     return when (item.label.lowercase()) {
         "dcim" -> Icons.Outlined.CameraAlt
         "downloads", "download" -> Icons.Outlined.Download

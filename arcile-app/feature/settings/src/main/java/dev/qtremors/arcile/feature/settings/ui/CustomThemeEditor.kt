@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.settings.ui
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.Canvas
 import dev.qtremors.arcile.core.ui.theme.CustomThemeNameMaxLength
 import androidx.compose.material3.AlertDialog
@@ -77,6 +79,8 @@ import dev.qtremors.arcile.core.ui.ArcileModalSheet
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.TextButtonLabelInset
 import dev.qtremors.arcile.core.ui.keyboardInputField
+import dev.qtremors.arcile.core.ui.settings.ColorSwatchGrid
+import dev.qtremors.arcile.core.ui.settings.HsvColorPicker
 import dev.qtremors.arcile.core.ui.settings.SettingsConnectedChoices
 import dev.qtremors.arcile.core.ui.settings.displayedAccentColors
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
@@ -98,8 +102,6 @@ private val BackgroundPresets = listOf(
     0xFF000000, 0xFF121212, 0xFF1A1B26, 0xFF282A36, 0xFF1F2A28, 0xFF2A2230,
     0xFFFFFFFF, 0xFFF5F5F5, 0xFFFAF6EE, 0xFFEEF2F7, 0xFFF1ECF7, 0xFFEAF3EC
 ).map(::Color)
-
-private const val SwatchColumns = 6
 
 /**
  * The custom theme editor. The whole sheet is drawn in the colors being picked, so it is its own
@@ -176,12 +178,12 @@ internal fun CustomThemeSheet(
                     if (target == CustomThemeTarget.Accent) accent = color else background = color
                 }
                 // Keyed on the target so each side keeps its own hue, even at zero saturation.
-                ColorPicker(
+                HsvColorPicker(
                     key = target,
                     color = picked,
                     onColorChange = setPicked
                 )
-                SwatchGrid(
+                ColorSwatchGrid(
                     colors = if (target == CustomThemeTarget.Accent) {
                         displayedAccentColors().mapNotNull { it.color }
                     } else {
@@ -228,22 +230,14 @@ internal fun DeleteCustomThemeDialog(name: String, onConfirm: () -> Unit, onDism
         // Full width, like the other confirmations; a title alone made a narrow box.
         text = { Text(stringResource(R.string.delete_irreversible_warning), modifier = Modifier.fillMaxWidth()) },
         confirmButton = {
-            FilledTonalButton(
-                onClick = withTapHaptic(onConfirm),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
-                modifier = Modifier.testTag("custom_theme_delete_confirm")
-            ) {
-                Text(stringResource(R.string.custom_theme_delete))
-            }
+            DialogConfirmButton(
+                text = stringResource(R.string.custom_theme_delete),
+                onClick = onConfirm,
+                modifier = Modifier.testTag("custom_theme_delete_confirm"),
+                destructive = true
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = withTapHaptic(onDismiss),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }
 
@@ -379,218 +373,3 @@ private fun ContrastChip(label: String, low: Boolean) {
 }
 
 private fun Float.ratioText(): String = String.format(Locale.getDefault(), "%.1f", this)
-
-/** Saturation and brightness square, hue bar and hex field, all kept in step. */
-@Composable
-private fun ColorPicker(
-    key: CustomThemeTarget,
-    color: Color,
-    onColorChange: (Color) -> Unit
-) {
-    // Hue is held separately: a grey has no hue of its own, and the bar shouldn't jump to red.
-    var hsv by remember(key) { mutableStateOf(color.toHsv()) }
-    var hexText by remember(key) { mutableStateOf(color.toHexString().drop(1)) }
-    LaunchedEffect(key, color.toArgb()) {
-        if (Color.hsv(hsv[0], hsv[1], hsv[2]).toArgb() == color.toArgb()) return@LaunchedEffect
-        // The color changed outside the picker (a swatch or the hex field): follow it.
-        val outside = color.toHsv()
-        hsv = if (outside[1] == 0f) floatArrayOf(hsv[0], 0f, outside[2]) else outside
-        if (parseHexColorOrNull(hexText)?.toArgb() != color.toArgb()) hexText = color.toHexString().drop(1)
-    }
-    val pickHsv: (FloatArray) -> Unit = { next ->
-        hsv = next
-        val picked = Color.hsv(next[0], next[1], next[2])
-        hexText = picked.toHexString().drop(1)
-        onColorChange(picked)
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SaturationValuePanel(hue = hsv[0], saturation = hsv[1], value = hsv[2]) { s, v ->
-            pickHsv(floatArrayOf(hsv[0], s, v))
-        }
-        HueBar(hue = hsv[0]) { h -> pickHsv(floatArrayOf(h, hsv[1], hsv[2])) }
-        HexField(
-            text = hexText,
-            color = color,
-            onTextChange = { input ->
-                hexText = input
-                parseHexColorOrNull(input)?.let(onColorChange)
-            }
-        )
-    }
-}
-
-@Composable
-private fun SaturationValuePanel(
-    hue: Float,
-    saturation: Float,
-    value: Float,
-    onChange: (Float, Float) -> Unit
-) {
-    val latest by rememberUpdatedState(onChange)
-    val description = stringResource(R.string.custom_theme_saturation_brightness)
-    val state = "${(saturation * 100).toInt()}%, ${(value * 100).toInt()}%"
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(176.dp)
-            .pickerGestures { position, size ->
-                latest(
-                    (position.x / size.width).coerceIn(0f, 1f),
-                    1f - (position.y / size.height).coerceIn(0f, 1f)
-                )
-            }
-            .semantics {
-                contentDescription = description
-                stateDescription = state
-            }
-            .testTag("custom_theme_sv_panel")
-    ) {
-        // Rounded by drawing, not clipping, so the thumb stays whole at the edges.
-        val corner = CornerRadius(16.dp.toPx())
-        drawRoundRect(Brush.horizontalGradient(listOf(Color.White, Color.hsv(hue, 1f, 1f))), cornerRadius = corner)
-        drawRoundRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)), cornerRadius = corner)
-        val center = Offset(saturation * size.width, (1f - value) * size.height)
-        drawThumb(center, Color.hsv(hue, saturation, value))
-    }
-}
-
-@Composable
-private fun HueBar(hue: Float, onChange: (Float) -> Unit) {
-    val latest by rememberUpdatedState(onChange)
-    val description = stringResource(R.string.custom_theme_hue)
-    val hues = remember { (0..6).map { Color.hsv(it * 60f % 360f, 1f, 1f) } }
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(28.dp)
-            .clip(CircleShape)
-            .pickerGestures { position, size ->
-                latest((position.x / size.width).coerceIn(0f, 1f) * 359.9f)
-            }
-            .semantics {
-                contentDescription = description
-                stateDescription = "${hue.toInt()}°"
-            }
-            .testTag("custom_theme_hue_bar")
-    ) {
-        drawRect(Brush.horizontalGradient(hues))
-        val radius = size.height / 2f
-        val x = (hue / 360f * size.width).coerceIn(radius, size.width - radius)
-        drawThumb(Offset(x, size.height / 2f), Color.hsv(hue, 1f, 1f))
-    }
-}
-
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawThumb(center: Offset, fill: Color) {
-    val radius = 11.dp.toPx()
-    drawCircle(fill, radius, center)
-    drawCircle(Color.White, radius, center, style = Stroke(3.dp.toPx()))
-    drawCircle(Color.Black.copy(alpha = 0.35f), radius + 1.5.dp.toPx(), center, style = Stroke(1.dp.toPx()))
-}
-
-/**
- * Picks on touch and follows the drag; consumed so the sheet doesn't move while picking. Callers
- * pass a lambda reading [rememberUpdatedState], since the gesture outlives recompositions.
- */
-private fun Modifier.pickerGestures(onPick: (Offset, IntSize) -> Unit): Modifier =
-    pointerInput(Unit) {
-        awaitEachGesture {
-            val down = awaitFirstDown()
-            down.consume()
-            onPick(down.position, size)
-            drag(down.id) { change ->
-                change.consume()
-                onPick(change.position, size)
-            }
-        }
-    }
-
-@Composable
-private fun HexField(text: String, color: Color, onTextChange: (String) -> Unit) {
-    val focusManager = LocalFocusManager.current
-    val invalid = parseHexColorOrNull(text) == null
-    OutlinedTextField(
-        value = text,
-        onValueChange = { input ->
-            onTextChange(input.removePrefix("#").filter { it.isHexDigit() }.take(6).uppercase(Locale.ROOT))
-        },
-        label = { Text(stringResource(R.string.custom_theme_hex)) },
-        prefix = { Text("#") },
-        singleLine = true,
-        isError = invalid,
-        supportingText = if (invalid) {
-            { Text(stringResource(R.string.custom_theme_hex_error)) }
-        } else {
-            null
-        },
-        trailingIcon = {
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .background(color)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-            )
-        },
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Characters,
-            autoCorrectEnabled = false,
-            keyboardType = KeyboardType.Ascii,
-            imeAction = ImeAction.Done
-        ),
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-        shape = FieldShape,
-        modifier = Modifier
-            .fillMaxWidth()
-            .keyboardInputField()
-            .testTag("custom_theme_hex_field")
-    )
-}
-
-private fun Char.isHexDigit(): Boolean = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
-
-/** Starting colors, six to a row so every swatch is the same size. */
-@Composable
-private fun SwatchGrid(colors: List<Color>, selected: Color, onSelect: (Color) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            stringResource(R.string.custom_theme_start_from),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        colors.chunked(SwatchColumns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { swatch ->
-                    val isSelected = swatch.toArgb() == selected.toArgb()
-                    val hex = swatch.toHexString()
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1f)
-                            .clip(CircleShape)
-                            .background(swatch)
-                            .border(
-                                width = if (isSelected) 3.dp else 1.dp,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                shape = CircleShape
-                            )
-                            .clickable(onClick = withTapHaptic { onSelect(swatch) })
-                            .semantics { contentDescription = hex },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isSelected) {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = null,
-                                tint = dev.qtremors.arcile.core.ui.theme.readableOn(swatch),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-                repeat(SwatchColumns - row.size) { Spacer(modifier = Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-private fun Color.toHsv(): FloatArray = FloatArray(3).also { android.graphics.Color.colorToHSV(toArgb(), it) }

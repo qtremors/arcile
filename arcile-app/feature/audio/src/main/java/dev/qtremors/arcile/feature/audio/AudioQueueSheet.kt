@@ -1,10 +1,9 @@
 package dev.qtremors.arcile.feature.audio
 
-import androidx.compose.material3.FilledTonalButton
-import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.audio.AudioTextField
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.storage.domain.AudioTrack
-import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,20 +60,16 @@ internal fun AudioQueueSheet(
                 )
             },
             confirmButton = {
-                FilledTonalButton(
-                    onClick = withTapHaptic {
+                DialogConfirmButton(
+                    text = stringResource(R.string.audio_save),
+                    onClick = {
                         onSaveQueue(name.trim(), queue.map { it.file.reference })
                         showSaveDialog = false
                     },
-                    enabled = name.isNotBlank(),
-                    shapes = ButtonDefaults.shapes()
-                ) { Text(stringResource(R.string.audio_save)) }
+                    enabled = name.isNotBlank()
+                )
             },
-            dismissButton = {
-                TextButton(onClick = withTapHaptic { showSaveDialog = false }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(dev.qtremors.arcile.core.ui.R.string.cancel))
-                }
-            }
+            dismissButton = { DialogDismissButton(onClick = { showSaveDialog = false }) }
         )
     }
 }

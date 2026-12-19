@@ -50,7 +50,7 @@ class ImageMetadataTest {
 
         assertEquals("photo.jpg", rows.valueFor("Title"))
         assertEquals("2026:06:21 10:00:00", rows.valueFor("Date taken"))
-        assertEquals("4000 x 3000", rows.valueFor("Resolution"))
+        assertEquals("4000 × 3000", rows.valueFor("Resolution"))
         assertEquals("4:3", rows.valueFor("Aspect ratio"))
         assertEquals("4.1 kB", rows.valueFor("Size"))
         assertEquals("content://example/photo", rows.valueFor("URI"))

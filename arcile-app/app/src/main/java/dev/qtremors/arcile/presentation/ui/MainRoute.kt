@@ -70,6 +70,8 @@ import dev.qtremors.arcile.core.ui.ArcileFeedbackSeverity
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.theme.SecondPaneStart
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -88,6 +90,8 @@ internal fun MainRoute(
     appStartPage: AppStartPage,
     onAppStartPageChange: (AppStartPage) -> Unit,
     landscapeDualPaneEnabled: Boolean,
+    secondPaneStart: SecondPaneStart,
+    secondPaneFolder: String?,
     onRecordPageVisited: (ActivityLogPage, String?) -> Unit,
     onFeedback: (ArcileFeedbackEvent) -> Unit
 ) {
@@ -132,6 +136,7 @@ internal fun MainRoute(
         browserPage = SECONDARY_BROWSER_PAGE,
         backStackEntry = backStackEntry,
         requestedEntry = null,
+        defaultEntry = secondPaneEntry(secondPaneStart, secondPaneFolder),
         persistedPinnedTabs = restoredPinnedTabs,
         onPersistentTabsChanged = browserTabsViewModel::persistPinnedTabs
     )
@@ -162,6 +167,20 @@ internal fun MainRoute(
                 lastSinglePaneBrowserPage = page
             }
         }
+    }
+    // "Same folder" means the folder the first pane shows when the second one comes into view,
+    // such as on turning the phone, not the one it showed at launch. Once per session.
+    var secondPaneFollowedFirst by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(secondPaneStart, dualPaneEnabled) {
+        if (secondPaneStart != SecondPaneStart.SAME_FOLDER || secondPaneFollowedFirst) return@LaunchedEffect
+        snapshotFlow {
+            val page = coordinator.pagerState.settledPage
+            page == SECONDARY_BROWSER_PAGE || (dualPaneEnabled && page == BROWSER_PAGE)
+        }.first { it }
+        secondPaneFollowedFirst = true
+        primaryTabs.browserStatuses[primaryTabs.activeBrowserTabId]?.entry
+            ?.takeIf { it !is BrowserEntry.Root }
+            ?.let(secondaryTabs::requestBrowser)
     }
     LaunchedEffect(dualPaneEnabled) {
         if (dualPaneEnabled) {
@@ -570,6 +589,14 @@ private fun BrowserWorkspacePage(
             }
         }
     }
+}
+
+/** Where the second pane starts when it has no saved location. A missing folder falls back to Internal Storage. */
+internal fun secondPaneEntry(start: SecondPaneStart, folder: String?): BrowserEntry = when (start) {
+    SecondPaneStart.INTERNAL_STORAGE -> BrowserEntry.PrimaryStorage
+    SecondPaneStart.SAME_FOLDER -> BrowserEntry.Root(restorePersistentLocation = true)
+    SecondPaneStart.FOLDER -> folder?.takeIf(String::isNotBlank)?.let { BrowserEntry.Path(path = it) }
+        ?: BrowserEntry.PrimaryStorage
 }
 
 internal fun browserEntryTabTitle(

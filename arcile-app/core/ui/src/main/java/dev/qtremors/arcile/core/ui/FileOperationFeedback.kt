@@ -55,6 +55,11 @@ fun completedFileOperationMessage(request: BulkFileOperationRequest): UiText {
             else -> UiText.PluralResource(R.plurals.file_operation_moved_items_skipped, done, listOf(done, skipped))
         }
     }
+    // An extraction's conflicts are files inside the archive, keyed by where they would have gone.
+    val skippedEntries = request.resolutions.values.count { it == ConflictResolution.SKIP }
+    if (request.type == BulkFileOperationType.EXTRACT_ARCHIVE && skippedEntries > 0) {
+        return UiText.PluralResource(R.plurals.file_operation_extracted_skipped, skippedEntries, listOf(skippedEntries))
+    }
     val pluralRes = request.type.presentation.completedMessage
     return UiText.PluralResource(pluralRes, count, listOf(count))
 }

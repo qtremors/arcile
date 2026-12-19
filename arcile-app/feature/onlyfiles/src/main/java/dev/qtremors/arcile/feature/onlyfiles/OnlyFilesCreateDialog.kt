@@ -1,6 +1,7 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
-import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -10,11 +11,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.FolderOpen
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,9 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.vault.domain.VaultLocationKind
 import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.FieldShape
-import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun CreateVaultDialog(
@@ -48,6 +45,7 @@ internal fun CreateVaultDialog(
         (!weak || shortAccepted)
     
     AlertDialog(
+        fitsAboveKeyboard = true,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.onlyfiles_create_title)) },
         text = {
@@ -99,32 +97,21 @@ internal fun CreateVaultDialog(
             }
         },
         confirmButton = {
-            Button(
-                onClick = withTapHaptic {
+            DialogConfirmButton(
+                text = stringResource(
+                        if (locationKind == VaultLocationKind.APP_PRIVATE) R.string.onlyfiles_create_action
+                        else R.string.onlyfiles_choose_folder
+                    ),
+                onClick = {
                     if (locationKind == VaultLocationKind.APP_PRIVATE) {
                         onCreateAppPrivate(name.trim(), password)
                     } else {
                         onChooseFolder(name.trim(), password)
                     }
                 },
-                enabled = valid,
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(
-                    stringResource(
-                        if (locationKind == VaultLocationKind.APP_PRIVATE) R.string.onlyfiles_create_action
-                        else R.string.onlyfiles_choose_folder
-                    )
-                )
-            }
+                enabled = valid
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = withTapHaptic(onDismiss),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.onlyfiles_cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel)) }
     )
 }

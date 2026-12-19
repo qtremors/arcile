@@ -156,6 +156,9 @@ internal fun SettingsBrowsingSection(
                     }
                 )
             }
+            ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.SECOND_PANE)) {
+                SecondPaneStartSelector(theme = theme, onThemeChange = actions.themeChange)
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SettingsSectionHeader(text = stringResource(R.string.settings_browsing_scrolling_section))

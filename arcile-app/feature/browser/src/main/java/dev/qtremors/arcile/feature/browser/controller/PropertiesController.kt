@@ -3,6 +3,7 @@ package dev.qtremors.arcile.feature.browser.controller
 import dev.qtremors.arcile.core.presentation.SelectionPropertiesLoader
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.core.storage.domain.ArchiveFormat
+import dev.qtremors.arcile.core.ui.image.ArchiveEntryThumbnailData
 import dev.qtremors.arcile.core.storage.domain.ArchiveRepository
 import dev.qtremors.arcile.core.storage.domain.FileBrowserRepository
 import dev.qtremors.arcile.core.storage.domain.FileModel
@@ -68,6 +69,13 @@ internal class PropertiesController(
             localLoader.dismiss()
             val selectedFiles = context.files.filter { it.reference in context.selectedPaths }
             val modified = selectedFiles.map { it.lastModified }.filter { it > 0L }
+            // A folder inside an archive has no size of its own: count the files listed under it.
+            val folderPrefixes = selectedFiles.filter(FileModel::isDirectory).mapNotNull { folder ->
+                ArchiveEntryThumbnailData.entryPathFromVirtualPath(folder.reference)?.trim('/')?.takeIf(String::isNotBlank)
+            }
+            val filesInFolders = archiveContext.entries.filter { entry ->
+                !entry.isDirectory && entry.path.trim('/').let { path -> folderPrefixes.any { path.startsWith("$it/") } }
+            }
             update(
                 BrowserPropertiesState(
                     isVisible = true,
@@ -78,9 +86,10 @@ internal class PropertiesController(
                             archiveContext.entryPrefix
                         ).joinToString("/"),
                         itemCount = selectedFiles.size,
-                        fileCount = selectedFiles.count { !it.isDirectory },
+                        fileCount = selectedFiles.count { !it.isDirectory } + filesInFolders.size,
                         folderCount = selectedFiles.count(FileModel::isDirectory),
-                        totalBytes = selectedFiles.filterNot(FileModel::isDirectory).sumOf(FileModel::size),
+                        totalBytes = selectedFiles.filterNot(FileModel::isDirectory).sumOf(FileModel::size) +
+                            filesInFolders.sumOf { it.size.coerceAtLeast(0L) },
                         newestModifiedAt = modified.maxOrNull(),
                         oldestModifiedAt = modified.minOrNull(),
                         mimeTypeSummary = null,
@@ -106,6 +115,8 @@ internal class PropertiesController(
 
     fun dismiss() {
         localLoader.dismiss()
+        // Archive properties are set here directly, so the loader's dismiss alone doesn't hide them.
+        update(BrowserPropertiesState())
     }
 
     private fun update(next: BrowserPropertiesState) {

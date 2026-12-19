@@ -371,11 +371,16 @@ private data class PreferencesBackupStore(
 private data class ThemeBackupState(
     val themeMode: String,
     val accentColor: String,
+    /** Added in 2.6.2. */
+    val customAccentColorHex: String? = null,
     val harmonizeColors: Boolean,
     val vibrationsEnabled: Boolean,
     val doubleLineFilenames: Boolean,
     val marqueeFilenames: Boolean,
     val landscapeDualPaneEnabled: Boolean = false,
+    /** Added in 2.6.2. */
+    val secondPaneStart: String? = null,
+    val secondPaneFolder: String? = null,
     /** Pre-2.4.6 single switch; still written so older builds restore a sensible value. */
     val folderIconsEnabled: Boolean = false,
     val specialFolderIconsEnabled: Boolean? = null,
@@ -398,11 +403,14 @@ private data class ThemeBackupState(
 private fun UiPreferences.toBackupState(): ThemeBackupState = ThemeBackupState(
     themeMode = themeMode.name,
     accentColor = accentColor.name,
+    customAccentColorHex = customAccentColorHex,
     harmonizeColors = harmonizeColors,
     vibrationsEnabled = vibrationsEnabled,
     doubleLineFilenames = doubleLineFilenames,
     marqueeFilenames = marqueeFilenames,
     landscapeDualPaneEnabled = landscapeDualPaneEnabled,
+    secondPaneStart = secondPaneStart.name,
+    secondPaneFolder = secondPaneFolder,
     folderIconsEnabled = specialFolderIconsEnabled || appFolderIconsEnabled,
     specialFolderIconsEnabled = specialFolderIconsEnabled,
     appFolderIconsEnabled = appFolderIconsEnabled,
@@ -424,11 +432,14 @@ private fun ThemeBackupState.toPreferences(): Preferences {
     val preferences = emptyPreferences().toMutablePreferences()
     preferences[UiPreferencesStore.THEME_MODE_KEY] = themeMode
     preferences[UiPreferencesStore.ACCENT_COLOR_KEY] = accentColor
+    customAccentColorHex?.let { preferences[UiPreferencesStore.CUSTOM_ACCENT_KEY] = it }
     preferences[UiPreferencesStore.HARMONIZE_COLORS_KEY] = harmonizeColors
     preferences[UiPreferencesStore.VIBRATIONS_ENABLED_KEY] = vibrationsEnabled
     preferences[UiPreferencesStore.DOUBLE_LINE_FILENAMES_KEY] = doubleLineFilenames
     preferences[UiPreferencesStore.MARQUEE_FILENAMES_KEY] = marqueeFilenames
     preferences[UiPreferencesStore.LANDSCAPE_DUAL_PANE_KEY] = landscapeDualPaneEnabled
+    secondPaneStart?.let { preferences[UiPreferencesStore.SECOND_PANE_START_KEY] = it }
+    secondPaneFolder?.let { preferences[UiPreferencesStore.SECOND_PANE_FOLDER_KEY] = it }
     preferences[UiPreferencesStore.SPECIAL_FOLDER_ICONS_KEY] = specialFolderIconsEnabled ?: folderIconsEnabled
     preferences[UiPreferencesStore.APP_FOLDER_ICONS_KEY] = appFolderIconsEnabled ?: folderIconsEnabled
     preferences[UiPreferencesStore.SHOW_ITEM_COUNT_KEY] = showItemCount

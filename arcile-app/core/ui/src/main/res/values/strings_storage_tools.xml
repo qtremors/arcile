@@ -158,6 +158,7 @@
     <string name="new_folder">New folder</string>
     <string name="new_file">New file</string>
     <string name="pin_to_quick_access">Pin to Quick Access</string>
+    <string name="unpin_from_quick_access">Unpin from Quick Access</string>
     <string name="manage">Manage</string>
     <string name="quick_access">Quick Access</string>
     <string name="search_recent_files_placeholder">Search recent files…</string>
@@ -179,7 +180,7 @@
     <string name="storage_kind_unclassified">Unclassified</string>
     <string name="storage_kind_temporary_usb">Temporary USB</string>
     <string name="storage_kind_unclassified_external">Unclassified external</string>
-    <string name="quick_access_manage_title">Manage Quick Access</string>
+    <string name="quick_access_manage_title">Quick Access</string>
     <string name="quick_access_add_custom_title">Add Custom Folder</string>
     <string name="quick_access_label_hint">Label (e.g. Projects)</string>
     <string name="quick_access_path_hint">Absolute path</string>
@@ -202,6 +203,19 @@
     <string name="quick_access_files_app_description">Opens the Files app</string>
     <string name="quick_access_error_title">Quick Access Unavailable</string>
     <string name="quick_access_remove_title">Remove Folder</string>
+    <string name="quick_access_remove_file_title">Remove File</string>
+    <string name="quick_access_tab_folders">Folders</string>
+    <string name="quick_access_tab_files">Files</string>
+    <string name="quick_access_tab_home">Home Screen</string>
+    <string name="quick_access_files_empty_title">No Pinned Files</string>
+    <string name="quick_access_files_empty_description">Pin a file from a selection in Browse.</string>
+    <string name="quick_access_files_search">Search pinned files</string>
+    <string name="quick_access_files_sort_name">Name</string>
+    <string name="quick_access_files_sort_newest">Newest</string>
+    <string name="quick_access_files_sort_largest">Largest</string>
+    <string name="quick_access_file_missing">Not found</string>
+    <string name="quick_access_home_empty_title">Nothing on Home</string>
+    <string name="quick_access_home_empty_description">Switch on folders or files to show them on Home.</string>
     <string name="quick_access_remove_message">Remove %1$s from Quick Access?</string>
     <string name="quick_access_show_on_home">Show on Home</string>
     <string name="quick_access_pinned">Pinned \'%1$s\' to Quick Access</string>

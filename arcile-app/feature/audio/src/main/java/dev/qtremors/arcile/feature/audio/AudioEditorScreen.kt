@@ -2,6 +2,7 @@
 
 package dev.qtremors.arcile.feature.audio
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.TopBarActionGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import androidx.compose.runtime.key
@@ -37,7 +38,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -104,9 +104,10 @@ internal fun AudioEditorScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = withTapHaptic { showExportInfo = false }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(dev.qtremors.arcile.core.ui.R.string.ok))
-                }
+                DialogDismissButton(
+                    onClick = { showExportInfo = false },
+                    text = stringResource(dev.qtremors.arcile.core.ui.R.string.ok)
+                )
             }
         )
     }

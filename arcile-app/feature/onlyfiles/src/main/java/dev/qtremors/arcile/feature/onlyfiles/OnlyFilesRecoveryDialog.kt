@@ -2,6 +2,8 @@
 
 package dev.qtremors.arcile.feature.onlyfiles
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -72,9 +74,10 @@ internal fun OnlyFilesRecoveryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(R.string.onlyfiles_recovery_close))
-            }
+            DialogDismissButton(
+                onClick = onDismiss,
+                text = stringResource(R.string.onlyfiles_recovery_close)
+            )
         }
     )
     discard?.let { queue ->
@@ -83,21 +86,17 @@ internal fun OnlyFilesRecoveryDialog(
             title = { Text(stringResource(R.string.onlyfiles_recovery_discard)) },
             text = { Text(stringResource(R.string.onlyfiles_recovery_discard_description)) },
             confirmButton = {
-                FilledTonalButton(
-                    onClick = withTapHaptic { discard = null; onDiscard(queue) },
-                    shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                ) {
-                    Text(stringResource(R.string.onlyfiles_recovery_discard))
-                }
+                DialogConfirmButton(
+                    text = stringResource(R.string.onlyfiles_recovery_discard),
+                    onClick = { discard = null; onDiscard(queue) },
+                    destructive = true
+                )
             },
             dismissButton = {
-                TextButton(onClick = withTapHaptic { discard = null }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(R.string.onlyfiles_cancel))
-                }
+                DialogDismissButton(
+                    onClick = { discard = null },
+                    text = stringResource(R.string.onlyfiles_cancel)
+                )
             }
         )
     }

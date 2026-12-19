@@ -64,6 +64,8 @@ fun AppNavigationGraph(
             appStartPage,
             onAppStartPageChange,
             currentUiPreferences.landscapeDualPaneEnabled,
+            currentUiPreferences.secondPaneStart,
+            currentUiPreferences.secondPaneFolder,
             onRecordPageVisited,
             onFeedback
         )

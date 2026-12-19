@@ -298,6 +298,7 @@ private fun NewFolderDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val createFailed = stringResource(R.string.error_create_folder_failed)
     val mutations = remember(context) {
         EntryPointAccessors.fromApplication(context.applicationContext, FolderPickerMutationEntryPoint::class.java)
             .fileMutationRepository()
@@ -311,7 +312,7 @@ private fun NewFolderDialog(
                     onSuccess = { onCreated(it.reference) },
                     onFailure = {
                         onDismiss()
-                        context.showArcileToast(context.getString(R.string.error_create_folder_failed))
+                        context.showArcileToast(createFailed)
                     }
                 )
             }

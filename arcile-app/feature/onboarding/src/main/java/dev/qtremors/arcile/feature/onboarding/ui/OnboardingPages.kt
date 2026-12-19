@@ -1,153 +1,166 @@
 package dev.qtremors.arcile.feature.onboarding.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material.icons.filled.Source
+import androidx.compose.material.icons.filled.DonutLarge
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import dev.qtremors.arcile.core.ui.ExpressiveFilterChip
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.theme.ArcileMotion
+import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 import dev.qtremors.arcile.core.ui.theme.spacing
 
+/** One onboarding page: a centered title block, then the page's own sections. */
 @Composable
 internal fun OnboardingPage(
-    icon: ImageVector? = null,
-    customIcon: (@Composable () -> Unit)? = null,
     title: String,
-    description: String,
-    hasBodyContent: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit = {}
+    description: String?,
+    hero: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = MaterialTheme.spacing.large)
-            .padding(top = 16.dp, bottom = 80.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = if (hasBodyContent) {
-            Arrangement.Top
-        } else {
-            Arrangement.Center
-        }
+            .padding(bottom = MaterialTheme.spacing.large),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(
             modifier = Modifier.widthIn(max = 560.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (customIcon != null) {
-                Box(
-                    modifier = Modifier.size(if (hasBodyContent) 120.dp else 160.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    customIcon()
-                }
-            } else if (icon != null) {
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(if (hasBodyContent) 88.dp else 120.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(if (hasBodyContent) 40.dp else 56.dp)
-                        )
-                    }
-                }
+            if (hero != null) {
+                hero()
+                Spacer(Modifier.height(8.dp))
             }
-            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            if (description != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+                content = content
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            content()
         }
     }
 }
 
-private data class FeatureInfo(
-    val icon: ImageVector,
-    val titleRes: Int,
-    val descRes: Int
+/**
+ * A row that only informs, drawn like the app's settings rows: a primary icon, a title and one
+ * supporting line on a connected card. [trailing] holds an action or a status, if any.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun OnboardingRow(
+    index: Int,
+    count: Int,
+    icon: ImageVector,
+    title: String,
+    supporting: String,
+    trailing: (@Composable RowScope.() -> Unit)? = null
+) {
+    Surface(
+        shape = expressiveSegmentedShapes(index = index, count = count).shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 72.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = supporting,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            trailing?.invoke(this)
+        }
+    }
+}
+
+/** A group of [OnboardingRow]s, connected like a settings section. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun OnboardingRowGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap), content = content)
+}
+
+private data class Highlight(val icon: ImageVector, val titleRes: Int, val descriptionRes: Int)
+
+// Add, drop or reorder highlights here; the rows connect themselves.
+private val highlights = listOf(
+    Highlight(Icons.Default.Storage, R.string.onboarding_highlight_storage, R.string.onboarding_highlight_storage_description),
+    Highlight(Icons.Default.PlayCircle, R.string.onboarding_highlight_viewers, R.string.onboarding_highlight_viewers_description),
+    Highlight(Icons.Default.DonutLarge, R.string.onboarding_highlight_space, R.string.onboarding_highlight_space_description),
+    Highlight(Icons.Default.Lock, R.string.onboarding_highlight_vaults, R.string.onboarding_highlight_vaults_description),
+    Highlight(Icons.Default.CloudOff, R.string.onboarding_highlight_offline, R.string.onboarding_highlight_offline_description)
 )
+
 @Composable
 internal fun OnboardingWelcomeAndFeatures() {
-    var selectedFeatureIndex by remember { mutableIntStateOf(0) }
-
-    val features = remember {
-        listOf(
-            FeatureInfo(Icons.Default.Storage, R.string.onboarding_feature_multi_volume, R.string.onboarding_feature_multi_volume_description),
-            FeatureInfo(Icons.Default.Bolt, R.string.onboarding_feature_batch_operations, R.string.onboarding_feature_batch_operations_description),
-            FeatureInfo(Icons.Default.Category, R.string.onboarding_feature_instant_categories, R.string.onboarding_feature_instant_categories_description),
-            FeatureInfo(Icons.Default.RestoreFromTrash, R.string.onboarding_feature_trash_subsystem, R.string.onboarding_feature_trash_subsystem_description),
-            FeatureInfo(Icons.Default.CloudOff, R.string.onboarding_privacy_offline, R.string.onboarding_privacy_offline_description),
-            FeatureInfo(Icons.Default.Block, R.string.onboarding_privacy_trackers, R.string.onboarding_privacy_trackers_description),
-            FeatureInfo(Icons.Default.Folder, R.string.onboarding_privacy_local_file_access, R.string.onboarding_privacy_local_file_access_description),
-            FeatureInfo(Icons.Default.Source, R.string.onboarding_privacy_source, R.string.onboarding_privacy_source_description)
-        )
-    }
-
     OnboardingPage(
-        customIcon = {
+        title = stringResource(R.string.onboarding_welcome_title),
+        description = stringResource(R.string.onboarding_intro_description),
+        hero = {
             MorphingBackgroundIcon {
-                val context = androidx.compose.ui.platform.LocalContext.current
+                val context = LocalContext.current
                 val launcherIconResId = remember(context) {
-                    context.applicationInfo.icon
-                        .takeIf { it != 0 } ?: android.R.drawable.sym_def_app_icon
+                    context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.sym_def_app_icon
                 }
                 AsyncImage(
                     model = launcherIconResId,
@@ -155,95 +168,17 @@ internal fun OnboardingWelcomeAndFeatures() {
                     modifier = Modifier.fillMaxSize()
                 )
             }
-        },
-        title = stringResource(R.string.onboarding_welcome_title),
-        description = stringResource(R.string.onboarding_intro_description),
-        hasBodyContent = true
-    ) {
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.onboarding_highlight_features),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            features.forEachIndexed { index, feature ->
-                val isSelected = selectedFeatureIndex == index
-                ExpressiveFilterChip(
-                    selected = isSelected,
-                    onClick = { selectedFeatureIndex = index },
-                    label = {
-                        Text(
-                            text = stringResource(feature.titleRes),
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = feature.icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    },
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-            }
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        val selectedFeature = features[selectedFeatureIndex]
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 96.dp),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainer
-        ) {
-            AnimatedContent(
-                targetState = selectedFeature,
-                transitionSpec = {
-                    fadeIn(animationSpec = ArcileMotion.tween(200)) togetherWith
-                    fadeOut(animationSpec = ArcileMotion.tween(150))
-                },
-                label = "feature_description_animation"
-            ) { targetFeature ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = targetFeature.icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = stringResource(targetFeature.titleRes),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Text(
-                        text = stringResource(targetFeature.descRes),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+    ) {
+        OnboardingRowGroup {
+            highlights.forEachIndexed { index, highlight ->
+                OnboardingRow(
+                    index = index,
+                    count = highlights.size,
+                    icon = highlight.icon,
+                    title = stringResource(highlight.titleRes),
+                    supporting = stringResource(highlight.descriptionRes)
+                )
             }
         }
     }

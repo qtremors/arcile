@@ -1,14 +1,13 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
-import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,9 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.FieldShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 
 @Composable
@@ -34,6 +31,7 @@ internal fun OnlyFilesBackupDialogs(state: OnlyFilesUiState, viewModel: OnlyFile
     }
     state.backupInProgress?.let { mode ->
         AlertDialog(
+            fitsAboveKeyboard = true,
             onDismissRequest = {},
             title = {
                 Text(stringResource(if (mode == VaultBackupMode.CREATE) {
@@ -42,7 +40,10 @@ internal fun OnlyFilesBackupDialogs(state: OnlyFilesUiState, viewModel: OnlyFile
             },
             text = { LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth()) },
             confirmButton = {
-                TextButton(onClick = withTapHaptic(viewModel::cancelBackup), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.onlyfiles_cancel)) }
+                DialogDismissButton(
+                    onClick = viewModel::cancelBackup,
+                    text = stringResource(R.string.onlyfiles_cancel)
+                )
             }
         )
     }
@@ -67,6 +68,7 @@ private fun VaultBackupCredentialsDialog(
     val valid = label.isNotBlank() && password.isNotEmpty() &&
         (!creating || (confirmation == password && (!weak || weakConfirmed)))
     AlertDialog(
+        fitsAboveKeyboard = true,
         onDismissRequest = onDismiss,
         title = { Text(action) },
         text = {
@@ -92,16 +94,12 @@ private fun VaultBackupCredentialsDialog(
             }
         },
         confirmButton = {
-            Button(
-                onClick = withTapHaptic { onSubmit(label.trim(), password, weakConfirmed) },
-                enabled = valid,
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) { Text(action) }
+            DialogConfirmButton(
+                text = action,
+                onClick = { onSubmit(label.trim(), password, weakConfirmed) },
+                enabled = valid
+            )
         },
-        dismissButton = {
-            TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)) {
-                Text(stringResource(R.string.onlyfiles_cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.onlyfiles_cancel)) }
     )
 }

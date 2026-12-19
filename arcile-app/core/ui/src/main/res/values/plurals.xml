@@ -79,6 +79,10 @@
         <item quantity="one">Extracted %d item</item>
         <item quantity="other">Extracted %d items</item>
     </plurals>
+    <plurals name="file_operation_extracted_skipped">
+        <item quantity="one">Extracted, skipped %d file</item>
+        <item quantity="other">Extracted, skipped %d files</item>
+    </plurals>
     <plurals name="file_operation_archived_items">
         <item quantity="one">Archived %d item</item>
         <item quantity="other">Archived %d items</item>

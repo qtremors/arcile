@@ -1,5 +1,8 @@
 package dev.qtremors.arcile.core.ui.backup
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,22 +15,18 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
-import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
 
@@ -65,8 +64,8 @@ fun BackupRestorePreviewDialog(
                 }
             )
         },
-        confirmButton = { BackupPrimaryButton(stringResource(R.string.settings_backup_restore), onRestore) },
-        dismissButton = { BackupTextButton(stringResource(R.string.cancel), onCancel) }
+        confirmButton = { DialogConfirmButton(text = stringResource(R.string.settings_backup_restore), onClick = onRestore) },
+        dismissButton = { DialogDismissButton(onClick = onCancel) }
     )
 }
 
@@ -86,8 +85,8 @@ fun BackupRestoredDialog(
                 rows = failures.toRows()
             )
         },
-        confirmButton = { BackupPrimaryButton(stringResource(R.string.restart_now), onRestart) },
-        dismissButton = { BackupTextButton(stringResource(R.string.later), onLater) }
+        confirmButton = { DialogConfirmButton(text = stringResource(R.string.restart_now), onClick = onRestart) },
+        dismissButton = { DialogDismissButton(onClick = onLater, text = stringResource(R.string.later)) }
     )
 }
 
@@ -115,7 +114,7 @@ fun BackupExportedDialog(
             }
             else -> null
         },
-        confirmButton = { BackupTextButton(stringResource(R.string.ok), onDismiss) }
+        confirmButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.ok)) }
     )
 }
 
@@ -129,7 +128,7 @@ fun BackupFailedDialog(
         icon = { Icon(Icons.Default.WarningAmber, contentDescription = null) },
         title = { Text(stringResource(R.string.settings_backup_failed_title)) },
         text = { Text(message, modifier = Modifier.fillMaxWidth()) },
-        confirmButton = { BackupTextButton(stringResource(R.string.ok), onDismiss) }
+        confirmButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.ok)) }
     )
 }
 
@@ -197,22 +196,3 @@ private fun BackupStatusPill(label: String) {
     }
 }
 
-@Composable
-private fun BackupPrimaryButton(text: String, onClick: () -> Unit) {
-    FilledTonalButton(
-        onClick = withTapHaptic(onClick),
-        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-    ) {
-        Text(text)
-    }
-}
-
-@Composable
-private fun BackupTextButton(text: String, onClick: () -> Unit) {
-    TextButton(
-        onClick = withTapHaptic(onClick),
-        shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-    ) {
-        Text(text)
-    }
-}

@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.gallery
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.metadata.formatViewerDateTime
 import dev.qtremors.arcile.core.ui.isExpandedWindow
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -9,7 +11,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.material3.FilledTonalButton
 import dev.qtremors.arcile.core.ui.viewer.ZoomableImageViewer
 import dev.qtremors.arcile.core.ui.viewer.ImageViewerBottomChrome
 import dev.qtremors.arcile.core.ui.viewer.ImageViewerChromeActions
@@ -30,7 +31,6 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +59,6 @@ import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.ui.dialogs.DeleteConfirmationDialog
 import dev.qtremors.arcile.core.ui.rememberArcileHaptics
 import dev.qtremors.arcile.core.ui.theme.LocalMarqueeFilenames
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.viewer.ViewerActionHost
 import dev.qtremors.arcile.core.ui.viewer.ViewerSourceScope
 import dev.qtremors.arcile.core.ui.viewer.rememberViewerActionController
@@ -422,36 +421,19 @@ internal fun ImageViewerScreen(
                             title = { Text(stringResource(R.string.image_gallery_metadata_erase_dialog_title)) },
                             text = { Text(stringResource(R.string.image_gallery_metadata_erase_dialog_message)) },
                             confirmButton = {
-                                FilledTonalButton(
+                                DialogConfirmButton(
+                                    text = stringResource(R.string.image_gallery_metadata_erase_confirm),
                                     onClick = confirmClick,
-                                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                    )
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(stringResource(R.string.settings_clear_thumbnail_cache))
-                                }
+                                    destructive = true
+                                )
                             },
-                            dismissButton = {
-                                androidx.compose.material3.TextButton(
-                                    onClick = cancelClick,
-                                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                                ) {
-                                    Text(stringResource(R.string.cancel))
-                                }
-                            }
+                            dismissButton = { DialogDismissButton(onClick = cancelClick) }
                         )
                     }
                 }
             }
 
+            dev.qtremors.arcile.core.ui.viewer.ViewerSystemBars(chromeVisible = state.viewerUiVisible || showMetadataSheet)
             ImageViewerTopChrome(
                 visible = state.viewerUiVisible && !showMetadataSheet,
                 currentFile = currentFile,

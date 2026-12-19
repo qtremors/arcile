@@ -183,6 +183,10 @@ internal fun BrowserSelectionToolbar(
                     },
                     extractHere = { dialogVisibility.showExtractArchiveDialog = true }.takeIf { selectedArchive },
                     createArchive = { dialogVisibility.showCreateArchiveDialog = true }.takeUnless { isArchiveSelection },
+                    toggleQuickAccessPin = selectedFile?.takeIf { !isArchiveSelection && it.absolutePath.startsWith('/') }?.let { file ->
+                        { selectionIntents.onToggleQuickAccessPin(file.absolutePath, file.name, file.isDirectory) }
+                    },
+                    pinnedToQuickAccess = selectedFile?.absolutePath in selectionIntents.quickAccessTargets,
                     sendToOnlyFiles = { selectionIntents.onSendToOnlyFiles(state.selectedFiles.toList()) }.takeIf {
                         !isArchiveSelection && state.selectedFiles.isNotEmpty() &&
                             state.selectedFiles.all { it.startsWith('/') }

@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.core.ui.audio
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
 import dev.qtremors.arcile.core.ui.R
 import android.content.Context
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -157,15 +158,11 @@ internal fun AudioSleepTimerDialog(
             )
         },
         confirmButton = {
-            FilledTonalButton(onClick = withTapHaptic { onSet(selectedMinutes); onDismiss() }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(R.string.audio_set_timer))
-            }
+            DialogConfirmButton(
+                text = stringResource(R.string.audio_set_timer),
+                onClick = { onSet(selectedMinutes); onDismiss() }
+            )
         },
-        dismissButton = {
-            TextButton(onClick = withTapHaptic { if (active) onSet(null); onDismiss() }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(if (active) R.string.audio_cancel_timer
-                    else dev.qtremors.arcile.core.ui.R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = { if (active) onSet(null); onDismiss() }) }
     )
 }

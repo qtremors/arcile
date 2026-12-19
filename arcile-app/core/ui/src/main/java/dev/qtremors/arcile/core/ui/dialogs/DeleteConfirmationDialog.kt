@@ -1,8 +1,8 @@
 package dev.qtremors.arcile.core.ui.dialogs
 
-import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.ArcileToggleRow
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -28,9 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.qtremors.arcile.core.ui.R
 import dev.qtremors.arcile.core.storage.domain.DeleteDecision
 import dev.qtremors.arcile.core.storage.domain.DeleteDestination
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.presentation.formatFileSize
-import androidx.compose.material3.ButtonDefaults
 
 /** Replaces the dialog's own title, line and button text; null keeps that part. */
 data class DeleteDialogWording(
@@ -64,7 +62,6 @@ fun DeleteConfirmationDialog(
     val descriptionOverride = wording?.description
     val titleOverride = wording?.title
     val confirmLabelOverride = wording?.confirmLabel
-    val haptics = dev.qtremors.arcile.core.ui.rememberArcileHaptics()
     val permanentlyDeleteLabel = stringResource(R.string.permanently_delete_checkbox)
     val resolvedDecision = decision ?: DeleteDecision(
         destination = if (isPermanentDeleteChecked) DeleteDestination.Permanent else DeleteDestination.Trash,
@@ -128,10 +125,13 @@ fun DeleteConfirmationDialog(
             )
         },
         text = {
+            // Scrolls in a short window, such as a phone in landscape, so the toggles stay reachable.
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
             ) {
                 Text(
                     text = description,
@@ -216,45 +216,17 @@ fun DeleteConfirmationDialog(
         },
         confirmButton = {
             if (resolvedDecision.destination != DeleteDestination.MixedBlocked) {
-                val confirmClick = {
-                    if (irreversible) haptics.destructiveConfirm() else haptics.selectionChanged()
-                    onConfirm()
-                }
-                Button(
-                    onClick = confirmClick,
+                DialogConfirmButton(
+                    text = confirmLabelOverride ?: if (resolvedDecision.destination == DeleteDestination.Trash && !isPermanentDeleteChecked)
+                        stringResource(R.string.move_to_trash)
+                    else
+                        stringResource(R.string.delete),
+                    onClick = onConfirm,
                     enabled = details?.confirmEnabled ?: true,
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
-                    colors = if (irreversible) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        )
-                    } else {
-                        ButtonDefaults.buttonColors()
-                    }
-                ) {
-                    Icon(
-                        imageVector = if (isPermanentDeleteChecked) Icons.Outlined.DeleteForever else Icons.Outlined.Delete,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        confirmLabelOverride ?: if (resolvedDecision.destination == DeleteDestination.Trash && !isPermanentDeleteChecked)
-                            stringResource(R.string.move_to_trash)
-                        else
-                            stringResource(R.string.delete)
-                    )
-                }
+                    destructive = irreversible
+                )
             }
         },
-        dismissButton = {
-            TextButton(
-                onClick = withTapHaptic(onDismiss),
-                shapes = ButtonDefaults.shapes()
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }

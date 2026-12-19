@@ -1,9 +1,6 @@
 package dev.qtremors.arcile.core.ui
 
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -15,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
@@ -71,16 +67,13 @@ fun ExposedDropdownMenuBoxScope.ArcileCardExposedDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    minWidth: Dp = 120.dp,
-    maxWidth: Dp = 260.dp,
     items: List<@Composable () -> Unit>
 ) {
+    // As wide as the field it drops from, so it reads as that field's list.
     ExposedDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier
-            .width(IntrinsicSize.Max)
-            .widthIn(min = minWidth, max = maxWidth),
+        modifier = modifier,
         containerColor = Color.Transparent,
         shadowElevation = 0.dp,
         tonalElevation = 0.dp

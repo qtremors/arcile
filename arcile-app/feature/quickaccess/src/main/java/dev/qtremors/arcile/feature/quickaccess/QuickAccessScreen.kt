@@ -4,6 +4,10 @@ import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import dev.qtremors.arcile.core.ui.ArcilePagerTabRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -41,6 +45,9 @@ internal fun QuickAccessScreen(
     var tempLabel by rememberSaveable { mutableStateOf("") }
 
     var isFabExpanded by rememberSaveable { mutableStateOf(false) }
+    val pagerState = rememberPagerState { QuickAccessTab.entries.size }
+    // Files are pinned from Browse; the add button only adds folders.
+    val showAddButton = QuickAccessTab.entries[pagerState.targetPage] != QuickAccessTab.FILES
 
     if (showCustomDialog) {
         QuickAccessCustomPathDialog(
@@ -75,7 +82,7 @@ internal fun QuickAccessScreen(
             )
         },
         floatingActionButton = {
-            QuickAccessAddFab(
+            if (showAddButton) QuickAccessAddFab(
                 expanded = isFabExpanded,
                 onExpandedChange = { isFabExpanded = it },
                 onRequestCustomPath = {
@@ -93,11 +100,28 @@ internal fun QuickAccessScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            QuickAccessSections(
-                state = state,
-                actions = actions,
-                modifier = Modifier.fillMaxSize()
-            )
+            Column(modifier = Modifier.fillMaxSize()) {
+                ArcilePagerTabRow(
+                    pagerState = pagerState,
+                    titles = listOf(
+                        stringResource(R.string.quick_access_tab_folders),
+                        stringResource(R.string.quick_access_tab_files),
+                        stringResource(R.string.quick_access_tab_home)
+                    )
+                )
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.weight(1f),
+                    beyondViewportPageCount = 1,
+                    key = { QuickAccessTab.entries[it].name }
+                ) { page ->
+                    when (QuickAccessTab.entries[page]) {
+                        QuickAccessTab.FOLDERS -> QuickAccessFoldersTab(state, actions)
+                        QuickAccessTab.FILES -> QuickAccessFilesTab(state, actions)
+                        QuickAccessTab.HOME -> QuickAccessHomeTab(state, actions)
+                    }
+                }
+            }
 
             if (isFabExpanded) {
                 Box(

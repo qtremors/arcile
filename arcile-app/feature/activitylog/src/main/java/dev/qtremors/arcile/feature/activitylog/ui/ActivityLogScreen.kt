@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.feature.activitylog.ui
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.TopBarActionGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import dev.qtremors.arcile.core.ui.withTapHaptic
@@ -15,16 +17,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteSweep
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +47,6 @@ import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
-import androidx.compose.material3.ButtonDefaults
 import dev.qtremors.arcile.core.ui.ReadableLazyColumn
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
@@ -92,25 +90,17 @@ internal fun ActivityLogScreen(
                     onClearActivity()
                 }
                 // Clearing can't be undone, so it reads like the app's other destructive confirms.
-                FilledTonalButton(
-                    onClick = withTapHaptic(onConfirmClick),
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                ) {
-                    Text(stringResource(R.string.action_clear))
-                }
+                DialogConfirmButton(
+                    text = stringResource(R.string.action_clear),
+                    onClick = onConfirmClick,
+                    destructive = true
+                )
             },
             dismissButton = {
                 val onCancelClick = { showClearConfirmation = false }
-                TextButton(
-                    onClick = withTapHaptic(onCancelClick),
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
+                DialogDismissButton(
+                    onClick = onCancelClick
+                )
             }
         )
     }

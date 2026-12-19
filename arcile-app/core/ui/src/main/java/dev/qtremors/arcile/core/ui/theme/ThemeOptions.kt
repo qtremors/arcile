@@ -42,7 +42,10 @@ enum class AccentColor(val color: Color?) {
     GREY(AccentGrey),
     BLACK(AccentBlack),
 
-    MONOCHROME(null) // Handled as a true neutral scheme
+    MONOCHROME(null), // Handled as a true neutral scheme
+
+    /** Any color the user picks, kept in [UiPreferences.customAccentColorHex]. */
+    CUSTOM(null)
 }
 
 

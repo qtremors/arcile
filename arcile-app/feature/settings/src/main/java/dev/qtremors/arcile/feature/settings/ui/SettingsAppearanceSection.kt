@@ -36,6 +36,7 @@ import dev.qtremors.arcile.core.ui.settings.AccentColorSelector
 import dev.qtremors.arcile.core.ui.settings.SettingsChoiceHeader
 import dev.qtremors.arcile.core.ui.settings.SettingsConnectedChoices
 import dev.qtremors.arcile.core.ui.settings.ThemeModeSelector
+import dev.qtremors.arcile.core.ui.theme.AccentColor
 import dev.qtremors.arcile.core.ui.theme.ThemePreset
 import dev.qtremors.arcile.core.ui.theme.UiPreferences
 import dev.qtremors.arcile.core.ui.theme.expressiveSegmentedShapes
@@ -114,7 +115,13 @@ internal fun SettingsAppearanceSection(
                 // Picking an accent here means the default theme in that color.
                 AccentColorSelector(
                     currentAccent = theme.accentColor.takeIf { theme.themePreset == ThemePreset.NONE },
-                    onAccentSelected = { actions.themeChange(theme.copy(themePreset = ThemePreset.NONE, accentColor = it)) }
+                    onAccentSelected = { actions.themeChange(theme.copy(themePreset = ThemePreset.NONE, accentColor = it)) },
+                    customAccentHex = theme.customAccentColorHex,
+                    onCustomAccent = { hex ->
+                        actions.themeChange(
+                            theme.copy(themePreset = ThemePreset.NONE, accentColor = AccentColor.CUSTOM, customAccentColorHex = hex)
+                        )
+                    }
                 )
             }
             ArcileListSurface(modifier = Modifier.settingsAnchor(SettingsAnchors.THEMES)) {

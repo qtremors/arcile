@@ -35,7 +35,6 @@ internal fun OnboardingScreen(
     onStepSelected: (OnboardingStep) -> Unit,
     onOpenStoragePermissionSettings: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
-    showOlderAndroidWarning: Boolean = false,
     restoreState: OnboardingRestoreState = OnboardingRestoreState.Idle,
     onChooseRestoreBackup: () -> Unit = {},
     onApplyRestoreBackup: () -> Unit = {},
@@ -110,7 +109,8 @@ internal fun OnboardingScreen(
         bottomBar = {
             OnboardingBottomBar(
                 state = state,
-                onNext = onNext
+                onNext = onNext,
+                onAllowStorage = onOpenStoragePermissionSettings
             )
         }
     ) { padding ->
@@ -144,8 +144,7 @@ internal fun OnboardingScreen(
                         restoreState = restoreState,
                         onChooseRestoreBackup = onChooseRestoreBackup,
                         onOpenStoragePermissionSettings = onOpenStoragePermissionSettings,
-                        onRequestNotificationPermission = onRequestNotificationPermission,
-                        showOlderAndroidWarning = showOlderAndroidWarning
+                        onRequestNotificationPermission = onRequestNotificationPermission
                     )
                     OnboardingStep.Done -> Unit
                 }

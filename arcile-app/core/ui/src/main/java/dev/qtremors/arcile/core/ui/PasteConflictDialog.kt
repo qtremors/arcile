@@ -65,7 +65,8 @@ private val ConflictDialogMaxWidth = ConflictWideLayoutMinWidth + ConflictDialog
 fun PasteConflictDialog(
     conflicts: List<FileConflict>,
     onResolve: (Map<String, ConflictResolution>) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    cancelLabel: Int = R.string.action_cancel_paste
 ) = FileConflictReviewDialog(
     conflicts = conflicts,
     actions = {
@@ -79,7 +80,8 @@ fun PasteConflictDialog(
         )
     },
     onResolve = onResolve,
-    onDismiss = onDismiss
+    onDismiss = onDismiss,
+    cancelLabel = cancelLabel
 )
 
 data class FileConflictReviewAction<D>(val decision: D, val label: Int, val secondary: Boolean = false)

@@ -323,7 +323,17 @@ internal class AppNavigationActions(
                     )
                 }
                 is AppFileOpenResolution.ViewPdf -> {
-                    val intent = ExternalFileAccessHelper.createOpenIntent(
+                    // A plain local file opens by path, so the viewer offers Rename, Copy and the
+                    // other file actions and shows the real path, as the text editor does.
+                    val localFile = File(resolution.path).takeIf {
+                        resolution.path.startsWith("/") && knownFile?.nodeRef?.contentUri == null
+                    }
+                    val intent = if (localFile != null) {
+                        Intent(Intent.ACTION_VIEW)
+                            .setClass(context, PdfViewerActivity::class.java)
+                            .setDataAndType(Uri.fromFile(localFile), "application/pdf")
+                            .putExtra(Intent.EXTRA_TITLE, localFile.name)
+                    } else ExternalFileAccessHelper.createOpenIntent(
                         context,
                         knownFile?.toInternalReference()
                             ?: ExternalFileAccessHelper.ExternalFileReference(

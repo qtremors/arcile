@@ -85,7 +85,6 @@
     <string name="backup_part_home">Home layout</string>
     <string name="backup_part_onlyfiles">OnlyFiles</string>
     <string name="settings_backup_status_reset">Reset</string>
-    <string name="onboarding_restore_backup_action">Restore from file</string>
     <string name="restart_now">Restart now</string>
     <string name="later">Later</string>
     <string name="settings_show_thumbnails">File thumbnails</string>
@@ -107,6 +106,11 @@
     <string name="settings_browser_scrollbar_description">A drag handle in long lists and grids.</string>
     <string name="settings_landscape_dual_pane">Dual pane in landscape</string>
     <string name="settings_landscape_dual_pane_description">Two folders side by side.</string>
+    <string name="settings_second_pane">Second pane opens</string>
+    <string name="settings_second_pane_storage">Storage</string>
+    <string name="settings_second_pane_same_folder">Same folder</string>
+    <string name="settings_second_pane_folder">Folder</string>
+    <string name="settings_second_pane_use_folder">Open here</string>
     <string name="settings_gallery_scrollbar">Fast scroll in media galleries</string>
     <string name="settings_gallery_scrollbar_description">A drag handle in long galleries.</string>
     <string name="settings_home_recent_carousel_limit">Recent files on Home</string>
@@ -152,6 +156,9 @@
     <string name="accent_dynamic_description">Wallpaper</string>
     <string name="accent_monochrome">Monochrome</string>
     <string name="accent_monochrome_description">Grayscale</string>
+    <string name="accent_custom">Custom</string>
+    <string name="accent_custom_description">Any color</string>
+    <string name="custom_accent_title">Custom Accent</string>
     
     <!-- Accent Color Labels -->
     <string name="color_red">Red</string>
@@ -179,12 +186,13 @@
     <!-- Other words people use for a setting, searched along with its name and description. -->
     <string name="settings_search_keywords_theme_mode">dark light night day system</string>
     <string name="settings_search_keywords_pure_black">oled amoled black battery</string>
-    <string name="settings_search_keywords_accent">color colour wallpaper dynamic monochrome</string>
+    <string name="settings_search_keywords_accent">color colour wallpaper dynamic monochrome custom</string>
     <string name="settings_search_keywords_themes">theme catppuccin dracula alucard tokyo night rosé pine gruvbox solarized everforest</string>
     <string name="settings_search_keywords_your_themes">custom theme create photo color colour</string>
     <string name="settings_search_keywords_filename_display">names wrap two lines scroll marquee</string>
     <string name="settings_search_keywords_vibrations">haptics vibration vibrate</string>
     <string name="settings_search_keywords_start_page">launch open home browse</string>
+    <string name="settings_search_keywords_second_pane">dual split side by side start default folder</string>
     <string name="settings_search_keywords_now_playing">music audio player song</string>
     <string name="settings_search_keywords_thumbnails">previews pictures</string>
     <string name="settings_search_keywords_file_details">size date time count items</string>

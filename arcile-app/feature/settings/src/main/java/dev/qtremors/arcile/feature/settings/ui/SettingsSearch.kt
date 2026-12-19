@@ -31,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,6 +100,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = listOf(
     setting(R.string.settings_browser_tabs, R.string.settings_browser_tabs_description, SettingsPage.BROWSING, "browser_tabs_setting_row"),
     setting(R.string.settings_expandable_app_bars, R.string.settings_expandable_app_bars_description, SettingsPage.BROWSING, "expandable_app_bars_setting_row"),
     setting(R.string.settings_landscape_dual_pane, R.string.settings_landscape_dual_pane_description, SettingsPage.BROWSING, "landscape_dual_pane_setting_row", R.string.settings_search_keywords_dual_pane),
+    setting(R.string.settings_second_pane, null, SettingsPage.BROWSING, SettingsAnchors.SECOND_PANE, R.string.settings_search_keywords_second_pane),
     setting(R.string.settings_browser_scrollbar, R.string.settings_browser_scrollbar_description, SettingsPage.BROWSING, "browser_scrollbar_setting_row", R.string.settings_search_keywords_browser_scrollbar),
     setting(R.string.settings_gallery_scrollbar, R.string.settings_gallery_scrollbar_description, SettingsPage.BROWSING, "gallery_scrollbar_setting_row", R.string.settings_search_keywords_gallery_scrollbar),
     setting(R.string.settings_file_opening_title, R.string.settings_file_opening_explanation, SettingsPage.FILE_OPENING, null, R.string.settings_search_keywords_file_opening),
@@ -125,6 +125,7 @@ internal object SettingsAnchors {
     const val FOLDER_ICONS = "folder_icon_style_card"
     const val FILE_DETAILS = "file_details_card"
     const val START_PAGE = "app_start_page_card"
+    const val SECOND_PANE = "second_pane_card"
 }
 
 /**
@@ -169,17 +170,18 @@ internal val SettingsPage.icon: ImageVector
 /** The index with its strings read in the app's language. */
 @Composable
 internal fun rememberSettingsSearchItems(): List<SettingsSearchItem> {
-    val context = LocalContext.current
+    // Resources, not the context: they change with the language, so the index rebuilds with it.
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val plugins = stringResource(R.string.plugins_title)
     val about = stringResource(R.string.about_headline)
-    return androidx.compose.runtime.remember(context) {
+    return androidx.compose.runtime.remember(resources) {
         SettingsSearchIndex.map { entry ->
             SettingsSearchItem(
-                title = context.getString(entry.title),
-                description = entry.description?.let(context::getString),
-                keywords = entry.keywords?.let(context::getString).orEmpty(),
+                title = resources.getString(entry.title),
+                description = entry.description?.let(resources::getString),
+                keywords = entry.keywords?.let(resources::getString).orEmpty(),
                 place = when (val target = entry.target) {
-                    is SettingsSearchTarget.Setting -> context.getString(target.page.title)
+                    is SettingsSearchTarget.Setting -> resources.getString(target.page.title)
                     SettingsSearchTarget.Plugins -> plugins
                     SettingsSearchTarget.About -> about
                 },

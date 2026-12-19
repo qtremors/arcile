@@ -1,6 +1,7 @@
 package dev.qtremors.arcile.core.ui.archive
 
-import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.FilledTonalButton
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import dev.qtremors.arcile.core.ui.ArcileToggleRow
 import dev.qtremors.arcile.core.ui.ConnectedChoiceRow
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
@@ -21,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +35,6 @@ import dev.qtremors.arcile.core.storage.domain.ArchiveCompressionLevel
 import dev.qtremors.arcile.core.storage.domain.ArchiveFormat
 import dev.qtremors.arcile.core.ui.dialogs.FileNameInput
 import dev.qtremors.arcile.core.ui.dialogs.validateFileName
-import androidx.compose.material3.ButtonDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,8 +49,12 @@ fun CreateArchiveDialog(
     privateSession: Boolean = false
 ) {
     require(formats.isNotEmpty() && formats.all { it.canCreate })
-    var archiveName by if (privateSession) remember(defaultName) { mutableStateOf(defaultName) }
-        else rememberSaveable(defaultName) { mutableStateOf(defaultName) }
+    // Suggest a name that's free, so the dialog never opens on an error.
+    val suggestedName = remember(defaultName, existingNames) {
+        freeArchiveName(defaultName, formats.first().extension, existingNames)
+    }
+    var archiveName by if (privateSession) remember(suggestedName) { mutableStateOf(suggestedName) }
+        else rememberSaveable(suggestedName) { mutableStateOf(suggestedName) }
     var format by if (privateSession) remember(formats) { mutableStateOf(formats.first()) }
         else rememberSaveable(formats) { mutableStateOf(formats.first()) }
     var compressionLevel by if (privateSession) remember { mutableStateOf(ArchiveCompressionLevel.STORE) }
@@ -80,6 +81,8 @@ fun CreateArchiveDialog(
         validateFileName(validationValue, existingNames)
     }
     val passwordError = usePassword && password != confirmPassword
+    // Flag the mismatch only once something is typed to confirm.
+    val showPasswordMismatch = passwordError && confirmPassword.isNotEmpty()
     val outputFileName = nameValidation.sanitizedName
     val sanitizedArchiveBase = remember(outputFileName, format) {
         outputFileName.substringBeforeLast(".${format.extension}", outputFileName)
@@ -168,8 +171,8 @@ fun CreateArchiveDialog(
                         value = confirmPassword,
                         onValueChange = { confirmPassword = it },
                         label = stringResource(R.string.archive_confirm_password),
-                        isError = passwordError,
-                        supportingText = if (passwordError) {
+                        isError = showPasswordMismatch,
+                        supportingText = if (showPasswordMismatch) {
                             stringResource(R.string.archive_password_mismatch)
                         } else {
                             null
@@ -191,28 +194,13 @@ fun CreateArchiveDialog(
             val onConfirmClick = {
                 onConfirm(sanitizedArchiveBase, format, effectiveCompressionLevel, effectivePassword)
             }
-            FilledTonalButton(
-                enabled = canCreate,
-                onClick = withTapHaptic(onConfirmClick),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.archive_create_action))
-            }
+            DialogConfirmButton(
+                text = stringResource(R.string.archive_create_action),
+                onClick = onConfirmClick,
+                enabled = canCreate
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = withTapHaptic(onDismiss),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }
 
@@ -235,4 +223,12 @@ private fun ArchiveCompressionLevel.labelRes(): Int = when (this) {
     ArchiveCompressionLevel.FAST -> R.string.archive_compression_fast
     ArchiveCompressionLevel.DEFAULT -> R.string.archive_compression_default
     ArchiveCompressionLevel.MAXIMUM -> R.string.archive_compression_maximum
+}
+
+/** [base], or "base (n)" with the first n whose archive name isn't taken. */
+internal fun freeArchiveName(base: String, extension: String, existingNames: Set<String>): String {
+    val taken = existingNames.mapTo(HashSet()) { it.lowercase() }
+    return generateSequence(0) { it + 1 }
+        .map { index -> if (index == 0) base else "$base ($index)" }
+        .first { "$it.$extension".lowercase() !in taken }
 }

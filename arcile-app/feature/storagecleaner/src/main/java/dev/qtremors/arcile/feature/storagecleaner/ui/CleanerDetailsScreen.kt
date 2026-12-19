@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.TopBarActionGroup
 import dev.qtremors.arcile.core.ui.ToolbarAction
 import androidx.compose.foundation.background
@@ -31,12 +32,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +66,6 @@ import dev.qtremors.arcile.core.ui.ArcileLargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import dev.qtremors.arcile.core.ui.arcileTopAppBarNestedScroll
 import dev.qtremors.arcile.core.ui.arcileTopAppBarScrollBehavior
-import androidx.compose.material3.ButtonDefaults
 
 private val cleanerPathListSaver = Saver<List<String>, ArrayList<String>>(
     save = { ArrayList(it) },
@@ -327,12 +325,10 @@ internal fun CleanerDetailsScreen(
             text = { CleanerRiskLegend() },
             confirmButton = {
                 val dismissClick = { showRiskInfo = false }
-                TextButton(
-                    onClick = withTapHaptic(dismissClick),
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) {
-                    Text(stringResource(R.string.ok))
-                }
+                DialogDismissButton(
+                    onClick = dismissClick,
+                    text = stringResource(R.string.ok)
+                )
             }
         )
     }

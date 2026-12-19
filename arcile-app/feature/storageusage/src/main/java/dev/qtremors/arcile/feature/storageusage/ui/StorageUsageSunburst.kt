@@ -6,7 +6,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,10 +37,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.TextUtils
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -80,7 +95,8 @@ internal fun StorageUsageSunburst(
     onResetToOverview: (() -> Unit)? = null,
     volumeTotalBytes: Long = 0L,
     volumeFreeBytes: Long = 0L,
-    isVolumeRoot: Boolean = true
+    isVolumeRoot: Boolean = true,
+    showLabels: Boolean = true
 ) {
     val currentOnOpenNode by rememberUpdatedState(onOpenNode)
     val haptics = rememberArcileHaptics()
@@ -93,9 +109,19 @@ internal fun StorageUsageSunburst(
             colorScheme.error,
             colorScheme.primaryContainer,
             colorScheme.tertiaryContainer,
-            colorScheme.surfaceVariant
+            // The neutral, for system space and deep rings: surfaceVariant nearly matched the card in
+            // dark themes, so the system arc all but vanished.
+            colorScheme.outlineVariant
         )
     }
+    val labelSize = MaterialTheme.typography.labelSmall.fontSize
+    val labelPaint = remember {
+        TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+    }
+    val systemLabel = stringResource(R.string.other_files_system)
+    val smallItemsLabel = stringResource(R.string.storage_usage_other_small_items)
     val visibleSegments = remember(root, isVolumeRoot) {
         if (isVolumeRoot) {
             (listOf(root) + root.children).take(MAX_SUNBURST_CHILDREN_PER_NODE)
@@ -264,13 +290,23 @@ internal fun StorageUsageSunburst(
                             }
                             .focusable()
                             .pointerInput(Unit) {
-                                detectTransformGestures { _, pan, zoom, _ ->
-                                    pinchScale = (pinchScale * zoom).coerceIn(1f, 5f)
-                                    panOffset = if (pinchScale > 1f) {
-                                        panOffset + pan
-                                    } else {
-                                        Offset.Zero
-                                    }
+                                // Two fingers pinch, and one pans once zoomed in. A one-finger drag
+                                // at full size is left alone, so it can swipe the dashboard's pages.
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false)
+                                    do {
+                                        val event = awaitPointerEvent()
+                                        val fingers = event.changes.count { it.pressed }
+                                        if (fingers >= 2 || pinchScale > 1f) {
+                                            pinchScale = (pinchScale * event.calculateZoom()).coerceIn(1f, 5f)
+                                            panOffset = if (pinchScale > 1f) {
+                                                panOffset + event.calculatePan()
+                                            } else {
+                                                Offset.Zero
+                                            }
+                                            event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                        }
+                                    } while (event.changes.any { it.pressed })
                                 }
                             }
                             .pointerInput(
@@ -367,14 +403,7 @@ internal fun StorageUsageSunburst(
                             }
                             drawPath(
                                 path = wedgePath,
-                                color = segment.color.copy(
-                                    alpha = when {
-                                        segment.node.sizeBytes <= 0L -> 0.3f
-                                        selectedNode == null -> 0.82f
-                                        isSelected -> 1f
-                                        else -> 0.56f
-                                    }
-                                ),
+                                color = segment.color.copy(alpha = segmentAlpha(segment, selectedNode)),
                                 style = Fill
                             )
                             drawPath(
@@ -389,6 +418,23 @@ internal fun StorageUsageSunburst(
                                         alpha = 0.75f * animatedSelectionExtraWidth
                                     ),
                                     style = Stroke(width = 2.5.dp.toPx())
+                                )
+                            }
+                        }
+                        // Names on the segments with room for them, once the rings have settled.
+                        if (showLabels && revealProgress > 0.98f) {
+                            labelPaint.textSize = labelSize.toPx()
+                            segments.forEach { segment ->
+                                if (segment.node.sizeBytes <= 0L) return@forEach
+                                drawSegmentLabel(
+                                    segment = segment,
+                                    center = center,
+                                    text = segment.node.label(systemLabel, smallItemsLabel),
+                                    // The wedge as it shows: see-through over the card.
+                                    fill = segment.color
+                                        .copy(alpha = segmentAlpha(segment, selectedNode))
+                                        .compositeOver(colorScheme.surfaceContainer),
+                                    paint = labelPaint
                                 )
                             }
                         }
@@ -432,7 +478,8 @@ internal fun StorageUsageSunburst(
                         style = MaterialTheme.typography.bodyMediumBold,
                         color = colorScheme.onSurface,
                         textAlign = TextAlign.Center,
-                        maxLines = 2,
+                        // Three lines fit the circle, so a name like System & Inaccessible Data reads whole.
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -445,4 +492,51 @@ internal fun StorageUsageSunburst(
             }
         }
     }
+}
+
+/** How opaque a wedge is drawn: the selected one solid, the rest stepped back, empty ones faint. */
+private fun segmentAlpha(segment: RingSegment, selectedNode: StorageUsageNode?): Float = when {
+    segment.node.sizeBytes <= 0L -> 0.3f
+    selectedNode == null -> 0.82f
+    selectedNode.path == segment.node.path -> 1f
+    else -> 0.56f
+}
+
+/**
+ * Writes [text] along the middle of [segment], following its curve and turned so it never reads
+ * upside down. Skipped when the ring is too thin for a line or the arc too short for a few letters;
+ * a long name is cut with an ellipsis.
+ */
+private fun DrawScope.drawSegmentLabel(
+    segment: RingSegment,
+    center: Offset,
+    text: String,
+    fill: Color,
+    paint: TextPaint
+) {
+    val padding = 4.dp.toPx()
+    val thickness = segment.outerRadius - segment.innerRadius
+    val metrics = paint.fontMetrics
+    if (metrics.descent - metrics.ascent > thickness - 2.dp.toPx()) return
+    val midRadius = (segment.innerRadius + segment.outerRadius) / 2f
+    val arcLength = midRadius * Math.toRadians(segment.sweepAngle.toDouble()).toFloat()
+    val available = arcLength - padding * 2
+    if (available < 24.dp.toPx()) return
+    val label = TextUtils.ellipsize(text, paint, available, TextUtils.TruncateAt.END).toString()
+    // An ellipsis with a letter or two says nothing.
+    if (label.isEmpty() || (label != text && label.length < 4)) return
+
+    // Whichever of black or white contrasts more: they tie at a luminance of about 0.18.
+    paint.color = (if (fill.luminance() > 0.18f) Color.Black.copy(alpha = 0.82f)
+        else Color.White.copy(alpha = 0.92f)).toArgb()
+    val bounds = RectF(center.x - midRadius, center.y - midRadius, center.x + midRadius, center.y + midRadius)
+    val midAngle = ((segment.startAngle + segment.sweepAngle / 2f) % 360f + 360f) % 360f
+    val arc = android.graphics.Path().apply {
+        // The lower half runs the other way, so its text is upright too.
+        if (midAngle in 0f..180f) addArc(bounds, segment.startAngle + segment.sweepAngle, -segment.sweepAngle)
+        else addArc(bounds, segment.startAngle, segment.sweepAngle)
+    }
+    val horizontalOffset = (arcLength - paint.measureText(label)) / 2f
+    val verticalOffset = -(metrics.ascent + metrics.descent) / 2f
+    drawIntoCanvas { it.nativeCanvas.drawTextOnPath(label, arc, horizontalOffset, verticalOffset, paint) }
 }

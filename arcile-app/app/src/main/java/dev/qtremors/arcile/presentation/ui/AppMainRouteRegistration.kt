@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.presentation.ui
 
+import dev.qtremors.arcile.core.ui.theme.SecondPaneStart
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
@@ -18,6 +19,8 @@ internal fun NavGraphBuilder.registerMainRoute(
     appStartPage: AppStartPage,
     onAppStartPageChange: (AppStartPage) -> Unit,
     landscapeDualPaneEnabled: Boolean,
+    secondPaneStart: SecondPaneStart,
+    secondPaneFolder: String?,
     onRecordPageVisited: (ActivityLogPage, String?) -> Unit,
     onFeedback: (ArcileFeedbackEvent) -> Unit
 ) {
@@ -46,6 +49,8 @@ internal fun NavGraphBuilder.registerMainRoute(
             appStartPage = appStartPage,
             onAppStartPageChange = onAppStartPageChange,
             landscapeDualPaneEnabled = landscapeDualPaneEnabled,
+            secondPaneStart = secondPaneStart,
+            secondPaneFolder = secondPaneFolder,
             onRecordPageVisited = onRecordPageVisited,
             onFeedback = onFeedback
         )

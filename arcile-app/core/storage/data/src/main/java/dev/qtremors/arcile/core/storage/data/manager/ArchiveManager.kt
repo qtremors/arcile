@@ -40,7 +40,9 @@ class DefaultArchiveManager(
     private val safetyPolicy: ArchiveSafetyPolicy = ArchiveSafetyPolicy(),
     private val dispatchers: ArcileDispatchers = ArcileDispatchers.Standard,
     private val mutationJournal: MutationJournal = NoOpMutationJournal(),
-    private val rename: (File, File) -> Boolean = { source, target -> source.renameTo(target) }
+    private val rename: (File, File) -> Boolean = { source, target -> source.renameTo(target) },
+    /** App-private folders whose archives may be read but never written: nested archives staged out of another. */
+    private val readOnlyRoots: List<String> = emptyList()
 ) : ArchiveManager {
     private val zipHandler by lazy { ZipArchiveHandler(safetyPolicy, ::validateMutationPath) }
     private val sevenZipHandler by lazy { SevenZipHandler(safetyPolicy, ::validateMutationPath) }
@@ -115,7 +117,10 @@ class DefaultArchiveManager(
                 throw e
             }
             cleanupReplacementBackups(replacementBackups)
-            mutationFinalizer.finalize(destination.absolutePath)
+            // Every folder written into, not just the destination, so their cached sizes and counts refresh.
+            val changedFolders = (createdOutputs + replacementBackups.keys)
+                .mapNotNull { it.parentFile?.absolutePath }
+            mutationFinalizer.finalize(*(listOf(destination.absolutePath) + changedFolders).distinct().toTypedArray())
         }
     }
 
@@ -328,7 +333,7 @@ class DefaultArchiveManager(
     }
 
     private fun validatePath(file: File): Result<Unit> =
-        PathSafety.validatePath(file, volumeProvider.activeStorageRoots)
+        PathSafety.validatePath(file, volumeProvider.activeStorageRoots + readOnlyRoots)
 
     private fun validateMutationPath(file: File): Result<Unit> =
         PathSafety.validatePath(file, volumeProvider.activeStorageRoots, PathSafety.OperationPolicy.RECURSIVE_MUTATE)

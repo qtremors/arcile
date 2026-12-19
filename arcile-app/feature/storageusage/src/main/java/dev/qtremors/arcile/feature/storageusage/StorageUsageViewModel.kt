@@ -7,6 +7,10 @@ import dev.qtremors.arcile.core.operation.BulkFileOperationCoordinator
 import dev.qtremors.arcile.core.operation.BulkFileOperationEvent
 import dev.qtremors.arcile.core.operation.NoOpBulkFileOperationCoordinator
 import dev.qtremors.arcile.core.storage.domain.StorageUsageScanner
+import dev.qtremors.arcile.core.storage.domain.HomeAndUtilityPreferencesStore
+import dev.qtremors.arcile.core.storage.domain.NoOpHomeAndUtilityPreferencesStore
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import dev.qtremors.arcile.core.storage.domain.VolumeRepository
 import dev.qtremors.arcile.core.storage.domain.NoOpStorageMutationNotifier
 import dev.qtremors.arcile.core.storage.domain.StorageMutationNotifier
@@ -45,11 +49,19 @@ internal class StorageUsageViewModel @Inject constructor(
     private val volumeRepository: VolumeRepository,
     private val scanner: StorageUsageScanner,
     private val bulkFileOperationCoordinator: BulkFileOperationCoordinator = NoOpBulkFileOperationCoordinator,
-    private val storageMutationNotifier: StorageMutationNotifier = NoOpStorageMutationNotifier
+    private val storageMutationNotifier: StorageMutationNotifier = NoOpStorageMutationNotifier,
+    private val preferences: HomeAndUtilityPreferencesStore = NoOpHomeAndUtilityPreferencesStore
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(StorageUsageUiState())
     val state: StateFlow<StorageUsageUiState> = _state.asStateFlow()
+
+    val showSegmentLabels: StateFlow<Boolean> =
+        preferences.usageMapLabels.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setShowSegmentLabels(shown: Boolean) {
+        viewModelScope.launch { preferences.setUsageMapLabels(shown) }
+    }
 
     private var scanJob: Job? = null
     private var isInitialScanTriggered = false

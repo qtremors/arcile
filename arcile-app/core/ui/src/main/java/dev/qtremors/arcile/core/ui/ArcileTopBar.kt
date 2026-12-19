@@ -219,21 +219,7 @@ fun ArcileTopBar(
                     }
 
                     Box {
-                        val haptics = rememberArcileHaptics()
-                        FilledTonalIconToggleButton(
-                            checked = showMenu,
-                            onCheckedChange = {
-                                haptics.toggleMenu()
-                                showMenu = it
-                            },
-                            shapes = IconButtonDefaults.toggleableShapes(),
-                            modifier = androidx.compose.ui.Modifier.size(TopBarActionSize)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.action_more_options)
-                            )
-                        }
+                        TopBarOverflowButton(checked = showMenu, onCheckedChange = { showMenu = it })
                         val renderedMenuActions = remember(
                             showNewFolderAction,
                             showPinAction,
@@ -369,6 +355,27 @@ fun ArcileTopBar(
             titleContentColor = MaterialTheme.colorScheme.onSurface
         )
     )
+}
+
+/** The ⋮ that opens a top bar's menu; anchor the menu to the same parent so it drops from here. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun TopBarOverflowButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val haptics = rememberArcileHaptics()
+    FilledTonalIconToggleButton(
+        checked = checked,
+        onCheckedChange = {
+            haptics.toggleMenu()
+            onCheckedChange(it)
+        },
+        shapes = IconButtonDefaults.toggleableShapes(),
+        modifier = androidx.compose.ui.Modifier.size(TopBarActionSize)
+    ) {
+        Icon(
+            imageVector = Icons.Default.MoreVert,
+            contentDescription = stringResource(R.string.action_more_options)
+        )
+    }
 }
 
 @Composable

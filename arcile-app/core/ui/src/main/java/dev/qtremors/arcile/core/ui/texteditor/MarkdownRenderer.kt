@@ -44,7 +44,7 @@ fun MarkdownRenderer(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(horizontal = 18.dp, vertical = 16.dp)
         ) {
             blocks.forEachIndexed { index, block ->
                 if (index > 0) Spacer(modifier = Modifier.height(10.dp))

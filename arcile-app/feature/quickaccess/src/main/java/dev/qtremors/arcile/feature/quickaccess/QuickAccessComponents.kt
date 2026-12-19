@@ -2,6 +2,9 @@
 
 package dev.qtremors.arcile.feature.quickaccess
 
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.ui.ExpressiveSwitch
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,14 +45,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.R
+import dev.qtremors.arcile.core.storage.domain.PinnedFileDetails
 import dev.qtremors.arcile.core.storage.domain.QuickAccessItem
+import dev.qtremors.arcile.core.presentation.formatFileSize
+import dev.qtremors.arcile.core.ui.rememberDateOnlyFormatter
+import androidx.compose.ui.platform.LocalContext
+import java.util.Date
 import dev.qtremors.arcile.core.storage.domain.QuickAccessType
 import dev.qtremors.arcile.core.ui.QuickAccessAppIcon
 import dev.qtremors.arcile.core.ui.category.storagePathLabel
 import dev.qtremors.arcile.core.ui.reorder.ReorderControls
-import dev.qtremors.arcile.core.ui.theme.ExpressiveShapes
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ButtonDefaults
 
 @Composable
 internal fun SectionHeader(title: String) {
@@ -70,34 +75,41 @@ internal fun QuickAccessListItem(
     reorderPosition: Int? = null,
     reorderCount: Int = 0,
     onMoveUp: () -> Unit = {},
-    onMoveDown: () -> Unit = {}
+    onMoveDown: () -> Unit = {},
+    missing: Boolean = false,
+    fileDetails: PinnedFileDetails? = null
 ) {
+    val context = LocalContext.current
+    val dateFormatter = rememberDateOnlyFormatter()
     var showRemoveDialog by remember { mutableStateOf(false) }
     val fallbackIcon = iconForQuickAccessItem(item)
 
     if (showRemoveDialog) {
         AlertDialog(
             onDismissRequest = { showRemoveDialog = false },
-            title = { Text(stringResource(R.string.quick_access_remove_title)) },
+            title = {
+                Text(
+                    stringResource(
+                        if (item.type == QuickAccessType.FILE) R.string.quick_access_remove_file_title else R.string.quick_access_remove_title
+                    )
+                )
+            },
             text = { Text(stringResource(R.string.quick_access_remove_message, item.label)) },
             confirmButton = {
                 val removeClick = {
                     onRemove()
                     showRemoveDialog = false
                 }
-                TextButton(
-                    onClick = removeClick,
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) {
-                    Text(stringResource(R.string.remove))
-                }
+                DialogConfirmButton(
+                    text = stringResource(R.string.remove),
+                    onClick = removeClick
+                )
             },
             dismissButton = {
                 val dismissClick = { showRemoveDialog = false }
-                TextButton(
-                    onClick = dismissClick,
-                    shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-                ) { Text(stringResource(R.string.cancel)) }
+                DialogDismissButton(
+                    onClick = dismissClick
+                )
             }
         )
     }
@@ -136,16 +148,25 @@ internal fun QuickAccessListItem(
         supportingContent = {
             Text(
                 // From the type, not the stored handoffDescription: saved English can't be translated or reworded.
-                text = when (item.type) {
+                text = when {
+                    missing -> stringResource(R.string.quick_access_file_missing)
+                    // Size and date first, as in Browse, then the folder it sits in.
+                    fileDetails != null -> listOf(
+                        formatFileSize(context, fileDetails.size),
+                        dateFormatter.format(Date(fileDetails.lastModified)),
+                        item.targetReference.substringBeforeLast('/').substringAfterLast('/')
+                    ).joinToString(" · ")
+                    else -> when (item.type) {
                     QuickAccessType.SAF_TREE -> stringResource(R.string.quick_access_scoped_description)
                     QuickAccessType.EXTERNAL_HANDOFF -> stringResource(R.string.quick_access_handoff_description)
                     QuickAccessType.FILES_APP -> stringResource(R.string.quick_access_files_app_description)
                     // The Arcile shortcut has no path: it opens the storage list.
                     else -> if (item.id == ARCILE_STORAGE_ID) stringResource(R.string.quick_access_all_storage_description)
                     else storagePathLabel(item.targetReference)
+                    }
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (missing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -219,6 +240,7 @@ internal fun iconForQuickAccessItem(item: QuickAccessItem): ImageVector {
         QuickAccessType.SAF_TREE -> Icons.Default.FolderSpecial
         QuickAccessType.EXTERNAL_HANDOFF -> Icons.Default.FolderSpecial
         QuickAccessType.FILES_APP -> Icons.Default.FolderSpecial
+        QuickAccessType.FILE -> Icons.AutoMirrored.Filled.InsertDriveFile
         else -> Icons.Default.Folder
     }
 }

@@ -1,6 +1,5 @@
 package dev.qtremors.arcile.feature.gallery
 
-import dev.qtremors.arcile.core.ui.withTapHaptic
 import dev.qtremors.arcile.core.storage.domain.CategoryLibraryPage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -167,10 +166,10 @@ private fun GallerySelectionActionsBar(
             openAs = selectionActions.openAs.takeIf { single },
             screenItems = listOfNotNull(
                 coverFolder?.let { folder ->
-                    SelectionMenuItem(Icons.Default.Image, stringResource(R.string.image_gallery_set_as_cover)) {
+                    SelectionMenuItem(Icons.Default.Image, stringResource(R.string.image_gallery_set_as_cover), onClick = {
                         fileActions.setFolderCover(folder, state.selectedFiles.first())
                         selectionActions.clear()
-                    }
+                    })
                 }
             ),
             createArchive = fileActions.createZipFromSelection,

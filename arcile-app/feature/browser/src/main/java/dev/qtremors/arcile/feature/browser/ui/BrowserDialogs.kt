@@ -128,10 +128,13 @@ internal fun BrowserDialogs(
 
     if (dialogVisibility.showExtractArchiveDialog && (state.selectedFiles.size == 1 || state.archiveContext != null)) {
         val archivePath = state.archiveContext?.archivePath ?: state.selectedFiles.first()
-        val parentPath = storageParentPath(archivePath).orEmpty()
+        val nestedInPath = state.archiveContext?.nestedInPath
+        val parentPath = storageParentPath(nestedInPath ?: archivePath).orEmpty()
         ExtractArchiveDialog(
             archiveName = storagePathName(archivePath),
             defaultDestinationPath = parentPath,
+            // A nested archive is a private copy: its own folder isn't somewhere the user can reach.
+            folderOnly = nestedInPath != null,
             onDismiss = { dialogVisibility.showExtractArchiveDialog = false },
             onConfirm = { target, customDestination ->
                 dialogVisibility.showExtractArchiveDialog = false
@@ -150,7 +153,9 @@ internal fun BrowserDialogs(
         ArchivePasswordPromptDialog(
             archiveName = archive.archiveName,
             onDismiss = archiveIntents.onDismissArchivePassword,
-            onConfirm = archiveIntents.onSubmitArchivePassword
+            onConfirm = archiveIntents.onSubmitArchivePassword,
+            // Asked again while a password is set: the one tried didn't open it.
+            wrongPassword = archive.password != null
         )
     }
 
@@ -212,7 +217,8 @@ internal fun BrowserDialogs(
         PasteConflictDialog(
             conflicts = state.pasteConflicts,
             onResolve = clipboardIntents.onResolvingConflicts,
-            onDismiss = clipboardIntents.onDismissConflictDialog
+            onDismiss = clipboardIntents.onDismissConflictDialog,
+            cancelLabel = if (state.pendingArchiveExtraction != null) R.string.action_cancel_extraction else R.string.action_cancel_paste
         )
     }
 

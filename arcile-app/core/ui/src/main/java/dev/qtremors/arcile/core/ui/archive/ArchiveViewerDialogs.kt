@@ -1,5 +1,7 @@
 package dev.qtremors.arcile.core.ui.archive
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.ui.withTapHaptic
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -133,22 +135,13 @@ internal fun ArchivePasswordDialog(
         },
         confirmButton = {
             val onConfirmClick = { onConfirm(password) }
-            TextButton(
-                enabled = password.isNotEmpty(),
-                onClick = withTapHaptic(onConfirmClick),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.open))
-            }
+            DialogConfirmButton(
+                text = stringResource(R.string.open),
+                onClick = onConfirmClick,
+                enabled = password.isNotEmpty()
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = withTapHaptic(onDismiss),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }
 
@@ -176,14 +169,7 @@ internal fun ArchiveEncodingDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = withTapHaptic(onDismiss),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        confirmButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }
 
@@ -262,21 +248,12 @@ internal fun ArchiveConflictDialog(
         },
         confirmButton = {
             val onConfirmClick = onConfirm
-            TextButton(
-                enabled = allResolved,
-                onClick = withTapHaptic(onConfirmClick),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.archive_extract_archive))
-            }
+            DialogConfirmButton(
+                text = stringResource(R.string.archive_extract_archive),
+                onClick = onConfirmClick,
+                enabled = allResolved
+            )
         },
-        dismissButton = {
-            TextButton(
-                onClick = withTapHaptic(onDismiss),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+        dismissButton = { DialogDismissButton(onClick = onDismiss) }
     )
 }

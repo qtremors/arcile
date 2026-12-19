@@ -7,6 +7,22 @@ import java.io.InputStream
 
 internal const val MAX_TEXT_BYTES = 4 * 1024 * 1024
 internal const val MAX_HISTORY_BYTES = 8L * 1024 * 1024
+
+/**
+ * The longest text edited in a text field. A text field lays out every line at once on the main
+ * thread, so a larger file, such as a long log, opens read-only in a list that lays out only the
+ * lines on screen.
+ */
+internal const val MAX_EDITABLE_CHARS = 128 * 1024
+
+internal fun textFitsTextField(text: String): Boolean = text.length <= MAX_EDITABLE_CHARS
+
+/** Lines, words and characters, counted away from the main thread for long texts. */
+internal data class TextStats(val lines: Int, val words: Int, val characters: Int) {
+    companion object {
+        fun of(text: String): TextStats = TextStats(text.lines().size, text.wordCount(), text.length)
+    }
+}
 internal class TextTooLargeException : IllegalArgumentException("Text exceeds the editor limit")
 
 internal fun readBoundedText(input: InputStream, byteLimit: Int = MAX_TEXT_BYTES): String {
@@ -62,3 +78,17 @@ internal fun formatEditorSelection(value: TextFieldValue, prefix: String, suffix
     val cursor = if (start == end) start + prefix.length else start + replacement.length
     return TextFieldValue(text, TextRange(cursor))
 }
+
+@androidx.compose.runtime.Composable
+internal fun rememberTextStats(text: String): TextStats {
+    val stats = androidx.compose.runtime.produceState(
+        initialValue = if (text.length <= 4096) TextStats.of(text) else TextStats(0, 0, text.length),
+        text
+    ) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { TextStats.of(text) }
+    }
+    return stats.value
+}
+
+/** A count with the locale's digit grouping, so 1425593 reads 1,425,593. */
+internal fun formatCount(count: Int): String = java.text.NumberFormat.getIntegerInstance().format(count)

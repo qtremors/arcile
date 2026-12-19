@@ -215,6 +215,7 @@ object StorageDataModule {
     @Provides
     @Singleton
     fun provideArchiveManager(
+        @ApplicationContext context: Context,
         volumeProvider: VolumeProvider,
         mutationFinalizer: MutationFinalizer,
         mutationJournal: MutationJournal,
@@ -224,7 +225,10 @@ object StorageDataModule {
             volumeProvider,
             mutationFinalizer,
             dispatchers = dispatchers,
-            mutationJournal = mutationJournal
+            mutationJournal = mutationJournal,
+            // Where files opened from inside an archive are staged (ExternalFileAccessHelper.archiveEntryStagingDir),
+            // so an archive found inside another can be browsed in turn.
+            readOnlyRoots = listOf(java.io.File(context.cacheDir, "external_access/archive_entry").absolutePath)
         )
     }
 

@@ -1,17 +1,15 @@
 package dev.qtremors.arcile.feature.onlyfiles
 
-import dev.qtremors.arcile.core.ui.withTapHaptic
+import dev.qtremors.arcile.core.ui.dialogs.DialogConfirmButton
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.qtremors.arcile.core.ui.dialogs.AlertDialog
 import dev.qtremors.arcile.core.ui.R as UiR
-import androidx.compose.material3.ButtonDefaults
 
 /** Explains which plaintext an Undo writes or removes before it crosses the vault boundary. */
 @Composable
@@ -34,7 +32,7 @@ internal fun OnlyFilesUndoConfirmationDialog(
         icon = { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null) },
         title = { Text(stringResource(R.string.onlyfiles_undo_confirm_title)) },
         text = { Text(stringResource(message)) },
-        confirmButton = { FilledTonalButton(onClick = withTapHaptic(onConfirm), shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.undo)) } },
-        dismissButton = { TextButton(onClick = withTapHaptic(onDismiss), shapes = ButtonDefaults.shapes()) { Text(stringResource(UiR.string.cancel)) } }
+        confirmButton = { DialogConfirmButton(text = stringResource(UiR.string.undo), onClick = onConfirm) },
+        dismissButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(UiR.string.cancel)) }
     )
 }

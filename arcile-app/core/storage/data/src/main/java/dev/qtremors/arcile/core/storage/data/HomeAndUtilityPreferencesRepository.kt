@@ -3,6 +3,7 @@ package dev.qtremors.arcile.core.storage.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -136,6 +137,19 @@ class HomeAndUtilityPreferencesRepository(
 
     private fun sanitizeHomeUtilityIds(ids: List<String>): List<String> =
         ids.filter { it in allowedHomeUtilityIds }.distinct()
+
+    private val USAGE_MAP_LABELS_KEY = booleanPreferencesKey("usage_map_labels")
+
+    override val usageMapLabels: Flow<Boolean> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { prefs -> prefs[USAGE_MAP_LABELS_KEY] ?: true }
+        .flowOn(dispatchers.io)
+
+    override suspend fun setUsageMapLabels(shown: Boolean) {
+        dataStore.edit { prefs -> prefs[USAGE_MAP_LABELS_KEY] = shown }
+    }
 
     private fun sanitizeHomeSectionOrder(ids: List<String>): List<String> {
         val knownIds = ids.filter { it in HomeSectionIds.ALL }.distinct()

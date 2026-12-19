@@ -1,5 +1,6 @@
 package dev.qtremors.arcile.feature.storagecleaner.ui
 
+import dev.qtremors.arcile.core.ui.dialogs.DialogDismissButton
 import dev.qtremors.arcile.core.presentation.UiText
 import dev.qtremors.arcile.feature.storagecleaner.CleanerSuccessMessage
 import dev.qtremors.arcile.core.ui.TextButtonLabelInset
@@ -138,14 +139,7 @@ internal fun IgnoredItemsDialog(
                 )
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = withTapHaptic(onDismiss),
-                shapes = ButtonDefaults.shapes(shape = ExpressiveShapes.medium)
-            ) {
-                Text(stringResource(R.string.ok))
-            }
-        }
+        confirmButton = { DialogDismissButton(onClick = onDismiss, text = stringResource(R.string.ok)) }
     )
 }
 

@@ -256,7 +256,8 @@ internal fun rememberBrowserTabsCoordinator(
     backStackEntry: NavBackStackEntry,
     requestedEntry: BrowserEntryRequest?,
     persistedPinnedTabs: List<PersistedBrowserTab>?,
-    onPersistentTabsChanged: (Int, List<PersistedBrowserTab>) -> Unit
+    onPersistentTabsChanged: (Int, List<PersistedBrowserTab>) -> Unit,
+    defaultEntry: BrowserEntry = BrowserEntry.Root(restorePersistentLocation = true)
 ): BrowserTabsCoordinator {
     val savedStateHandle = backStackEntry.savedStateHandle
     val savedTabs = savedStateHandle.get<Array<String>>(tabsKey(browserPage))
@@ -271,7 +272,8 @@ internal fun rememberBrowserTabsCoordinator(
             hasSavedTabs = savedTabs != null,
             initialTabs = initialTabs,
             restoredPinnedTabs = restoredPinnedTabs,
-            requestedEntry = requestedEntry
+            requestedEntry = requestedEntry,
+            defaultEntry = defaultEntry
         )
     }
     return remember(backStackEntry.id, browserPage) {
@@ -298,11 +300,12 @@ internal fun initialBrowserEntryRequests(
     hasSavedTabs: Boolean,
     initialTabs: List<BrowserTab>,
     restoredPinnedTabs: List<RestoredBrowserTab>,
-    requestedEntry: BrowserEntryRequest?
+    requestedEntry: BrowserEntryRequest?,
+    defaultEntry: BrowserEntry = BrowserEntry.Root(restorePersistentLocation = true)
 ): Map<Int, BrowserEntryRequest> = buildMap {
     put(
         PRIMARY_BROWSER_TAB_ID,
-        BrowserEntryRequest(0L, BrowserEntry.Root(restorePersistentLocation = true), preferSavedLocation = hasSavedTabs)
+        BrowserEntryRequest(0L, defaultEntry, preferSavedLocation = hasSavedTabs)
     )
     restoredPinnedTabs.forEach { restored ->
         if (initialTabs.any { tab -> tab.id == restored.tab.id && tab.isPinned }) {

@@ -628,7 +628,7 @@ class MediaGalleryStateTest {
         assertEquals("photo.jpg", rows.valueFor("Title"))
         assertTrue(rows.valueFor("Date").orEmpty().startsWith("Jun 10, 2026 • 10:14"))
         assertEquals("2026:06:10 10:14:00", rows.valueFor("Date taken"))
-        assertEquals("1053 x 317", rows.valueFor("Resolution"))
+        assertEquals("1053 × 317", rows.valueFor("Resolution"))
         assertEquals("30 kB", rows.valueFor("Size"))
         // The MediaStore address adds nothing next to the path.
         assertNull(rows.valueFor("URI"))
